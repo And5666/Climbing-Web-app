@@ -122,7 +122,7 @@
 /* With no problem selected every hold is normal. Lighting a problem dims
    the rest and lets the role rings do the work. */
 .spray-wall svg .hold {
-    opacity: 0.96;
+    opacity: 1;
     transition: opacity 0.18s ease;
 }
 
@@ -136,10 +136,10 @@
 
 /* Light themes need a gentler dim: 0.35 on paper leaves the unlit holds
    nearly invisible. */
-:root[data-theme="modern"] .spray-wall.is-lighting svg .hold,
-:root[data-theme="blueprint"] .spray-wall.is-lighting svg .hold,
-:root[data-theme="clay"] .spray-wall.is-lighting svg .hold,
-:root[data-theme="notebook"] .spray-wall.is-lighting svg .hold {
+:root[data-theme="modern"] .spray-wall.is-lighting svg .hold:not(.is-lit),
+:root[data-theme="blueprint"] .spray-wall.is-lighting svg .hold:not(.is-lit),
+:root[data-theme="clay"] .spray-wall.is-lighting svg .hold:not(.is-lit),
+:root[data-theme="notebook"] .spray-wall.is-lighting svg .hold:not(.is-lit) {
     opacity: 0.52;
 }
 
