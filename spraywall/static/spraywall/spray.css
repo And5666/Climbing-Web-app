@@ -2389,3 +2389,12 @@
 :root[data-theme="notebook"] .place-3 .spray-podium-points {
     color: #9a5a2c;
 }
+
+@media (max-width: 999px) {
+    /* Use the whole row on a phone: Problems on the left, New on the
+       right, the two secondary views between them. */
+    .spray-topbar-actions {
+        width: 100%;
+        justify-content: space-between;
+    }
+}

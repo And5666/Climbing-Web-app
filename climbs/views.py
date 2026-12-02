@@ -1671,7 +1671,7 @@ def manifest_view(request):
 
 
 SERVICE_WORKER_JS = """\
-const CACHE = "summit-map-v12";
+const CACHE = "summit-map-v13";
 // only cache static files from our own site. never cache html because
 // it might have someones private data. skip non get and other origins
 self.addEventListener("install", (event) => {
