@@ -8,11 +8,6 @@
 #spray-app {
     --spray-board-bg: var(--bg);
     --spray-board-bg-2: var(--surface-2);
-    /* The kickboard is the second solid colour. Mixing the theme's text
-       colour into the wall keeps the difference visible in dark and light
-       themes instead of relying on two nearly identical surfaces. */
-    --spray-kick-bg: var(--surface-2);
-    --spray-kick-bg: color-mix(in srgb, var(--bg) 82%, var(--text) 18%);
     --spray-halo: #070c13;
     --spray-vignette: rgba(0, 0, 0, 0.24);
     --spray-start: #33DF4C;
@@ -138,7 +133,9 @@
 }
 
 .spray-wall svg .kickboard {
-    fill: var(--spray-kick-bg);
+    /* The kickboard shares the wall background; one line marks the edge
+       (see .spray-kick-line). */
+    fill: transparent;
 }
 
 /* With no problem selected every hold is normal. Lighting a problem dims
@@ -171,6 +168,22 @@
 
 .spray-layout.is-editing .spray-viewport:active {
     cursor: grabbing;
+}
+
+.spray-kick-line {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.spray-kick-line line {
+    stroke: var(--muted);
+    stroke-width: 1;
+    stroke-opacity: 0.55;
+    vector-effect: non-scaling-stroke;
 }
 
 .spray-rings {
@@ -816,7 +829,46 @@
 }
 
 .spray-card {
+    position: relative;
     display: block;
+}
+
+.spray-card.has-share .spray-card-main {
+    padding-right: 3.25rem;
+}
+
+.spray-card-share {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    right: 0.35rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    padding: 0;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-sm);
+    transform: translateY(-50%);
+    cursor: pointer;
+}
+
+.spray-card-share:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.spray-card-share:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.spray-card-share svg {
+    width: 1rem;
+    height: 1rem;
 }
 
 .spray-card-main {

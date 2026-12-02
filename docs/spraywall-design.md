@@ -71,8 +71,9 @@ topbar switches between the current board and old boards.
 Deep link: `/spray/?problem=<id>` selects that problem on load. For a
 published problem the server also renders the problem name, grade, setter and
 Open Graph tags, so pasting the link into WhatsApp or Discord previews the
-problem. The detail sheet has a **Share** button: native share sheet where the
-browser offers one, otherwise copy the link.
+problem. Every published problem card has a **Share** button, and the detail
+sheet has one too: native share sheet where the browser offers one, otherwise
+copy the link.
 
 ## 4. Data model (`spraywall` app)
 
@@ -207,11 +208,11 @@ on the current board; problems on old boards are read-only for climbers.
   `climbs/style.css` is not touched.
 - No new runtime dependency. The vector wall and slim holds JSON are
   committed static/data assets, imported with a management command.
-- The wall and kickboard are two solid theme colours (the board uses
-  `--bg`, the kickboard a mixed `--bg`/`--text` tone), with a subtle
-  vignette towards the page edges. With no problem selected every hold is
-  normal; selecting one dims the rest (lightly on light themes), and
-  setting mode keeps the board fully visible.
+- The wall uses the theme's solid `--bg`; the kickboard shares it and is
+  marked by one non-scaling horizontal line. A subtle vignette darkens the
+  page edges. With no problem selected every hold is normal; selecting one
+  dims the rest (lightly on light themes), and setting mode keeps the
+  board fully visible.
 - A board picker switches between current and archived boards. Old boards
   are read-only for climbers; their problems and ascents stay attached.
 

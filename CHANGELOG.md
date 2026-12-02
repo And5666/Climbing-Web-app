@@ -22,14 +22,13 @@
   page. The board is the 446-hold SAM 2 muted vector wall imported from
   `spraywall/data/holds.json`; resets retire holds instead of deleting
   them, so old problems stay readable.
-- The wall and kickboard backgrounds are transparent, so the board sits
-  on the page's theme background instead of its own dark rectangle. With
-  no problem selected every hold is at normal strength; selecting one
-  dims the rest.
-- Published problems can be shared: the detail sheet has a Share button
-  that uses the native share sheet where available and copies the deep
-  link otherwise. Shared links carry the problem name, grade, setter and
-  an Open Graph preview.
+- The wall sits on the page's solid theme background instead of its own
+  dark rectangle. With no problem selected every hold is at normal
+  strength; selecting one dims the rest.
+- Published problems can be shared from the detail sheet or straight from
+  a problem card: the native share sheet is used where available, a deep
+  link is copied otherwise. Shared links carry the problem name, grade,
+  setter and an Open Graph preview.
 - Problems now carry a style (Powerful, Technical, Crimpy, Slopey, Juggy,
   Pinchy, Dynamic, Endurance). The style is shown on cards and detail, and
   the filter lets climbers combine several styles at once.
@@ -40,9 +39,9 @@
   it as a draft or make it current, move an old board to draft/archive, or
   revert. Problems stay attached to the board they were set on. Climbers
   get a board switcher; old boards are browsable and read-only.
-- The wall now uses two solid theme colours, with a different kickboard
-  colour and a subtle vignette at the page edges, instead of a dark
-  rectangle or the page's dot grid.
+- The wall uses one solid theme colour; the kickboard is marked by a
+  single horizontal line, and a subtle vignette darkens the page edges.
+  This replaces the dark rectangle and the kickboard's second colour.
 - New management commands: `import_spraywall` (idempotent wall and hold
   import) and `seed_spray_demo` (dev-only sample problems).
 

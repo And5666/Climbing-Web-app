@@ -306,6 +306,7 @@
     var viewport = $('spray-viewport');
     var content = $('spray-content');
     var wallEl = $('spray-wall');
+    var kickLineEl = $('spray-kick-line');
     var ringsEl = $('spray-rings');
     var boardSkeleton = $('spray-board-skeleton');
     var boardError = $('spray-board-error');
@@ -712,6 +713,22 @@
         if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
             vb = {w: parts[2], h: parts[3]};
         }
+        if (kickLineEl) {
+            kickLineEl.setAttribute('viewBox', '0 0 ' + vb.w + ' ' + vb.h);
+        }
+    }
+
+    function positionKickLine(svg) {
+        if (!kickLineEl) return;
+        var line = kickLineEl.querySelector('line');
+        if (!line) return;
+        var kick = svg.querySelector('.kickboard');
+        var y = kick ? parseFloat(kick.getAttribute('y')) : NaN;
+        if (!isFinite(y)) y = vb.h * 0.898;
+        line.setAttribute('x1', '0');
+        line.setAttribute('y1', String(y));
+        line.setAttribute('x2', String(vb.w));
+        line.setAttribute('y2', String(y));
     }
 
     function buildHoldLookup(rawHolds) {
@@ -860,7 +877,7 @@
         // every zoom rather than growing with the hold. Clamp so fit-on-a-
         // phone stays visible and deep zoom does not turn the ring into a
         // slab.
-        var factor = Math.max(0.2, Math.min(3.4, 1 / currentScale));
+        var factor = Math.max(0.2, Math.min(2.8, 1 / currentScale));
         ringsEl.style.setProperty('--spray-ring-scale', factor.toFixed(3));
     }
 
@@ -1036,6 +1053,7 @@
                         wallEl.appendChild(svg);
                     }
                     buildHoldElements(svg);
+                    positionKickLine(svg);
                     boardLoading = false;
                     hideBoardStates();
                     if (view) view.refresh();
@@ -1309,7 +1327,17 @@
             rating.toFixed(1) + '</span> <span class="spray-muted">(' + starCount + ')</span>' :
             '<span class="spray-muted">No ratings</span>';
         var mark = marksHtml(item);
+        var canShare = status === 'published';
+        var shareButton = canShare ?
+            '<button type="button" class="spray-card-share" data-share-problem="' +
+            id + '" aria-label="Share ' + esc(name) + '">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+            'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' +
+            'aria-hidden="true"><circle cx="18" cy="5" r="3"/>' +
+            '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>' +
+            '<path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg></button>' : '';
         return '<li class="spray-card' + (selected ? ' is-selected' : '') +
+            (canShare ? ' has-share' : '') +
             '" data-card-id="' + id + '">' +
             '<button type="button" class="spray-card-main" data-problem-id="' + id + '"' +
             (selected ? ' aria-current="true"' : '') +
@@ -1324,7 +1352,7 @@
             ' · <span>' + ascentCount + ' ascent' + (ascentCount === 1 ? '' : 's') + '</span>' +
             '</span></span>' +
             '<span class="spray-card-marks">' + mark + '</span>' +
-            '</button></li>';
+            '</button>' + shareButton + '</li>';
     }
 
     function updateListSummary() {
@@ -2829,6 +2857,20 @@
     function bindList() {
         if (listEl) {
             listEl.addEventListener('click', function (event) {
+                var share = event.target.closest('[data-share-problem]');
+                if (share) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    var shareId = intOr(share.getAttribute('data-share-problem'), 0);
+                    if (!shareId) return;
+                    var shareItem = null;
+                    list.items.forEach(function (candidate) {
+                        if (intOr(candidate.id, 0) === shareId) shareItem = candidate;
+                    });
+                    shareProblem(shareItem || {id: shareId,
+                        name: share.getAttribute('aria-label') || 'Spray problem'});
+                    return;
+                }
                 var button = event.target.closest('[data-problem-id]');
                 if (!button) return;
                 var id = intOr(button.getAttribute('data-problem-id'), 0);
