@@ -1,0 +1,260 @@
+"""Models for the spray wall.
+
+A spray wall is the opposite of a tape circuit: the holds are fixed and the
+climbers set their own problems. Nothing here touches the circuit scoring,
+the leaderboard or the anticheat heuristics; spray sends are personal stats.
+
+Holds are never deleted. A reset retires holds and new problems stop using
+them, while old problems stay readable as history. A full re-shoot creates a
+new SprayWall row, so the old wall and every problem on it keep working.
+"""
+
+from django.conf import settings
+from django.db import models
+from django.utils import timezone
+
+from climbs.models import GRADE_CHOICES, grade_number
+
+
+ROLE_CHOICES = [
+    ("start", "Start"),
+    ("hand", "Hand"),
+    ("foot", "Foot only"),
+    ("finish", "Finish"),
+]
+ROLE_KEYS = [key for key, _ in ROLE_CHOICES]
+
+# The exact ring colours of the Kilter Board app, sampled pixel for pixel
+# from its official board view (Play Store screenshot, 2026). They are the
+# app's hold-role colours, not the colour of the physical hold.
+ROLE_COLOURS = {
+    "start": "#33DF4C",   # green
+    "hand": "#0CCCF2",    # cyan
+    "foot": "#FFF700",    # yellow
+    "finish": "#FF00FF",  # magenta
+}
+ROLE_LABELS = dict(ROLE_CHOICES)
+ROLES = [
+    {"key": key, "label": label, "colour": ROLE_COLOURS[key]}
+    for key, label in ROLE_CHOICES
+]
+
+STATUS_CHOICES = [
+    ("draft", "Draft"),
+    ("published", "Published"),
+    ("retired", "Retired"),
+]
+SEND_STYLES = ("send", "flash", "repeat")
+ASCENT_STYLES = [
+    ("attempt", "Attempt"),
+    ("send", "Send"),
+    ("flash", "Flash"),
+    ("repeat", "Repeat"),
+]
+
+MAX_HOLDS = 60
+MAX_NAME = 120
+MAX_DESCRIPTION = 2000
+
+
+class SprayWall(models.Model):
+    """One physical spray wall and its photo-derived vector map."""
+
+    name = models.CharField(max_length=100)
+    slug = models.SlugField(max_length=60, unique=True)
+    # static path under spraywall/static, e.g. "spraywall/wall.svg"
+    svg_name = models.CharField(max_length=120, default="spraywall/wall.svg")
+    # canonical coordinate space, the same as the SVG viewBox
+    width = models.PositiveIntegerField(default=1584)
+    height = models.PositiveIntegerField(default=2000)
+    is_visible = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def active_holds(self):
+        return self.holds.filter(retired_at__isnull=True)
+
+    @property
+    def hold_count(self):
+        return self.active_holds.count()
+
+
+class Hold(models.Model):
+    """A physical hold on the vector wall.
+
+    key is the data-hold-id in the SVG, which is what the browser sees.
+    Coordinates are canonical pixels, not percentages, so the SVG overlay and
+    the ring layer share one coordinate space.
+    """
+
+    wall = models.ForeignKey(
+        SprayWall, on_delete=models.PROTECT, related_name="holds")
+    key = models.PositiveIntegerField()
+    cx = models.FloatField()
+    cy = models.FloatField()
+    r = models.FloatField(default=10)
+    fill = models.CharField(max_length=7, blank=True, default="")
+    # a retired hold is still on the wall photo, it just is not part of any
+    # new problem. never delete: old problems must keep their holds.
+    retired_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["key"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["wall", "key"], name="unique_hold_key_per_wall"),
+        ]
+
+    def __str__(self):
+        return f"hold {self.key} on {self.wall}"
+
+    def retire(self):
+        self.retired_at = timezone.now()
+        self.save(update_fields=["retired_at"])
+
+    def restore(self):
+        self.retired_at = None
+        self.save(update_fields=["retired_at"])
+
+
+class SprayProblem(models.Model):
+    wall = models.ForeignKey(
+        SprayWall, on_delete=models.PROTECT, related_name="problems")
+    name = models.CharField(max_length=MAX_NAME)
+    grade = models.CharField(max_length=5, choices=GRADE_CHOICES)
+    # denormalised so ordering by grade does not sort V10 before V2
+    grade_number = models.PositiveSmallIntegerField(default=0)
+    setter = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name="spray_problems")
+    status = models.CharField(
+        max_length=10, choices=STATUS_CHOICES, default="draft")
+    description = models.TextField(max_length=MAX_DESCRIPTION, blank=True,
+                                   default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-published_at", "-id"]
+        indexes = [
+            models.Index(fields=["wall", "status"]),
+            models.Index(fields=["status", "-published_at"]),
+        ]
+
+    def __str__(self):
+        return f"{self.name} ({self.grade})"
+
+    def save(self, *args, **kwargs):
+        self.grade_number = grade_number(self.grade) or 0
+        super().save(*args, **kwargs)
+
+    @property
+    def is_published(self):
+        return self.status == "published"
+
+    @property
+    def hold_count(self):
+        return self.problem_holds.count()
+
+    def role_counts(self):
+        counts = {key: 0 for key in ROLE_KEYS}
+        for problem_hold in self.problem_holds.all():
+            if problem_hold.role in counts:
+                counts[problem_hold.role] += 1
+        return counts
+
+
+class ProblemHold(models.Model):
+    """A hold in a problem, with the role it plays in that problem."""
+
+    problem = models.ForeignKey(
+        SprayProblem, on_delete=models.CASCADE, related_name="problem_holds")
+    hold = models.ForeignKey(
+        Hold, on_delete=models.PROTECT, related_name="problem_holds")
+    role = models.CharField(max_length=8, choices=ROLE_CHOICES)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["problem", "hold"], name="unique_hold_per_problem"),
+        ]
+        ordering = ["hold__key"]
+
+    def __str__(self):
+        return f"{self.role} {self.hold.key} on {self.problem}"
+
+
+class SprayAscent(models.Model):
+    """One logged attempt/send per problem per climber.
+
+    Kilter keeps an ascent row with attempt count and style; we do the same
+    and upsert on repeat logging, so the logbook always has one current row.
+    """
+
+    problem = models.ForeignKey(
+        SprayProblem, on_delete=models.CASCADE, related_name="ascents")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name="spray_ascents")
+    style = models.CharField(max_length=10, choices=ASCENT_STYLES)
+    attempts = models.PositiveSmallIntegerField(default=1)
+    logged_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["problem", "user"], name="one_spray_ascent_per_user"),
+        ]
+        ordering = ["-logged_at"]
+
+    def __str__(self):
+        return f"{self.user} {self.style} {self.problem}"
+
+    @property
+    def is_send(self):
+        return self.style in SEND_STYLES
+
+
+class SprayRating(models.Model):
+    problem = models.ForeignKey(
+        SprayProblem, on_delete=models.CASCADE, related_name="ratings")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name="spray_ratings")
+    stars = models.PositiveSmallIntegerField()
+    submitted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["problem", "user"], name="one_spray_rating_per_user"),
+        ]
+
+    def __str__(self):
+        return f"{self.user}: {self.stars} on {self.problem}"
+
+
+class SprayGradeVote(models.Model):
+    problem = models.ForeignKey(
+        SprayProblem, on_delete=models.CASCADE, related_name="grade_votes")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name="spray_grade_votes")
+    grade = models.CharField(max_length=5, choices=GRADE_CHOICES)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["problem", "user"], name="one_spray_grade_vote_per_user"),
+        ]
+
+    def __str__(self):
+        return f"{self.user}: {self.grade} on {self.problem}"

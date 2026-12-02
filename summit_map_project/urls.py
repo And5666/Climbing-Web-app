@@ -7,6 +7,7 @@ from climbs.views import SignupView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("spray/", include("spraywall.urls")),
     path("", include("climbs.urls")),
     path("accounts/", include("accounts.urls")),
     path("accounts/login/", auth_views.LoginView.as_view(), name="login"),

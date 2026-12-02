@@ -33,7 +33,9 @@ ALLOWED_HOSTS = [
 CSRF_TRUSTED_ORIGINS = [
     origin for origin in
     os.environ.get(
-        "DJANGO_CSRF_ORIGINS", "https://summit.andw.net").split(",")
+        "DJANGO_CSRF_ORIGINS",
+        "https://summit.andw.net,http://127.0.0.1:8000,"
+        "http://localhost:8000,http://192.168.0.215:8000").split(",")
     if origin
 ]
 # cloudflare terminates https and passes plain http to django, so trust
@@ -58,7 +60,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'climbs',
-    'accounts'
+    'accounts',
+    'spraywall',
 ]
 
 AUTH_USER_MODEL = 'accounts.User'

@@ -1,0 +1,1715 @@
+/* Spray wall — Kilter-style board page.
+   Own file so climbs/style.css stays untouched. Everything here is either
+   scoped to #spray-app or clearly prefixed .spray-. The board surface is
+   always dark (the wall photo is dark); the panel, forms and controls use
+   Summit Map's theme variables so the page still feels like the rest of
+   the site in every theme. */
+
+#spray-app {
+    --spray-board-bg: #070c13;
+    --spray-board-bg-2: #0b131d;
+    --spray-halo: #070c13;
+    --spray-start: #33DF4C;
+    --spray-hand: #0CCCF2;
+    --spray-foot: #FFF700;
+    --spray-finish: #FF00FF;
+    --spray-ring-scale: 1;
+    --spray-dock-bg: rgba(8, 14, 21, 0.94);
+    --spray-dock-border: rgba(255, 255, 255, 0.18);
+    --spray-dock-text: #eef4fa;
+    --spray-dock-muted: rgba(238, 244, 250, 0.66);
+
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--spray-board-bg);
+}
+
+/* Author display rules below would otherwise beat the UA [hidden] rule. */
+#spray-app [hidden] {
+    display: none !important;
+}
+
+/* --- shared little bits ------------------------------------------------- */
+
+.spray-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+.spray-csrf {
+    display: none;
+}
+
+.spray-muted {
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+/* --- stage and board ---------------------------------------------------- */
+
+.spray-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 50% 38%, #111b28 0%, #0a1119 55%, #070c13 100%);
+}
+
+.spray-viewport {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    cursor: grab;
+}
+
+.spray-viewport:active {
+    cursor: grabbing;
+}
+
+.spray-content {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    transition: none;
+    will-change: transform;
+}
+
+.spray-wall {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.spray-wall > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #14161c;
+}
+
+/* Every hold is dimmed while browsing; only the selected problem's holds
+   come back up to full strength. The role ring does the actual "lighting". */
+.spray-wall svg .hold {
+    opacity: 0.22;
+    transition: opacity 0.18s ease;
+}
+
+.spray-wall svg .hold.is-lit {
+    opacity: 0.95;
+}
+
+.spray-layout.is-editing .spray-viewport {
+    cursor: crosshair;
+}
+
+.spray-layout.is-editing .spray-viewport:active {
+    cursor: grabbing;
+}
+
+.spray-rings {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+/* r + 8 in canonical board units; the JS updates --spray-ring-scale so the
+   neon stays readable at fit-to-phone zooms without turning into a blob. */
+.spray-ring {
+    fill: none;
+    pointer-events: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.spray-ring-halo {
+    stroke: var(--spray-halo);
+    stroke-width: calc(7px * var(--spray-ring-scale, 1));
+}
+
+.spray-ring-colour {
+    stroke-width: calc(4px * var(--spray-ring-scale, 1));
+}
+
+/* --- floating board controls ------------------------------------------- */
+
+.spray-topbar {
+    position: absolute;
+    z-index: 20;
+    top: 0.7rem;
+    left: 0.7rem;
+    right: 0.7rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    pointer-events: none;
+}
+
+.spray-pill {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0.4rem 0.85rem;
+    color: var(--spray-dock-text);
+    background: rgba(10, 17, 25, 0.82);
+    border: 1px solid var(--spray-dock-border);
+    border-radius: var(--r-btn);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    font: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.spray-pill svg {
+    width: 1.05rem;
+    height: 1.05rem;
+    flex-shrink: 0;
+}
+
+.spray-pill:hover {
+    border-color: var(--accent);
+}
+
+.spray-pill:focus-visible,
+.spray-fab:focus-visible,
+.spray-icon-btn:focus-visible,
+.spray-link-btn:focus-visible,
+.spray-dock-btn:focus-visible,
+.spray-role:focus-visible,
+.spray-search-clear:focus-visible,
+.spray-star-btn:focus-visible,
+.spray-step-btn:focus-visible,
+.spray-grabber:focus-visible,
+.spray-status-filter button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.spray-fab {
+    position: absolute;
+    z-index: 25;
+    right: 0.7rem;
+    bottom: calc(0.9rem + env(safe-area-inset-bottom, 0px));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: var(--spray-dock-text);
+    background: rgba(10, 17, 25, 0.86);
+    border: 1px solid var(--spray-dock-border);
+    border-radius: var(--r-btn);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    cursor: pointer;
+}
+
+.spray-fab svg {
+    width: 1.05rem;
+    height: 1.05rem;
+}
+
+.spray-fab:hover {
+    border-color: var(--accent);
+}
+
+/* --- loading / error / offline states ---------------------------------- */
+
+.spray-board-state {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    padding: 2rem 1.4rem;
+    color: #e9eff5;
+    text-align: center;
+    background:
+        radial-gradient(ellipse at 50% 35%, #101a26 0%, #070c13 72%);
+}
+
+.spray-board-state-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #e9eff5;
+}
+
+.spray-board-state .spray-muted {
+    max-width: 34ch;
+    margin: 0;
+    color: rgba(233, 239, 245, 0.64);
+}
+
+.spray-board-error > svg {
+    width: 2.2rem;
+    height: 2.2rem;
+    color: #e07a5f;
+}
+
+.spray-board-error .btn {
+    margin-top: 0.4rem;
+}
+
+.spray-skel-wall {
+    position: relative;
+    width: min(58vw, 230px);
+    aspect-ratio: 1584 / 2000;
+    margin-bottom: 0.8rem;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 6px;
+    background: linear-gradient(180deg, #0d151f 0%, #0a1017 100%);
+}
+
+.spray-skel-wall span {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #1d2c3d;
+    animation: spray-pulse 1.5s ease-in-out infinite;
+}
+
+.spray-skel-wall span:nth-child(1) { top: 9%; left: 14%; }
+.spray-skel-wall span:nth-child(2) { top: 14%; left: 63%; }
+.spray-skel-wall span:nth-child(3) { top: 27%; left: 37%; animation-delay: 0.12s; }
+.spray-skel-wall span:nth-child(4) { top: 33%; left: 80%; animation-delay: 0.3s; }
+.spray-skel-wall span:nth-child(5) { top: 48%; left: 21%; animation-delay: 0.2s; }
+.spray-skel-wall span:nth-child(6) { top: 55%; left: 58%; animation-delay: 0.45s; }
+.spray-skel-wall span:nth-child(7) { top: 70%; left: 32%; animation-delay: 0.36s; }
+.spray-skel-wall span:nth-child(8) { top: 79%; left: 74%; animation-delay: 0.6s; }
+
+.spray-offline {
+    position: absolute;
+    z-index: 40;
+    top: 4.4rem;
+    left: 0.7rem;
+    right: 0.7rem;
+    padding: 0.5rem 0.75rem;
+    color: #ffe0bb;
+    background: rgba(58, 36, 21, 0.96);
+    border: 1px solid #8a5a28;
+    border-radius: var(--r-btn);
+    font-size: 0.79rem;
+    text-align: center;
+}
+
+/* --- setter dock -------------------------------------------------------- */
+
+.spray-setter {
+    position: absolute;
+    z-index: 30;
+    right: 0.5rem;
+    bottom: calc(0.6rem + env(safe-area-inset-bottom, 0px));
+    left: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.55rem 0.6rem;
+    color: var(--spray-dock-text);
+    background: var(--spray-dock-bg);
+    border: 1px solid var(--spray-dock-border);
+    border-radius: calc(var(--r-btn) + 2px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+
+.spray-setter-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem;
+    font-size: 0.78rem;
+}
+
+.spray-setter-head strong {
+    overflow: hidden;
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    letter-spacing: 0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#spray-setter-count {
+    flex-shrink: 0;
+    color: var(--spray-dock-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.spray-roles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.35rem;
+}
+
+.spray-role {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 42px;
+    padding: 0.25rem 0.2rem;
+    color: var(--spray-dock-text);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: var(--r-sm);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1.1;
+    cursor: pointer;
+}
+
+.spray-role[data-role="start"] { --role: var(--spray-start); }
+.spray-role[data-role="hand"] { --role: var(--spray-hand); }
+.spray-role[data-role="foot"] { --role: var(--spray-foot); }
+.spray-role[data-role="finish"] { --role: var(--spray-finish); }
+
+.spray-role-dot {
+    width: 0.72rem;
+    height: 0.72rem;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--role);
+    box-shadow: 0 0 0 1px rgba(7, 12, 19, 0.8);
+}
+
+.spray-role[aria-pressed="true"] {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--role);
+    box-shadow: inset 0 0 0 1px var(--role);
+}
+
+.spray-role[aria-pressed="true"] .spray-role-dot {
+    box-shadow: 0 0 8px var(--role);
+}
+
+.spray-setter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.spray-dock-btn {
+    display: inline-flex;
+    flex: 1 1 4.5rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    min-height: 42px;
+    padding: 0.3rem 0.55rem;
+    color: var(--spray-dock-text);
+    background: transparent;
+    border: 1px solid var(--spray-dock-border);
+    border-radius: var(--r-sm);
+    font: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.spray-dock-btn svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    flex-shrink: 0;
+}
+
+.spray-dock-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.spray-dock-btn:disabled {
+    opacity: 0.38;
+    cursor: default;
+}
+
+.spray-dock-details {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+}
+
+.spray-dock-details:hover:not(:disabled) {
+    color: var(--accent-ink);
+    background: var(--accent);
+    filter: brightness(1.08);
+}
+
+/* --- panel (side panel on desktop, bottom sheet on phones) -------------- */
+
+.spray-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 94;
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.spray-panel {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 95;
+    display: flex;
+    flex-direction: column;
+    max-height: 84vh;
+    max-height: min(84dvh, 760px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 10px 10px 0 0;
+    box-shadow: 0 -12px 44px rgba(0, 0, 0, 0.45);
+    visibility: hidden;
+    transform: translateY(104%);
+    transition:
+        transform 0.28s cubic-bezier(0.32, 0.72, 0.35, 1),
+        visibility 0.28s;
+}
+
+.spray-panel.open {
+    visibility: visible;
+    transform: none;
+}
+
+.spray-grabber {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
+    padding: 0.55rem 0 0.15rem;
+    cursor: grab;
+    touch-action: none;
+}
+
+.spray-grabber:active {
+    cursor: grabbing;
+}
+
+.spray-grab-pill {
+    display: block;
+    width: 48px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--border);
+}
+
+.spray-panel-head {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.15rem 0.55rem 0.55rem 0.8rem;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.spray-panel-head h2 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 0.92rem;
+    letter-spacing: var(--heading-spacing);
+    text-overflow: ellipsis;
+    text-transform: var(--heading-transform);
+    white-space: nowrap;
+}
+
+.spray-icon-btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: var(--muted);
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--r-btn);
+    font: inherit;
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+.spray-icon-btn svg {
+    width: 1.15rem;
+    height: 1.15rem;
+}
+
+.spray-icon-btn:hover {
+    color: var(--text);
+    background: var(--surface-2);
+    border-color: var(--border-soft);
+}
+
+.spray-panel-body {
+    flex: 1;
+    min-height: 0;
+    padding: 0.8rem 0.9rem 1.3rem;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+
+.spray-view {
+    display: block;
+}
+
+/* --- filters ------------------------------------------------------------ */
+
+.spray-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.spray-search {
+    position: relative;
+}
+
+.spray-search input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 2.6rem 0.5rem 0.65rem;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    font: inherit;
+}
+
+.spray-search input:focus-visible {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.spray-search-clear {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    color: var(--muted);
+    background: none;
+    border: none;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.spray-filter-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5rem;
+}
+
+.spray-field {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    color: var(--muted);
+    font-size: 0.74rem;
+    letter-spacing: 0.03em;
+}
+
+.spray-field > span {
+    text-transform: uppercase;
+    letter-spacing: var(--heading-spacing);
+}
+
+.spray-field select,
+.spray-field input,
+.spray-field textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.45rem 0.5rem;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    font: inherit;
+    font-size: 0.88rem;
+}
+
+.spray-field textarea {
+    min-height: 5.5rem;
+    resize: vertical;
+}
+
+.spray-field select:focus-visible,
+.spray-field input:focus-visible,
+.spray-field textarea:focus-visible {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.spray-status-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.spray-field-label {
+    margin-right: 0.15rem;
+    color: var(--muted);
+    font-size: 0.74rem;
+    letter-spacing: var(--heading-spacing);
+    text-transform: uppercase;
+}
+
+.spray-status-filter button {
+    flex: 1;
+    min-width: 3.4rem;
+    min-height: 40px;
+    padding: 0.35rem 0.5rem;
+    color: var(--muted);
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-sm);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.spray-status-filter button[aria-pressed="true"] {
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.spray-list-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin: 0.8rem 0 0.35rem;
+}
+
+.spray-list-meta .spray-muted {
+    font-size: 0.76rem;
+}
+
+.spray-link-btn {
+    padding: 0.2rem 0.25rem;
+    color: var(--muted);
+    background: none;
+    border: none;
+    font: inherit;
+    font-size: 0.76rem;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.spray-link-btn:hover {
+    color: var(--text);
+}
+
+/* --- problem cards ------------------------------------------------------ */
+
+.spray-problem-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.spray-problem-list:empty {
+    display: none;
+}
+
+.spray-card {
+    display: block;
+}
+
+.spray-card-main {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 56px;
+    padding: 0.5rem 0.6rem;
+    color: var(--text);
+    text-align: left;
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-sm);
+    font: inherit;
+    cursor: pointer;
+}
+
+.spray-card-main:hover {
+    border-color: var(--border);
+}
+
+.spray-card-main:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.spray-card.is-selected .spray-card-main {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.spray-grade-badge {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    height: 2.1rem;
+    padding: 0 0.35rem;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    font-family: ui-monospace, "Cascadia Mono", "JetBrains Mono", SFMono-Regular,
+        Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    font-weight: 800;
+}
+
+.spray-card-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.spray-card-name {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.9rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.spray-card-title-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.spray-card-name .spray-chip {
+    flex-shrink: 0;
+}
+
+.spray-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 0.45rem;
+    margin-top: 0.1rem;
+    color: var(--muted);
+    font-size: 0.73rem;
+}
+
+.spray-card-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    color: var(--star);
+    white-space: nowrap;
+}
+
+.spray-card-marks {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.spray-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.3rem;
+    height: 1.3rem;
+}
+
+.spray-mark svg {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.spray-mark-send {
+    color: var(--ok);
+}
+
+.spray-mark-flash {
+    color: var(--star);
+}
+
+.spray-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.05rem 0.3rem;
+    color: var(--muted);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-sm);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.spray-chip-draft {
+    color: var(--sand);
+    border-color: var(--sand);
+}
+
+.spray-chip-retired {
+    color: var(--danger);
+    border-color: var(--danger);
+}
+
+.spray-list-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.spray-skel-card {
+    height: 58px;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-sm);
+    background: linear-gradient(
+        100deg,
+        var(--surface-2) 30%,
+        var(--surface) 50%,
+        var(--surface-2) 70%);
+    background-size: 200% 100%;
+    animation: spray-shimmer 1.2s linear infinite;
+}
+
+.spray-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 2rem 1rem;
+    color: var(--muted);
+    text-align: center;
+}
+
+.spray-empty > svg {
+    width: 2.8rem;
+    height: 2.8rem;
+    opacity: 0.7;
+}
+
+.spray-empty p {
+    margin: 0;
+    font-size: 0.88rem;
+}
+
+.spray-list-error {
+    margin-top: 0.6rem;
+    padding: 0.7rem 0.8rem;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--danger);
+    border-radius: var(--r-sm);
+    font-size: 0.85rem;
+}
+
+.spray-list-error p {
+    margin: 0 0 0.5rem;
+}
+
+.spray-load-more-wrap {
+    display: flex;
+    justify-content: center;
+    margin-top: 0.8rem;
+}
+
+.spray-load-more-wrap .btn {
+    width: 100%;
+}
+
+/* --- problem detail ----------------------------------------------------- */
+
+.spray-detail-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+}
+
+.spray-detail-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.spray-detail-title h3 {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: 1.2rem;
+}
+
+.spray-detail-sub {
+    margin: 0.2rem 0 0;
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+.spray-detail-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.45rem;
+}
+
+.spray-detail-stars {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0.75rem 0 0.3rem;
+    font-size: 0.82rem;
+}
+
+.spray-star-row {
+    display: inline-flex;
+    gap: 0.05rem;
+    color: var(--star);
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+    line-height: 1;
+}
+
+.spray-star-row .is-empty {
+    color: var(--star-dim);
+}
+
+.spray-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0.75rem 0;
+    overflow: hidden;
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-sm);
+}
+
+.spray-stat {
+    padding: 0.5rem 0.3rem;
+    text-align: center;
+}
+
+.spray-stat + .spray-stat {
+    border-left: 1px solid var(--border-soft);
+}
+
+.spray-stat b {
+    display: block;
+    color: var(--sand);
+    font-size: 1.08rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+
+.spray-stat span {
+    color: var(--muted);
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.spray-detail-section {
+    margin-top: 0.9rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--border-soft);
+}
+
+.spray-detail-section h4 {
+    margin: 0 0 0.5rem;
+    color: var(--muted);
+    font-size: 0.74rem;
+    letter-spacing: var(--heading-spacing);
+    text-transform: var(--heading-transform);
+}
+
+.spray-description {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    white-space: pre-line;
+}
+
+.spray-role-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.55rem;
+}
+
+.spray-role-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem 0.4rem;
+    color: var(--muted);
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-sm);
+    font-size: 0.72rem;
+}
+
+.spray-role-chip .spray-role-dot {
+    width: 0.55rem;
+    height: 0.55rem;
+}
+
+.spray-role-chip[data-role="start"] { --role: var(--spray-start); }
+.spray-role-chip[data-role="hand"] { --role: var(--spray-hand); }
+.spray-role-chip[data-role="foot"] { --role: var(--spray-foot); }
+.spray-role-chip[data-role="finish"] { --role: var(--spray-finish); }
+
+.spray-ascents {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.spray-ascent {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.3rem 0;
+    font-size: 0.85rem;
+}
+
+.spray-ascent + .spray-ascent {
+    border-top: 1px solid var(--border-soft);
+}
+
+.spray-ascent > span:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.spray-ascent-sub {
+    color: var(--muted);
+    font-size: 0.74rem;
+}
+
+.spray-ascent-style {
+    flex-shrink: 0;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.spray-style-flash { color: var(--star); }
+.spray-style-send { color: var(--ok); }
+.spray-style-attempt { color: var(--muted); }
+.spray-style-repeat { color: var(--link); }
+
+.spray-log-box {
+    padding: 0.65rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-sm);
+}
+
+.spray-stepper {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.6rem;
+}
+
+.spray-step-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    font: inherit;
+    font-size: 1.25rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.spray-step-btn:hover {
+    border-color: var(--accent);
+}
+
+.spray-step-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.spray-step-btn:disabled:hover {
+    border-color: var(--border);
+}
+
+.spray-step-val {
+    flex: 1;
+    text-align: center;
+}
+
+.spray-step-val strong {
+    display: block;
+    font-size: 1.15rem;
+    line-height: 1.1;
+}
+
+.spray-step-val span {
+    color: var(--muted);
+    font-size: 0.72rem;
+}
+
+.spray-log-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.spray-log-actions .btn {
+    flex: 1;
+    min-width: 6rem;
+}
+
+.spray-logged {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.55rem 0.65rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    border-left: 3px solid var(--ok);
+    border-radius: var(--r-sm);
+    font-size: 0.84rem;
+}
+
+.spray-logged .btn {
+    flex-shrink: 0;
+}
+
+.spray-rate-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.1rem;
+}
+
+.spray-star-btn {
+    width: 2.6rem;
+    height: 2.7rem;
+    padding: 0;
+    color: var(--star-dim);
+    background: none;
+    border: none;
+    font-size: 1.55rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.spray-star-btn.is-lit {
+    color: var(--star);
+}
+
+.spray-star-btn:hover {
+    color: var(--star);
+}
+
+.spray-grade-vote-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.45rem;
+}
+
+.spray-grade-vote-row .spray-field {
+    flex: 0 1 8rem;
+}
+
+.spray-votes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.55rem;
+}
+
+.spray-vote-chip {
+    padding: 0.15rem 0.4rem;
+    color: var(--muted);
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-sm);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.spray-vote-chip.is-mine {
+    color: var(--text);
+    border-color: var(--accent);
+}
+
+.spray-owner-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 1rem;
+}
+
+.spray-owner-actions .btn {
+    flex: 1;
+    min-width: 6.5rem;
+}
+
+.spray-danger {
+    color: var(--danger) !important;
+    background: transparent !important;
+    border-color: var(--danger) !important;
+}
+
+.spray-danger:hover {
+    color: var(--danger-ink) !important;
+    background: var(--danger) !important;
+    filter: none !important;
+}
+
+.spray-retired-note {
+    padding: 0.55rem 0.65rem;
+    color: var(--muted);
+    background: var(--surface-2);
+    border: 1px dashed var(--border);
+    border-radius: var(--r-sm);
+    font-size: 0.82rem;
+}
+
+.spray-detail-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.spray-skel-line {
+    height: 12px;
+    border-radius: 3px;
+    background: var(--surface-2);
+    animation: spray-pulse 1.4s ease-in-out infinite;
+}
+
+.spray-skel-line.is-title {
+    width: 65%;
+    height: 22px;
+}
+
+.spray-skel-line.is-short {
+    width: 40%;
+}
+
+.spray-skel-block {
+    height: 74px;
+    margin-top: 0.3rem;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    animation: spray-pulse 1.4s ease-in-out infinite;
+}
+
+.spray-detail-error {
+    padding: 1rem 0.6rem;
+    color: var(--muted);
+    text-align: center;
+    font-size: 0.86rem;
+}
+
+.spray-detail-error .btn {
+    margin-top: 0.6rem;
+}
+
+/* --- create / edit form ------------------------------------------------- */
+
+.spray-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.spray-form-row {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.spray-form-row .spray-field {
+    flex: 1;
+}
+
+.spray-form-error {
+    padding: 0.6rem 0.7rem;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--danger);
+    border-left-width: 4px;
+    border-radius: var(--r-sm);
+    font-size: 0.84rem;
+}
+
+.spray-form-error ul {
+    margin: 0.3rem 0 0;
+    padding-left: 1.1rem;
+}
+
+.spray-form-holds {
+    margin: 0;
+    font-size: 0.84rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.spray-form-hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.76rem;
+}
+
+.spray-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.2rem;
+}
+
+.spray-form-actions .btn {
+    flex: 1;
+    min-width: 6rem;
+}
+
+.spray-form-note {
+    margin: 0.1rem 0 0;
+    font-size: 0.72rem;
+}
+
+/* --- logbook ------------------------------------------------------------ */
+
+.spray-logbook-totals {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+}
+
+.spray-total {
+    padding: 0.6rem 0.4rem;
+    text-align: center;
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-sm);
+}
+
+.spray-total b {
+    display: block;
+    color: var(--sand);
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+
+.spray-total span {
+    color: var(--muted);
+    font-size: 0.65rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* --- sign in state ------------------------------------------------------ */
+
+.spray-signin {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 2rem 0.6rem;
+    text-align: center;
+}
+
+.spray-signin > svg {
+    width: 2.6rem;
+    height: 2.6rem;
+    color: var(--muted);
+}
+
+.spray-signin h3 {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.spray-signin p {
+    max-width: 34ch;
+    margin: 0;
+    font-size: 0.86rem;
+}
+
+.spray-signin-btn {
+    margin-top: 0.4rem;
+}
+
+/* --- toast and small print --------------------------------------------- */
+
+.spray-toast {
+    position: fixed;
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    z-index: 130;
+    max-width: min(92vw, 520px);
+    padding: 0.65rem 0.9rem;
+    color: #f1f5f9;
+    background: #0b131d;
+    border: 1px solid #2d4459;
+    border-left: 4px solid var(--accent);
+    border-radius: var(--r-sm);
+    box-shadow: 0 10px 34px rgba(0, 0, 0, 0.55);
+    font-size: 0.86rem;
+    line-height: 1.35;
+    transform: translateX(-50%);
+}
+
+.spray-toast[data-kind="ok"] {
+    border-left-color: #33DF4C;
+}
+
+.spray-toast[data-kind="error"] {
+    border-left-color: #e05c4a;
+}
+
+.spray-toast[data-kind="info"] {
+    border-left-color: #0CCCF2;
+}
+
+/* --- breakpoints -------------------------------------------------------- */
+
+@media (min-width: 420px) {
+    .spray-logbook-totals {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 700px) {
+    .spray-setter {
+        left: 50%;
+        right: auto;
+        width: min(560px, calc(100% - 2rem));
+        transform: translateX(-50%);
+    }
+
+    .spray-toast {
+        left: 50%;
+    }
+}
+
+@media (max-width: 999px) {
+    .spray-layout.is-editing .spray-fab {
+        bottom: calc(10.4rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .spray-layout.is-editing .spray-toast {
+        bottom: calc(10.4rem + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+@media (min-width: 1000px) {
+    /* #spray-app's column direction is an ID rule, so this needs the
+       same weight to win on desktop. */
+    #spray-app.spray-layout {
+        flex-direction: row;
+    }
+
+    .spray-panel {
+        position: relative;
+        inset: auto;
+        order: -1;
+        flex: 0 0 370px;
+        width: 370px;
+        max-height: none;
+        height: auto;
+        padding-bottom: 0;
+        border: none;
+        border-right: 1px solid var(--border);
+        border-radius: 0;
+        box-shadow: none;
+        visibility: visible;
+        transform: none;
+        transition: none;
+    }
+
+    .spray-grabber,
+    .spray-scrim,
+    #spray-panel-close,
+    .spray-list-toggle {
+        display: none;
+    }
+
+    .spray-panel-head {
+        padding: 0.65rem 0.6rem 0.6rem 1rem;
+    }
+
+    .spray-panel-body {
+        padding: 0.9rem 1rem 1.5rem;
+    }
+
+    .spray-stage {
+        min-height: 0;
+    }
+
+    .spray-topbar {
+        top: 0.9rem;
+        left: 1rem;
+        right: 1rem;
+    }
+
+    .spray-fab {
+        right: 1rem;
+        bottom: 1rem;
+    }
+
+    .spray-layout.is-editing .spray-fab {
+        bottom: 10rem;
+    }
+
+    .spray-layout.is-editing .spray-toast {
+        bottom: 10rem;
+    }
+
+    .spray-role {
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 380px) {
+    .spray-panel-body {
+        padding: 0.7rem 0.65rem 1.2rem;
+    }
+
+    .spray-topbar {
+        top: 0.5rem;
+        left: 0.5rem;
+        right: 0.5rem;
+        gap: 0.3rem;
+    }
+
+    .spray-pill {
+        min-height: 42px;
+        padding: 0.35rem 0.6rem;
+        font-size: 0.7rem;
+    }
+
+    .spray-fab {
+        right: 0.5rem;
+        bottom: calc(0.6rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    .spray-setter {
+        right: 0.4rem;
+        left: 0.4rem;
+    }
+
+    .spray-role {
+        gap: 0.25rem;
+        font-size: 0.7rem;
+    }
+
+    .spray-role-dot {
+        width: 0.6rem;
+        height: 0.6rem;
+    }
+
+    .spray-grade-badge {
+        min-width: 2.2rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spray-panel,
+    .spray-wall svg .hold {
+        transition: none;
+    }
+
+    .spray-skel-card,
+    .spray-skel-wall span,
+    .spray-skel-line,
+    .spray-skel-block {
+        animation: none;
+    }
+}
+
+@keyframes spray-shimmer {
+    from { background-position: 200% 0; }
+    to { background-position: -200% 0; }
+}
+
+@keyframes spray-pulse {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 1; }
+}

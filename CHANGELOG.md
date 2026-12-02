@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.3.0
+
+- Added a spray wall: a Kilter-style board where climbers set their own
+  problems by tapping holds and assigning Start, Hand, Foot only or
+  Finish. Holds are painted with the Kilter app's ring colours:
+  `#33DF4C` start, `#0CCCF2` hand, `#FFF700` foot only and `#FF00FF`
+  finish.
+- Problems can be saved as a private draft or published. Publishing
+  needs one or two start holds, one or two finish holds and at least two
+  holds. Setters can edit or retire their own problems; staff can edit
+  any problem.
+- Browse the wall by grade range, stars, search, sort and sent/unsent,
+  with drafts kept under the Drafts filter. Problem detail carries
+  stars, grade votes and recent ascents.
+- Log attempts, sends and flashes per problem, rate 1–5 stars, vote on
+  the grade and keep a personal spray logbook. Spray problems are
+  personal stats and never score circuit points or enter the
+  leaderboard.
+- The spray wall has its own nav tab and a Spray wall button on the map
+  page. The board is the 444-hold vector wall imported from
+  `spraywall/data/holds.json`; resets retire holds instead of deleting
+  them, so old problems stay readable.
+- New management commands: `import_spraywall` (idempotent wall and hold
+  import) and `seed_spray_demo` (dev-only sample problems).
+
 ## 1.2.2
 
 - Logins last 90 days instead of 14, and every request pushes the

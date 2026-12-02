@@ -44,6 +44,11 @@ and of everyone climbing it.
 - **Setters' tools.** Build a set as a quiet draft, place and edit climbs
   on the board, activate the set when it goes up, review flags and void
   ascents — all without touching Django admin.
+- **A spray wall.** A Kilter-style board where climbers set their own
+  problems: tap holds, assign Start, Hand, Foot only or Finish, save a
+  draft or publish it, and log attempts, sends and flashes. Progress,
+  ratings and grade votes are personal — spray problems never enter the
+  circuit leaderboard.
 - **Your own stats.** Sends, points and best grade over 6 months,
   12 months or all time, per wall.
 - **Installable app.** A real PWA — home-screen install with the
@@ -59,9 +64,12 @@ and of everyone climbing it.
     <td width="50%"><img src="docs/screenshots/leaderboard.png" alt="Leaderboard for both walls"></td>
     <td width="50%"><img src="docs/screenshots/forum.png" alt="Forum page with posts, sorting and likes"></td>
   </tr>
+  <tr>
+    <td colspan="2"><img src="docs/screenshots/spray.png" alt="The spray wall with Kilter-style green, cyan, yellow and magenta role rings"></td>
+  </tr>
 </table>
 
-<p align="center"><sub>Leaderboard: points, sends and places for each wall &nbsp;·&nbsp; Forum: posts, pins and comments</sub></p>
+<p align="center"><sub>Leaderboard: points, sends and places for each wall &nbsp;·&nbsp; Forum: posts, pins and comments &nbsp;·&nbsp; Spray wall: the selected problem lit in the Kilter app's role colours</sub></p>
 
 ## Stack
 
@@ -116,6 +124,8 @@ The database and uploaded avatars live in the `summit-data` volume.
 summit_map_project/   settings, root URL configuration
 climbs/               the wall: map, climbs, sets, leaderboard, forum,
                       manifest, service worker, setters' admin tools
+spraywall/            the spray wall: vector board, holds, problems,
+                      ascents, JSON API and the Kilter-style client
 accounts/             profiles, personal stats, install-prompt endpoints
 docs/screenshots/     the images in this README
 Dockerfile            python:3.12-slim, non-root, collectstatic baked in
