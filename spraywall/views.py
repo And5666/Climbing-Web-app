@@ -25,6 +25,7 @@ from .models import (
     ROLE_COLOURS,
     ROLES,
     SEND_STYLES,
+    STYLE_CHOICES,
     Hold,
     SprayAscent,
     SprayGradeVote,
@@ -135,6 +136,7 @@ def spray_view(request):
         "grade_choices": GRADE_VALUES,
         "roles": ROLES,
         "role_colours": ROLE_COLOURS,
+        "style_choices": STYLE_CHOICES,
         "is_staff": request.user.is_staff,
     })
 
@@ -182,7 +184,10 @@ def problems_api(request):
     styles = request.GET.get("styles") or request.GET.get("style") or ""
     style_keys = [key.strip() for key in styles.split(",") if key.strip()]
     if style_keys:
-        qs = qs.filter(style__in=style_keys)
+        style_q = Q()
+        for key in style_keys:
+            style_q |= Q(styles__contains=key) | Q(style=key)
+        qs = qs.filter(style_q)
 
     grade_min = _grade_param(request, "grade_min", 0)
     grade_max = _grade_param(request, "grade_max", 10)
@@ -222,7 +227,6 @@ def problems_api(request):
 
     query = (request.GET.get("q") or "").strip()
     if query:
-        from django.db.models import Q
         qs = qs.filter(
             Q(name__icontains=query) | Q(setter__username__icontains=query))
 
@@ -295,6 +299,7 @@ def problem_create_api(request):
             grade=values["grade"],
             description=values.get("description", ""),
             style=values.get("style", ""),
+            styles=values.get("styles", ""),
             status=status,
             published_at=now() if status == "published" else None,
         )

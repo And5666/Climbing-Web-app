@@ -347,6 +347,52 @@ class SprayWallAPITests(TestCase):
             "spraywall:problem-detail", args=[response.json()["id"]])).json()
         self.assertEqual(detail["style"], "crimpy")
 
+    def test_multiple_styles_are_stored_returned_and_filtered(self):
+        self.client.force_login(self.user)
+        response = self.post_json("spraywall:problem-create", {
+            "name": "Mixed", "grade": "V5",
+            "styles": ["crimpy", "powerful", "endurance"],
+            "status": "published",
+            "holds": [{"id": 1, "role": "start"},
+                      {"id": 2, "role": "hand"},
+                      {"id": 3, "role": "finish"}]})
+        self.assertEqual(response.status_code, 201)
+        data = response.json()
+        self.assertEqual(data["styles"], ["crimpy", "powerful", "endurance"])
+        self.assertEqual(data["style_labels"], ["Crimpy", "Powerful", "Endurance"])
+        # The legacy single style mirrors the first pick.
+        self.assertEqual(data["style"], "crimpy")
+        self.assertEqual(data["style_label"], "Crimpy")
+
+        for key, expected in (("crimpy", True), ("powerful", True),
+                              ("endurance", True), ("juggy", False)):
+            payload = self.client.get(
+                reverse("spraywall:problems") + "?styles=" + key).json()
+            found = any(p["name"] == "Mixed" for p in payload["problems"])
+            self.assertEqual(found, expected, key)
+
+    def test_styles_can_be_edited_and_cleared(self):
+        problem = make_problem(self.wall, self.user, name="Editable")
+        self.client.force_login(self.user)
+        response = self.post_json(
+            "spraywall:problem-update",
+            {"styles": ["slopey", "technical"]}, args=[problem.id])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["styles"], ["slopey", "technical"])
+        cleared = self.post_json(
+            "spraywall:problem-update", {"styles": []}, args=[problem.id])
+        self.assertEqual(cleared.status_code, 200)
+        self.assertEqual(cleared.json()["styles"], [])
+        self.assertEqual(cleared.json()["style"], "")
+
+    def test_unknown_style_is_rejected(self):
+        self.client.force_login(self.user)
+        response = self.post_json("spraywall:problem-create", {
+            "name": "Nope", "grade": "V5", "styles": ["crimpy", "sparkly"],
+            "status": "draft", "holds": [{"id": 1, "role": "start"}]})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("style", response.json()["error"].lower())
+
     def test_archived_wall_is_browsable_but_read_only(self):
         old = SprayWall.objects.create(
             name="Old Board", slug="old-board", width=1584, height=2000,

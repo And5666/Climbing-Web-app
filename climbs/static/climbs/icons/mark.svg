@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Summit Map">
+  <rect width="512" height="512" fill="#0b1520"/>
+  <path d="M86 372 188 216 252 292 326 174 426 372" fill="none" stroke="#e9eff5" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="326" cy="174" r="21" fill="#5cc3e6"/>
+</svg>

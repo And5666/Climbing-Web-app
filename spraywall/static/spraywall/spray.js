@@ -323,6 +323,7 @@
     var logbookBtn = $('spray-logbook-open');
     var ranksBtn = $('spray-ranks');
     var wallSelect = $('spray-wall-select');
+    var boardTitleEl = $('spray-board-title');
     var setterDock = $('spray-setter');
     var setterTitle = $('spray-setter-title');
     var setterCount = $('spray-setter-count');
@@ -352,7 +353,7 @@
     var gradeMax = $('spray-grade-max');
     var sortSelect = $('spray-sort');
     var starsSelect = $('spray-stars');
-    var styleSelect = $('spray-style');
+    var stylePicker = $('spray-style-picker');
     var styleFilter = $('spray-style-filter');
     var statusFilter = $('spray-status-filter');
     var resetBtn = $('spray-filters-reset');
@@ -368,6 +369,9 @@
         Array.prototype.slice.call(statusFilter.querySelectorAll('[data-status-filter]')) : [];
     var styleButtons = styleFilter ?
         Array.prototype.slice.call(styleFilter.querySelectorAll('[data-style-filter]')) : [];
+    var stylePickButtons = stylePicker ?
+        Array.prototype.slice.call(stylePicker.querySelectorAll('[data-style-set]')) : [];
+    var selectedStyles = [];
 
     /* --- page state ------------------------------------------------------ */
 
@@ -966,6 +970,9 @@
     }
 
     function populateWallSelect() {
+        if (boardTitleEl) {
+            boardTitleEl.textContent = (currentWall && currentWall.name) || 'Spray wall';
+        }
         if (!wallSelect) return;
         if (!walls.length) {
             wallSelect.hidden = true;
@@ -1007,6 +1014,7 @@
     function loadBoard() {
         if (boardLoading) return Promise.resolve(false);
         boardLoading = true;
+        APP.classList.remove('is-ready');
         if (boardSkeleton) boardSkeleton.hidden = false;
         if (boardError) boardError.hidden = true;
         return api('board/' + wallQuery()).then(function (data) {
@@ -1056,6 +1064,7 @@
                     positionKickLine(svg);
                     boardLoading = false;
                     hideBoardStates();
+                    APP.classList.add('is-ready');
                     if (view) view.refresh();
                     window.requestAnimationFrame(function () {
                         fitBoard();
@@ -1073,6 +1082,7 @@
                 });
         }).catch(function (error) {
             boardLoading = false;
+            APP.classList.remove('is-ready');
             setBoardError(error && error.message ? error.message : 'The board could not load.');
             toast('Could not load the wall. ' +
                 (error && error.message ? error.message : ''), 'error');
@@ -1220,13 +1230,7 @@
                 return '<option value="' + esc(grade) + '">' + esc(grade) + '</option>';
             }).join('');
         }
-        if (styleSelect) {
-            styleSelect.innerHTML = '<option value="">No style</option>' +
-                STYLES.map(function (pair) {
-                    return '<option value="' + esc(pair[0]) + '">' +
-                        esc(pair[1]) + '</option>';
-                }).join('');
-        }
+        renderStylePicker();
     }
 
     function isFiltered() {
@@ -1242,6 +1246,28 @@
                 filters.styles.indexOf(key) >= 0 ? 'true' : 'false');
         });
     }
+
+    function renderStylePicker() {
+        stylePickButtons.forEach(function (button) {
+            var key = button.getAttribute('data-style-set');
+            button.setAttribute('aria-pressed',
+                selectedStyles.indexOf(key) >= 0 ? 'true' : 'false');
+        });
+    }
+
+    function toggleStyle(key) {
+        if (!key) return;
+        var index = selectedStyles.indexOf(key);
+        if (index >= 0) selectedStyles.splice(index, 1);
+        else selectedStyles.push(key);
+        renderStylePicker();
+    }
+
+    stylePickButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+            toggleStyle(button.getAttribute('data-style-set'));
+        });
+    });
 
     function setStatusPressed() {
         statusButtons.forEach(function (button) {
@@ -1317,10 +1343,17 @@
         } else if (status !== 'published') {
             chips = '<span class="spray-chip spray-chip-draft">Draft</span>';
         }
-        var styleKey = (item && item.style) || '';
-        var styleLabel = (item && item.style_label) || STYLE_LABELS[styleKey] || '';
-        var styleBit = styleLabel ? '<span class="spray-style-chip">' +
-            esc(styleLabel) + '</span> · ' : '';
+        var styleKeys = asArray(item && item.styles);
+        var styleLabels = asArray(item && item.style_labels);
+        if (!styleKeys.length && item && item.style) styleKeys = [item.style];
+        if (!styleLabels.length) {
+            styleLabels = styleKeys.map(function (key) {
+                return STYLE_LABELS[key] || key;
+            });
+        }
+        var styleBit = styleLabels.length ? styleLabels.map(function (label) {
+            return '<span class="spray-style-chip">' + esc(label) + '</span>';
+        }).join(' ') + ' · ' : '';
         var ratingBit = rating !== null && starCount ?
             '<span class="spray-card-stars" role="img" aria-label="Rated ' +
             rating.toFixed(1) + ' out of 5 from ' + starCount + ' ratings">★ ' +
@@ -1650,8 +1683,14 @@
         var myGrade = typeof detail.my_grade === 'string' ? detail.my_grade : '';
         var retired = status === 'retired';
         var draft = status === 'draft';
-        var styleKey = detail.style || '';
-        var styleLabel = detail.style_label || STYLE_LABELS[styleKey] || '';
+        var styleKeys = asArray(detail.styles);
+        var styleLabels = asArray(detail.style_labels);
+        if (!styleKeys.length && detail.style) styleKeys = [detail.style];
+        if (!styleLabels.length) {
+            styleLabels = styleKeys.map(function (key) {
+                return STYLE_LABELS[key] || key;
+            });
+        }
 
         var html = [];
 
@@ -1664,8 +1703,10 @@
             (formatDate(detail.published_at || detail.created_at) ?
                 ' · ' + esc(formatDate(detail.published_at || detail.created_at)) : '') +
             '</p><div class="spray-detail-badges">' +
-            (styleLabel ? '<span class="spray-style-chip spray-detail-style">' +
-                esc(styleLabel) + '</span>' : '') +
+            (styleLabels.length ? styleLabels.map(function (label) {
+                return '<span class="spray-style-chip spray-detail-style">' +
+                    esc(label) + '</span>';
+            }).join('') : '') +
             (draft ? '<span class="spray-chip spray-chip-draft">Draft</span>' : '') +
             (retired ? '<span class="spray-chip spray-chip-retired">Retired</span>' : '') +
             (detail.can_edit ? '<span class="spray-chip">Editable</span>' : '') +
@@ -2127,7 +2168,7 @@
         return JSON.stringify({
             name: nameInput ? nameInput.value : '',
             grade: gradeSelect ? gradeSelect.value : '',
-            style: styleSelect ? styleSelect.value : '',
+            styles: selectedStyles.slice().sort(),
             description: descriptionInput ? descriptionInput.value : '',
             status: statusSelect ? statusSelect.value : '',
             roles: roles,
@@ -2302,15 +2343,20 @@
             if (statusSelect) {
                 statusSelect.value = detail.status === 'published' ? 'published' : 'draft';
             }
-            if (styleSelect) {
-                styleSelect.value = detail.style || '';
-            }
+            selectedStyles = asArray(detail.styles).length
+                ? detail.styles.slice()
+                : (detail.style ? [detail.style] : []);
+            selectedStyles = selectedStyles.filter(function (key) {
+                return !!STYLE_LABELS[key];
+            });
+            renderStylePicker();
         } else {
             selectedId = null;
             if (nameInput) nameInput.value = '';
             if (gradeSelect) gradeSelect.value = 'V3';
             if (descriptionInput) descriptionInput.value = '';
-            if (styleSelect) styleSelect.value = '';
+            selectedStyles = [];
+            renderStylePicker();
             if (statusSelect) statusSelect.value = 'draft';
             syncUrl(null);
             clearBoardLighting();
@@ -2470,7 +2516,7 @@
                 name: name,
                 grade: grade,
                 description: description,
-                style: styleSelect ? styleSelect.value : '',
+                styles: selectedStyles,
                 holds: holdsPayload,
                 status: status,
             },
@@ -2609,38 +2655,71 @@
         var rows = asArray(data && data.rows);
         var wall = (data && data.wall) || {};
         var wallName = wall.name || 'Spray wall';
+        var total = intOr(data && data.total_climbers, rows.length);
         var head = '<div class="spray-leaderboard-head">' +
             '<h3>' + esc(wallName) + '</h3>' +
-            '<span class="spray-muted">' + intOr(data && data.total_climbers, rows.length) +
-            ' climber' + (intOr(data && data.total_climbers, rows.length) === 1 ? '' : 's') +
+            '<span class="spray-muted">' + total +
+            ' climber' + (total === 1 ? '' : 's') +
             '</span></div>';
         if (!rows.length) {
             return '<div class="spray-leaderboard">' + head +
                 '<p class="spray-muted spray-rank-empty">No sends on this board yet. ' +
                 'Log one and take the first place.</p></div>';
         }
-        var body = rows.map(function (row) {
-            var user = row.user || 'climber';
-            var avatar = row.avatar ?
+
+        function avatarFor(row) {
+            return row.avatar ?
                 '<img src="' + esc(row.avatar) + '" alt="" class="avatar-sm">' :
                 '<span class="avatar-sm avatar-fallback" aria-hidden="true">' +
-                esc(user.charAt(0).toUpperCase()) + '</span>';
-            return '<tr>' +
-                '<td class="is-rank">' + intOr(row.rank, 0) + '</td>' +
-                '<td><span class="spray-rank-climber">' + avatar +
-                '<strong>' + esc(user) + '</strong></span></td>' +
-                '<td>' + intOr(row.sends, 0) + '</td>' +
-                '<td>' + intOr(row.flashes, 0) + '</td>' +
-                '<td>' + esc(row.best_grade || '—') + '</td>' +
-                '<td class="is-points">' + intOr(row.points, 0) + '</td>' +
-                '</tr>';
-        }).join('');
-        return '<div class="spray-leaderboard">' + head +
-            '<table class="spray-rank-table"><thead><tr>' +
-            '<th scope="col">#</th><th scope="col">Climber</th>' +
-            '<th scope="col">Sends</th><th scope="col">Flashes</th>' +
-            '<th scope="col">Best</th><th scope="col">Points</th>' +
-            '</tr></thead><tbody>' + body + '</tbody></table>' +
+                esc((row.user || '?').charAt(0).toUpperCase()) + '</span>';
+        }
+
+        var top = rows.slice(0, 3);
+        // Podium order: second, first, third. One climber gets a single
+        // centred champion card rather than an empty podium.
+        var order = top.length === 1 ? [0] : (top.length === 2 ? [1, 0] : [1, 0, 2]);
+        var podium = '<div class="spray-podium' +
+            (top.length === 1 ? ' is-solo' : '') + '">' +
+            order.map(function (index) {
+                var row = top[index];
+                var place = intOr(row.rank, index + 1);
+                var flashes = intOr(row.flashes, 0);
+                return '<article class="spray-podium-card place-' + place + '" ' +
+                    'aria-label="' + place + ' place, ' + esc(row.user || 'climber') + '">' +
+                    '<span class="spray-podium-rank" aria-hidden="true">' + place + '</span>' +
+                    '<span class="spray-podium-avatar">' + avatarFor(row) + '</span>' +
+                    '<strong class="spray-podium-name">' + esc(row.user || 'climber') + '</strong>' +
+                    '<span class="spray-podium-points">' + intOr(row.points, 0) +
+                    ' <small>pts</small></span>' +
+                    '<span class="spray-podium-meta">' + intOr(row.sends, 0) +
+                    ' sends · ' + flashes + ' flash' + (flashes === 1 ? '' : 'es') + '</span>' +
+                    '<span class="spray-podium-best">Best ' +
+                    esc(row.best_grade || '—') + '</span></article>';
+            }).join('') + '</div>';
+
+        var rest = rows.slice(3);
+        var table = '';
+        if (rest.length) {
+            var body = rest.map(function (row) {
+                return '<tr>' +
+                    '<td class="is-rank">' + intOr(row.rank, 0) + '</td>' +
+                    '<td><span class="spray-rank-climber">' + avatarFor(row) +
+                    '<strong>' + esc(row.user || 'climber') + '</strong></span></td>' +
+                    '<td>' + intOr(row.sends, 0) + '</td>' +
+                    '<td>' + esc(row.best_grade || '—') + '</td>' +
+                    '<td class="is-points">' + intOr(row.points, 0) + '</td>' +
+                    '</tr>';
+            }).join('');
+            table = '<div class="spray-rank-rest">' +
+                '<h4>Everyone else</h4>' +
+                '<table class="spray-rank-table"><thead><tr>' +
+                '<th scope="col">#</th><th scope="col">Climber</th>' +
+                '<th scope="col">Sends</th><th scope="col">Best</th>' +
+                '<th scope="col">Points</th>' +
+                '</tr></thead><tbody>' + body + '</tbody></table></div>';
+        }
+
+        return '<div class="spray-leaderboard">' + head + podium + table +
             '<p class="spray-muted">Spray points: 10 + 5 × grade, plus a 5-point ' +
             'flash bonus. Only the current entry per problem counts.</p></div>';
     }

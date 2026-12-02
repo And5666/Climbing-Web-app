@@ -13,6 +13,7 @@ from .models import (
     ROLE_KEYS,
     ROLES,
     SEND_STYLES,
+    STYLE_CHOICES,
     STYLE_KEYS,
     SprayAscent,
     SprayGradeVote,
@@ -22,6 +23,7 @@ from .models import (
 )
 
 GRADE_VALUES = [grade for grade, _ in GRADE_CHOICES]
+STYLE_LABELS = dict(STYLE_CHOICES)
 
 
 def visible_problems(user):
@@ -151,6 +153,8 @@ def _avatar_url(user):
 def problem_summary(problem, user, maps=None):
     maps = maps or {"ascent": {}, "rating": {}, "grade": {}}
     stars = getattr(problem, "star_avg", None)
+    style_keys = problem.style_list
+    style_labels = [STYLE_LABELS.get(key, key) for key in style_keys]
     return {
         "id": problem.id,
         "name": problem.name,
@@ -158,9 +162,10 @@ def problem_summary(problem, user, maps=None):
         "setter": problem.setter.username if problem.setter_id else "",
         "setter_avatar": _avatar_url(problem.setter),
         "status": problem.status,
-        "style": problem.style,
-        "style_label": dict(problem._meta.get_field("style").choices).get(
-            problem.style, problem.style),
+        "style": style_keys[0] if style_keys else "",
+        "style_label": style_labels[0] if style_labels else "",
+        "styles": style_keys,
+        "style_labels": style_labels,
         "wall_slug": problem.wall.slug,
         "wall_name": problem.wall.name,
         "wall_is_current": problem.wall.status == "current",
@@ -296,11 +301,20 @@ def clean_problem_fields(data, problem=None):
         if len(description) > 2000:
             return None, "Description must be 2000 characters or fewer."
         values["description"] = description
-    if "style" in data:
-        style = (data.get("style") or "").strip()
-        if style and style not in STYLE_KEYS:
+    if "styles" in data or "style" in data:
+        raw = data.get("styles", data.get("style", ""))
+        if isinstance(raw, (list, tuple)):
+            keys = [str(key).strip() for key in raw]
+        else:
+            keys = str(raw or "").split(",")
+        keys = [key.strip() for key in keys if key.strip()]
+        unknown = [key for key in keys if key not in STYLE_KEYS]
+        if unknown:
             return None, "Unknown style."
-        values["style"] = style
+        # Preserve the setter's order but never store duplicates.
+        keys = list(dict.fromkeys(keys))
+        values["styles"] = ",".join(keys)
+        values["style"] = keys[0] if keys else ""
     if "status" in data and data["status"] not in ("draft", "published"):
         return None, "Status must be draft or published."
     if "status" in data:

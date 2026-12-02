@@ -29,31 +29,36 @@
 
     <section class="spray-stage" aria-label="Spray wall board">
         <div class="spray-topbar">
-            <label class="spray-board-picker" hidden>
-                <span class="spray-sr-only">Board</span>
-                <select id="spray-wall-select" aria-label="Choose spray board"></select>
-            </label>
-            <button type="button" class="spray-pill spray-list-toggle" id="spray-open-list"
-                    aria-haspopup="dialog" aria-controls="spray-panel" aria-expanded="false">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                     stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
-                <span>Problems</span>
-            </button>
-            <button type="button" class="spray-pill" id="spray-new" aria-label="Set a new problem">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                     stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                <span>New</span>
-            </button>
-            <button type="button" class="spray-pill" id="spray-logbook-open" aria-label="Open your logbook">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
-                <span>Logbook</span>
-            </button>
-            <button type="button" class="spray-pill" id="spray-ranks" aria-label="Open the spray wall leaderboard">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>
-                <span>Ranks</span>
-            </button>
+            <div class="spray-topbar-left">
+                <span class="spray-topbar-title" id="spray-board-title">Spray wall</span>
+                <label class="spray-board-picker" hidden>
+                    <span class="spray-sr-only">Board</span>
+                    <select id="spray-wall-select" aria-label="Choose spray board"></select>
+                </label>
+            </div>
+            <div class="spray-topbar-actions">
+                <button type="button" class="spray-pill spray-list-toggle" id="spray-open-list"
+                        aria-haspopup="dialog" aria-controls="spray-panel" aria-expanded="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+                    <span>Problems</span>
+                </button>
+                <button type="button" class="spray-pill" id="spray-logbook-open" aria-label="Open your logbook">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+                    <span>Logbook</span>
+                </button>
+                <button type="button" class="spray-pill" id="spray-ranks" aria-label="Open the spray wall leaderboard">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>
+                    <span>Ranks</span>
+                </button>
+                <button type="button" class="spray-pill spray-pill-primary" id="spray-new" aria-label="Set a new problem">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    <span>New</span>
+                </button>
+            </div>
         </div>
 
         <div id="spray-viewport" class="spray-viewport" role="region"
@@ -289,18 +294,25 @@
                             <span>Grade</span>
                             <select id="spray-grade" name="grade"></select>
                         </label>
-                        <label class="spray-field" for="spray-style">
-                            <span>Style</span>
-                            <select id="spray-style" name="style"></select>
+                        <label class="spray-field" for="spray-status">
+                            <span>Status</span>
+                            <select id="spray-status" name="status">
+                                <option value="draft">Draft</option>
+                                <option value="published">Published</option>
+                            </select>
                         </label>
                     </div>
-                    <label class="spray-field" for="spray-status">
-                        <span>Status</span>
-                        <select id="spray-status" name="status">
-                            <option value="draft">Draft</option>
-                            <option value="published">Published</option>
-                        </select>
-                    </label>
+                    <div class="spray-field spray-style-field">
+                        <span>Style <span class="spray-muted">(pick any)</span></span>
+                        <div class="spray-style-picker" id="spray-style-picker"
+                             role="group" aria-label="Problem styles">
+                            {% for key, label in style_choices %}
+                                <button type="button" class="spray-style-pick"
+                                        data-style-set="{{ key }}"
+                                        aria-pressed="false">{{ label }}</button>
+                            {% endfor %}
+                        </div>
+                    </div>
 
                     <label class="spray-field" for="spray-description">
                         <span>Description <span class="spray-muted">(optional)</span></span>

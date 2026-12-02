@@ -34,10 +34,11 @@ class HoldAdmin(admin.ModelAdmin):
 
 @admin.register(SprayProblem)
 class SprayProblemAdmin(admin.ModelAdmin):
-    list_display = ("name", "grade", "style", "setter", "status", "wall",
+    list_display = ("name", "grade", "styles", "setter", "status", "wall",
                     "published_at")
     list_filter = ("wall", "status", "grade", "style")
     search_fields = ("name", "setter__username")
+    exclude = ("style",)
     inlines = [HoldInline]
 
 

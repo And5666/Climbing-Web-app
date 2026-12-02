@@ -172,8 +172,11 @@ class SprayProblem(models.Model):
         max_length=10, choices=STATUS_CHOICES, default="draft")
     description = models.TextField(max_length=MAX_DESCRIPTION, blank=True,
                                    default="")
+    # Legacy single style kept in step for older clients and filters;
+    # styles is the list the setter actually picked, comma separated.
     style = models.CharField(
         max_length=20, choices=STYLE_CHOICES, blank=True, default="")
+    styles = models.CharField(max_length=120, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     published_at = models.DateTimeField(null=True, blank=True)
@@ -188,8 +191,27 @@ class SprayProblem(models.Model):
     def __str__(self):
         return f"{self.name} ({self.grade})"
 
+    @property
+    def style_list(self):
+        """Unique, known style keys in the order the setter picked them."""
+        seen = []
+        for key in (self.styles or "").split(","):
+            key = key.strip()
+            if key in STYLE_KEYS and key not in seen:
+                seen.append(key)
+        return seen
+
     def save(self, *args, **kwargs):
         self.grade_number = grade_number(self.grade) or 0
+        keys = self.style_list
+        if keys:
+            self.styles = ",".join(keys)
+            self.style = keys[0]
+        elif self.style in STYLE_KEYS:
+            self.styles = self.style
+        else:
+            self.styles = ""
+            self.style = ""
         super().save(*args, **kwargs)
 
     @property
