@@ -5,6 +5,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{% block title %}Summit Map{% endblock %}</title>
+    <meta name="description" content="{{ og_description|default:'Every climb on the wall, mapped, logged and ranked.' }}">
+    <meta property="og:site_name" content="Summit Map">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{{ og_title|default:'Summit Map' }}">
+    <meta property="og:description" content="{{ og_description|default:'Every climb on the wall, mapped, logged and ranked.' }}">
+    <meta property="og:url" content="{{ request.build_absolute_uri }}">
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'climbs/og.png' %}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ og_title|default:'Summit Map' }}">
+    <meta name="twitter:description" content="{{ og_description|default:'Every climb on the wall, mapped, logged and ranked.' }}">
+    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'climbs/og.png' %}">
     <script>
         // Apply the saved theme before first paint so there is no
         // flash. No saved choice: modern, or midnight when the OS
@@ -72,51 +83,55 @@
 <body>
     <div class="bg-fixed"></div>
 
-    <nav aria-label="Primary">
-        <span class="brand" aria-hidden="true"><img src="{% static 'climbs/icons/icon-192.png' %}" alt="" class="brand-logo" width="192" height="192">summit<span class="brand-mark">_map</span></span>
-        {% with current=request.resolver_match.url_name %}
-        <div class="nav-links">
-            <a href="{% url 'climbs:map' %}" class="nav-link{% if current == 'map' %} active{% endif %}"{% if current == 'map' %} aria-current="page"{% endif %}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a4.5 4.5 0 0 0-4.5 4.5C3.5 9.5 8 14.5 8 14.5S12.5 9.5 12.5 6A4.5 4.5 0 0 0 8 1.5Zm0 6.2a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4Z" fill="currentColor"/></svg>Map</a>
-            <a href="{% url 'spraywall:spray' %}" class="nav-link{% if current == 'spray' %} active{% endif %}"{% if current == 'spray' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="2.1"/><circle cx="17" cy="8" r="2.1"/><circle cx="10" cy="17" r="2.1"/><circle cx="18" cy="16" r="1.4"/><path d="M9 7h6M8 9l2 6M15 9l3 5"/></svg>Spray</a>
-            <a href="{% url 'climbs:leaderboard' %}" class="nav-link{% if current == 'leaderboard' %} active{% endif %}"{% if current == 'leaderboard' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.5 13 17 22l-5-3-5 3 1.5-9"/></svg>Leaderboard</a>
-            <a href="{% url 'climbs:forum' %}" class="nav-link{% if current == 'forum' or current == 'forum-post' %} active{% endif %}"{% if current == 'forum' or current == 'forum-post' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.5 9.5 0 0 1-3.4-.6L3 21l1.7-4.6A8.4 8.4 0 0 1 3.6 11.5a8.4 8.4 0 0 1 9-8.4 8.4 8.4 0 0 1 8.4 8.4Z"/><path d="M8 10h8M8 14h5"/></svg>Forum</a>
-            {% if user.is_staff %}
-                <a href="{% url 'climbs:climb-admin' %}" class="nav-link{% if current == 'climb-admin' or current == 'board-admin' %} active{% endif %}" data-nav-admin="1"{% if current == 'climb-admin' or current == 'board-admin' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Admin</a>
-            {% endif %}
-        </div>
-        {% endwith %}
-        <div class="nav-user">
-            <button type="button" class="nav-theme" id="theme-open" aria-label="Change theme" title="Change theme" aria-haspopup="dialog" aria-expanded="false">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
-            </button>
-            {% if user.is_authenticated %}
-                <a href="{% url 'accounts:profile' %}" class="nav-profile">
-                    {% if user.avatar %}
-                        <img src="{{ user.avatar.url }}" alt="" class="avatar-sm">
-                    {% else %}
-                        <span class="avatar-sm avatar-fallback" aria-hidden="true">{{ user.username|first|upper }}</span>
-                    {% endif %}
-                    <span class="nav-name">{{ user.username }}</span>
+    {% with current=request.resolver_match.url_name %}
+    <header class="appbar">
+        <div class="appbar-inner">
+            <a class="appbar-brand" href="{% url 'climbs:map' %}" aria-label="Summit Map home">
+                <img src="{% static 'climbs/icons/icon-192.png' %}" alt="" class="brand-logo" width="192" height="192">
+                <span class="brand-word">summit<span class="brand-mark">_map</span></span>
+            </a>
+            <div class="appbar-nav" role="navigation" aria-label="Primary">
+                <a href="{% url 'climbs:map' %}" class="appbar-link{% if current == 'map' %} is-active{% endif %}"{% if current == 'map' %} aria-current="page"{% endif %}>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a4.5 4.5 0 0 0-4.5 4.5C3.5 9.5 8 14.5 8 14.5S12.5 9.5 12.5 6A4.5 4.5 0 0 0 8 1.5Zm0 6.2a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4Z" fill="currentColor"/></svg>Map
                 </a>
-            {% else %}
-                <a href="{% url 'login' %}">Sign in</a>
-            {% endif %}
+                <a href="{% url 'spraywall:spray' %}" class="appbar-link{% if current == 'spray' %} is-active{% endif %}"{% if current == 'spray' %} aria-current="page"{% endif %}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="2.1"/><circle cx="17" cy="8" r="2.1"/><circle cx="10" cy="17" r="2.1"/><circle cx="18" cy="16" r="1.4"/><path d="M9 7h6M8 9l2 6M15 9l3 5"/></svg>Spray
+                </a>
+                <a href="{% url 'climbs:leaderboard' %}" class="appbar-link{% if current == 'leaderboard' %} is-active{% endif %}"{% if current == 'leaderboard' %} aria-current="page"{% endif %}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.5 13 17 22l-5-3-5 3 1.5-9"/></svg>Ranks
+                </a>
+                <a href="{% url 'climbs:forum' %}" class="appbar-link{% if current == 'forum' or current == 'forum-post' %} is-active{% endif %}"{% if current == 'forum' or current == 'forum-post' %} aria-current="page"{% endif %}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.5 9.5 0 0 1-3.4-.6L3 21l1.7-4.6A8.4 8.4 0 0 1 3.6 11.5a8.4 8.4 0 0 1 9-8.4 8.4 8.4 0 0 1 8.4 8.4Z"/><path d="M8 10h8M8 14h5"/></svg>Forum
+                </a>
+            </div>
+            <div class="appbar-actions">
+                {% if user.is_staff %}
+                <a class="icon-btn{% if current == 'climb-admin' or current == 'board-admin' %} is-active{% endif %}" href="{% url 'climbs:climb-admin' %}" aria-label="Admin tools" title="Admin tools"{% if current == 'climb-admin' or current == 'board-admin' %} aria-current="page"{% endif %}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                </a>
+                {% endif %}
+                <button class="icon-btn" id="invite-open" type="button" aria-label="Invite climbers" title="Invite climbers" aria-haspopup="dialog" aria-expanded="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 13.4 7.2 4.2M15.6 6.4l-7.2 4.2"/></svg>
+                </button>
+                <button type="button" class="icon-btn" id="theme-open" aria-label="Change theme" title="Change theme" aria-haspopup="dialog" aria-expanded="false">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+                </button>
+                {% if user.is_authenticated %}
+                    <a href="{% url 'accounts:profile' %}" class="account-pill">
+                        {% if user.avatar %}
+                            <img src="{{ user.avatar.url }}" alt="" class="avatar-sm">
+                        {% else %}
+                            <span class="avatar-sm avatar-fallback" aria-hidden="true">{{ user.username|first|upper }}</span>
+                        {% endif %}
+                        <span class="account-name">{{ user.username }}</span>
+                    </a>
+                {% else %}
+                    <a class="signin-link" href="{% url 'login' %}?next={{ request.path|urlencode }}">Sign in</a>
+                {% endif %}
+            </div>
         </div>
-    </nav>
-
-    <script>
-        // Phone nav scrolls sideways when the labels do not fit.
-        // Bring the current tab into view without moving the page.
-        (function () {
-            const links = document.querySelector('.nav-links');
-            const active = links && links.querySelector('.nav-link.active');
-            if (!links || !active || links.scrollWidth <= links.clientWidth) return;
-            const linkRect = active.getBoundingClientRect();
-            const box = links.getBoundingClientRect();
-            links.scrollLeft += linkRect.left - box.left -
-                (box.width - linkRect.width) / 2;
-        })();
-    </script>
+    </header>
+    {% endwith %}
 
     {% if messages %}
         <div class="flash-wrap">
@@ -130,6 +145,33 @@
         {% block content %}{% endblock %}
     </main>
 
+    {% with current=request.resolver_match.url_name %}
+    <div class="tabbar" role="navigation" aria-label="Primary">
+        <div class="tabbar-inner">
+            <a href="{% url 'climbs:map' %}" class="tab{% if current == 'map' %} is-active{% endif %}"{% if current == 'map' %} aria-current="page"{% endif %}>
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5a4.5 4.5 0 0 0-4.5 4.5C3.5 9.5 8 14.5 8 14.5S12.5 9.5 12.5 6A4.5 4.5 0 0 0 8 1.5Zm0 6.2a1.7 1.7 0 1 1 0-3.4 1.7 1.7 0 0 1 0 3.4Z" fill="currentColor"/></svg>
+                <span>Map</span>
+            </a>
+            <a href="{% url 'spraywall:spray' %}" class="tab{% if current == 'spray' %} is-active{% endif %}"{% if current == 'spray' %} aria-current="page"{% endif %}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="2.1"/><circle cx="17" cy="8" r="2.1"/><circle cx="10" cy="17" r="2.1"/><circle cx="18" cy="16" r="1.4"/><path d="M9 7h6M8 9l2 6M15 9l3 5"/></svg>
+                <span>Spray</span>
+            </a>
+            <a href="{% url 'climbs:leaderboard' %}" class="tab{% if current == 'leaderboard' %} is-active{% endif %}"{% if current == 'leaderboard' %} aria-current="page"{% endif %}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.5 13 17 22l-5-3-5 3 1.5-9"/></svg>
+                <span>Ranks</span>
+            </a>
+            <a href="{% url 'climbs:forum' %}" class="tab{% if current == 'forum' or current == 'forum-post' %} is-active{% endif %}"{% if current == 'forum' or current == 'forum-post' %} aria-current="page"{% endif %}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.5 9.5 0 0 1-3.4-.6L3 21l1.7-4.6A8.4 8.4 0 0 1 3.6 11.5a8.4 8.4 0 0 1 9-8.4 8.4 8.4 0 0 1 8.4 8.4Z"/><path d="M8 10h8M8 14h5"/></svg>
+                <span>Forum</span>
+            </a>
+            <a href="{% if user.is_authenticated %}{% url 'accounts:profile' %}{% else %}{% url 'login' %}?next={{ request.path|urlencode }}{% endif %}" class="tab{% if current == 'profile' or current == 'stats' or current == 'login' or current == 'signup' %} is-active{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
+                <span>You</span>
+            </a>
+        </div>
+    </div>
+    {% endwith %}
+
     <div id="user-card" aria-hidden="true" data-staff="{% if user.is_staff %}1{% endif %}">
         <div class="user-scrim" data-close-user></div>
         <section class="user-box" role="dialog" aria-modal="true" aria-label="Climber">
@@ -137,6 +179,8 @@
             <div id="user-body"></div>
         </section>
     </div>
+
+    {% include "climbs/_share_sheet.html" %}
 
     <div id="theme-picker" class="theme-picker" aria-hidden="true">
         <div class="theme-picker-scrim" data-close-theme></div>
@@ -571,6 +615,7 @@
         })();
     </script>
 
+    <script src="{% static 'climbs/share.js' %}" defer></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

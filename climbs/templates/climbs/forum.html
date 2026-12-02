@@ -5,25 +5,33 @@
 {% block content %}
 <div class="forum-page">
     <header class="forum-head">
+        <div class="forum-head-copy">
+            <span class="page-eyebrow">Community</span>
+            <h1 class="page-title">Forum</h1>
+            <p class="page-sub">Beta, plans and the send nobody believes. Every climber can post.</p>
+        </div>
+        <div class="forum-head-actions">
+            {% if user.is_authenticated %}
+                <button class="btn btn-md" id="forum-new-post" type="button" aria-haspopup="dialog">
+                    <span class="forum-fab-icon" aria-hidden="true">+</span>
+                    <span>New post</span>
+                </button>
+            {% else %}
+                <a class="btn btn-md" href="{% url 'login' %}?next={% url 'climbs:forum' %}">
+                    <span class="forum-fab-icon" aria-hidden="true">+</span>
+                    <span>Sign in to post</span>
+                </a>
+            {% endif %}
+        </div>
+    </header>
+    <div class="forum-toolbar">
+        <span class="forum-toolbar-label">Sort</span>
         <div class="forum-sort" role="group" aria-label="Sort posts">
-            <span class="muted">Sort</span>
             {% for value, label in sort_choices %}
                 <a href="?sort={{ value }}" class="forum-sort-link{% if sort == value %} active{% endif %}"{% if sort == value %} aria-current="true"{% endif %}>{{ label }}</a>
             {% endfor %}
         </div>
-    </header>
-
-    {% if user.is_authenticated %}
-        <button class="btn btn-md forum-fab" id="forum-new-post" type="button" aria-haspopup="dialog">
-            <span class="forum-fab-icon" aria-hidden="true">+</span>
-            <span>New post</span>
-        </button>
-    {% else %}
-        <a class="btn btn-md forum-fab" href="{% url 'login' %}?next={% url 'climbs:forum' %}">
-            <span class="forum-fab-icon" aria-hidden="true">+</span>
-            <span>Sign in to post</span>
-        </a>
-    {% endif %}
+    </div>
 
     <div class="forum-posts">
         {% for post in page.object_list %}
@@ -53,15 +61,15 @@
                 <div class="forum-body">{{ post.body|linebreaksbr }}</div>
                 <div class="forum-actions">
                     <a class="forum-action" href="{% url 'climbs:forum-post' post.id %}?sort={{ sort }}#comments">
-                        <span aria-hidden="true">💬</span> {{ post.comment_count }} comment{{ post.comment_count|pluralize }}
+                        <svg class="forum-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.5 9.5 0 0 1-3.4-.6L3 21l1.7-4.6A8.4 8.4 0 0 1 3.6 11.5a8.4 8.4 0 0 1 9-8.4 8.4 8.4 0 0 1 8.4 8.4Z"/></svg> {{ post.comment_count }} comment{{ post.comment_count|pluralize }}
                     </a>
                     {% if user.is_authenticated %}
                         <button class="forum-action forum-like{% if post.is_liked %} liked{% endif %}" type="button" data-like-post="{{ post.id }}" data-like-url="{% url 'climbs:forum-like' post.id %}" aria-pressed="{{ post.is_liked|yesno:'true,false' }}" aria-label="Like post">
-                            <span aria-hidden="true">♥</span> <span data-like-count>{{ post.like_count }}</span>
+                            <svg class="forum-action-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.3-9A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 21.3 12C19.2 16.4 12 21 12 21Z"/></svg> <span data-like-count>{{ post.like_count }}</span>
                         </button>
                     {% else %}
                         <a class="forum-action forum-like" href="{% url 'login' %}?next={% url 'climbs:forum' %}" title="Sign in to like">
-                            <span aria-hidden="true">♥</span> {{ post.like_count }}
+                            <svg class="forum-action-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.3-9A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 21.3 12C19.2 16.4 12 21 12 21Z"/></svg> {{ post.like_count }}
                         </a>
                     {% endif %}
                     {% if user.is_staff %}

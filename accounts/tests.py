@@ -63,7 +63,7 @@ class SignupPageTests(TestCase):
     def test_signup_renders_styled_form(self):
         response = self.client.get(reverse("signup"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "auth-form")
+        self.assertContains(response, "auth-card")
         self.assertContains(response, 'name="password1"')
 
     def test_valid_signup_creates_user_and_logs_in(self):

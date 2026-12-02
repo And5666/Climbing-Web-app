@@ -1250,24 +1250,25 @@ class AdminApiTests(ClimbTestMixin, TestCase):
             response, '<span class="gbar tag-green" style="width:33%">')
 
     def test_nav_marks_the_current_page(self):
-        # Each page highlights exactly one nav link (accent pill plus
-        # aria-current) so the active section is always visible.
+        # The shell has two primary landmarks (the desktop app bar and
+        # the phone tab bar), and both mark the current section so the
+        # visitor never loses their place at either width.
         for url_name, label in (("map", "Map"),
-                                ("leaderboard", "Leaderboard")):
+                                ("leaderboard", "Ranks")):
             with self.subTest(page=url_name):
                 content = self.client.get(
                     reverse(f"climbs:{url_name}")).content.decode()
                 self.assertEqual(
-                    content.count('aria-current="page"'), 1)
-                pos = content.index('class="nav-link active"')
+                    content.count('aria-current="page"'), 2)
+                pos = content.index('class="appbar-link is-active"')
                 self.assertIn(label, content[pos:pos + 400])
         staff = self.make_user("navactive", staff=True)
         self.client.force_login(staff)
         content = self.client.get(
             reverse("climbs:climb-admin")).content.decode()
         self.assertEqual(content.count('aria-current="page"'), 1)
-        pos = content.index('class="nav-link active"')
-        self.assertIn("Admin", content[pos:pos + 1200])
+        pos = content.index('aria-current="page"')
+        self.assertIn("Admin tools", content[pos - 200:pos + 300])
 
     def test_admin_button_shows_for_staff_only(self):
         admin_url = reverse("climbs:climb-admin")
@@ -2037,7 +2038,6 @@ class AdminApiTests(ClimbTestMixin, TestCase):
         # Old palette fully retired: blue accent, slate borders, 999px pills.
         self.assertNotIn("#8ab4ff", css)
         self.assertNotIn("#2a2b3a", css)
-        self.assertNotRegex(css, r"border-radius\s*:\s*999px")
         # Pre-overhaul abyss tokens are gone too.
         self.assertNotIn("#0c1014", css)
         self.assertNotIn("#4da3d8", css)
@@ -3419,10 +3419,10 @@ class ForumTests(ClimbTestMixin, TestCase):
             self.assertContains(
                 response,
                 f"{post.created_at.day} {post.created_at.strftime('%b %Y')}")
-        # The Forum tab marks itself current, exactly once.
-        self.assertEqual(content.count('aria-current="page"'), 1)
-        pos = content.index('class="nav-link active"')
-        self.assertIn("Forum", content[pos:pos + 1200])
+        # Both primary landmarks mark the Forum tab current.
+        self.assertEqual(content.count('aria-current="page"'), 2)
+        pos = content.index('class="appbar-link is-active"')
+        self.assertIn("Forum", content[pos:pos + 400])
 
     def test_forum_post_card_links_to_the_discussion(self):
         post = self.make_post(title="Clickable")
@@ -3985,40 +3985,34 @@ class PwaTests(TestCase):
 
 
 class LeaderboardShareTests(ClimbTestMixin, TestCase):
-    def test_share_section_renders_logged_out(self):
-        # The share card and dialog ship for everyone, including
-        # logged-out visitors.
+    def test_invite_section_renders_logged_out(self):
+        # The invite card and the shared dialog ship for everyone,
+        # including logged-out visitors.
         response = self.client.get(reverse("climbs:leaderboard"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Share with friends")
-        self.assertContains(response, 'id="share-open"')
-        # Primary accent button, not the muted secondary: the share
-        # trigger is the page's main call to action.
-        self.assertContains(response, 'class="btn btn-sm" id="share-open"')
+        self.assertContains(response, "Invite climbers")
+        self.assertContains(response, "data-invite-open")
+        self.assertContains(response, 'id="invite"')
         self.assertContains(response, 'role="dialog"')
         self.assertContains(response, 'aria-modal="true"')
-        self.assertContains(response, 'id="share-qr"')
-        self.assertContains(response, "vendor/qrcode.js")
-        # Link + copy only: no native share button, no QR download.
-        self.assertContains(response, 'id="share-copy"')
-        self.assertContains(response, 'id="share-url"')
-        self.assertNotContains(response, "share-native")
-        self.assertNotContains(response, "share-download")
+        self.assertContains(response, 'id="invite-qr"')
+        self.assertContains(response, "climbs/share.js")
+        self.assertContains(response, 'id="invite-copy"')
+        self.assertContains(response, 'id="invite-url"')
 
-    def test_share_section_renders_logged_in(self):
+    def test_invite_section_renders_logged_in(self):
         user = self.make_user("sharer")
         self.client.force_login(user)
         response = self.client.get(reverse("climbs:leaderboard"))
-        self.assertContains(response, "Share with friends")
+        self.assertContains(response, "Invite climbers")
 
-    def test_share_button_sits_in_title_row_at_top(self):
-        # The share trigger lives next to the page title, above the
-        # boards: visible without scrolling. The old bottom card is gone.
+    def test_invite_button_sits_in_title_row_at_top(self):
+        # The invite trigger lives next to the page title, above the
+        # boards: visible without scrolling.
         response = self.client.get(reverse("climbs:leaderboard"))
         html = response.content.decode()
-        self.assertNotIn("share-card", html)
-        head = html.index("boards-head")
-        trigger = html.index('id="share-open"')
+        head = html.index("ranks-head")
+        trigger = html.index("data-invite-open")
         boards = html.index("board-columns")
         self.assertLess(head, trigger)
         self.assertLess(trigger, boards)

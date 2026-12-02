@@ -73,8 +73,12 @@ def map_view(request):
                       "sets": sets, "active": active,
                       "selected": selected})
     # ?climb=id jumps to the set that climb is in, otherwise the marker
-    # is not on the wall
+    # is not on the wall. The same link carries a useful Open Graph card
+    # so a shared climb previews properly in WhatsApp and Discord.
     jump = request.GET.get("climb")
+    target = None
+    og_title = None
+    og_description = None
     if jump:
         try:
             target = Climb.objects.get(id=int(jump))
@@ -87,6 +91,19 @@ def map_view(request):
                                   if s.id == target.climb_set_id), None)
                     if match is not None:
                         w["selected"] = match
+        if target is not None:
+            label = (target.name or target.colour_name or "Climb").strip()
+            grade = target.display_grade
+            wall_label = target.get_wall_display()
+            og_title = f"{label} — {grade} at Summit Map"
+            if target.is_mystery:
+                og_description = (
+                    f"A mystery problem on the {wall_label}. "
+                    "The grade drops next week — log your guess now.")
+            else:
+                og_description = (
+                    f"{grade} on the {wall_label} ({target.colour_name} tape). "
+                    "See the line, log the send, argue about the grade.")
     climbs = []
     for w in walls:
         if w["selected"] is None:
@@ -100,6 +117,18 @@ def map_view(request):
         w["is_archived"] = (
             w["selected"] is not None
             and (w["active"] is None or w["selected"].id != w["active"].id))
+    # One line for the canvas header: the set label when both walls
+    # share it, otherwise wall-by-wall. Keeps the phone header short.
+    selected_labels = [w["selected"].label for w in walls if w["selected"]]
+    if not selected_labels:
+        set_summary = "No set selected"
+    elif len(set(selected_labels)) == 1:
+        set_summary = selected_labels[0]
+    else:
+        set_summary = " · ".join(
+            f"{w['wall_display']}: {w['selected'].label}"
+            for w in walls if w["selected"])
+    wall_summary = " · ".join(w["wall_display"] for w in walls)
     return render(request, "climbs/map.html", {
         "climbs": climbs,
         "sent_ids": sent_ids,
@@ -109,6 +138,10 @@ def map_view(request):
         "map_width": MAP_WIDTH,
         "map_height": MAP_HEIGHT,
         "grade_choices": GRADE_VALUES,
+        "og_title": og_title,
+        "og_description": og_description,
+        "set_summary": set_summary,
+        "wall_summary": wall_summary,
     })
 
 

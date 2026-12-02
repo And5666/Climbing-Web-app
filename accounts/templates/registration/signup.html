@@ -3,8 +3,11 @@
 {% block title %}Sign Up{% endblock %}
 
 {% block content %}
-    <div class="auth-form">
-        <h2>Create an account</h2>
+<div class="auth-page">
+    <div class="auth-card">
+        <span class="page-eyebrow">Summit Map</span>
+        <h1 class="auth-title">Join the wall</h1>
+        <p class="auth-sub">Log sends, rate problems and see where you land.</p>
         <form method="post">
             {% csrf_token %}
 
@@ -39,6 +42,7 @@
 
             <button type="submit" class="btn btn-md">Sign up</button>
         </form>
-        <p>Already have an account? <a href="{% url 'login' %}">Sign in</a></p>
+        <p class="signup-prompt">Already have an account? <a href="{% url 'login' %}">Sign in</a></p>
     </div>
+</div>
 {% endblock %}

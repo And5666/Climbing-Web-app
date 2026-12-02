@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.4.0
+
+- New app shell: a desktop app bar and a five-item phone tab bar
+  (Map, Spray, Ranks, Forum, You). The phone nav no longer scrolls
+  sideways and clips the wordmark, and primary actions stay in thumb
+  reach.
+- The wall page gains a canvas header with the current set and your send
+  progress, an All / Sent / Unsent quick filter over the board, a themed
+  scrollbar, and shorter labels. The climb sheet is a centred dialog on
+  desktop, keeps one primary Log send action, and shows Share this send
+  after a send.
+- Ranks is now a compact tabbed table with a pinned your-row, clearer
+  medals and an Invite climbers action. Forum gets a page header, a
+  quiet sort row and a composer entry instead of a fixed button; sign-in
+  and sign-up are one card with a reason to join.
+- Inviting is part of the everyday UI without a banner: the share icon
+  in the app bar, Invite climbers on Ranks and Invite a climber on the
+  profile all open the same sheet with a QR code, copy link and the
+  native share sheet where the browser offers one. Climb links carry
+  Open Graph previews.
+- Temporary review accounts were used only for screenshots and removed.
+  The live site and the live database were not touched.
+
 ## 1.3.0
 
 - Added a spray wall: a Kilter-style board where climbers set their own

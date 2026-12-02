@@ -12,17 +12,6 @@
             </div>
         </div>
         <div class="set-panel">
-            <p class="set-current">{% for w in walls %}{{ w.wall_display }}: {% if w.selected %}{{ w.selected.label }}{% else %}—{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
-            <a class="filter-spray-link" href="{% url 'spraywall:spray' %}">
-                <span>Spray wall</span>
-                <span class="filter-spray-hint">Set your own →</span>
-            </a>
-            <div class="marker-filter" role="group" aria-label="Show climbs">
-                <span class="marker-filter-label">Show</span>
-                <button type="button" data-marker-filter="all" aria-pressed="true">All</button>
-                <button type="button" data-marker-filter="sent" aria-pressed="false">Sent</button>
-                <button type="button" data-marker-filter="unsent" aria-pressed="false">Unsent</button>
-            </div>
             <label class="grade-search">
                 <span class="marker-filter-label">Grade</span>
                 <select id="grade-filter">
@@ -61,6 +50,13 @@
     </aside>
     {% endif %}
     <div class="map-stage">
+        <div class="map-canvas-head">
+            <div class="map-canvas-title">
+                <span class="map-canvas-eyebrow">{{ wall_summary }}</span>
+                <span class="map-canvas-set">{{ set_summary }}</span>
+            </div>
+            <div class="map-progress" id="map-progress" aria-live="polite"></div>
+        </div>
         {% if has_sets %}
         <button type="button" class="map-filter-btn" id="filter-open" aria-label="Filters" aria-haspopup="dialog" aria-controls="filter-panel" aria-expanded="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
@@ -71,10 +67,6 @@
         <button type="button" class="map-fit-btn" id="fit-wall" aria-label="Fit wall" title="Fit wall">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg>
         </button>
-        <a class="map-spray-btn" href="{% url 'spraywall:spray' %}" aria-label="Open the spray wall" title="Spray wall">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="2.1"/><circle cx="17" cy="8" r="2.1"/><circle cx="10" cy="17" r="2.1"/><circle cx="18" cy="16" r="1.4"/><path d="M9 7h6M8 9l2 6M15 9l3 5"/></svg>
-            <span>Spray wall</span>
-        </a>
         <div id="map-viewport">
             <div id="map-stack">
                 <div id="map-content">
@@ -94,6 +86,11 @@
                     </svg>
                 </div>
             </div>
+        </div>
+        <div class="map-chipbar" role="group" aria-label="Show climbs">
+            <button type="button" class="chip" data-marker-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="chip" data-marker-filter="sent" aria-pressed="false">Sent</button>
+            <button type="button" class="chip" data-marker-filter="unsent" aria-pressed="false">Unsent</button>
         </div>
     </div>
 </div>
@@ -297,7 +294,10 @@
                 <h4>Log your send</h4>
                 ${v.tries ? `
                     <div class="logged">✓ Sent — logged in ${triesText(v.tries)}${v.points ? ' · ' + v.points + ' pts' : ''}.</div>
-                    <button class="btn btn-sm btn-secondary" id="p-undo-ascent">Undo send</button>
+                    <div class="logged-actions">
+                        <button class="btn btn-sm btn-secondary" id="p-undo-ascent">Undo send</button>
+                        <button class="btn btn-sm btn-ghost" id="p-share-send">Share this send</button>
+                    </div>
                 ` : `
                     <div class="stepper">
                         <button class="step-btn" id="t-minus" aria-label="One fewer try">−</button>
@@ -326,7 +326,13 @@
                         <h3>${esc(data.name) || esc(data.colour_name) || esc(data.colour) || 'Unnamed climb'} <span class="grade-pill ${tag.cls}">${esc(tag.label)}</span></h3>
                         <p class="wall-line">${esc(data.wall_display)}</p>
                     </div>
-                    <button class="sheet-x" aria-label="Close">×</button>
+                    <div class="sheet-head-actions">
+                        <button class="sheet-share" type="button" data-share-climb aria-label="Share this climb">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 13.4 7.2 4.2M15.6 6.4l-7.2 4.2"/></svg>
+                            <span>Share</span>
+                        </button>
+                        <button class="sheet-x" aria-label="Close">×</button>
+                    </div>
                 </div>
                 <div class="sheet-stats">
                     <div class="stat">${stars(data.rating_avg, data.rating_count)}</div>
@@ -338,6 +344,27 @@
             popup.setAttribute('aria-hidden', 'false');
             sheetBody.scrollTop = 0;
             sheetBody.querySelector('.sheet-x').addEventListener('click', closePopup);
+
+            // Sharing sits where the pride is: the climb itself and the
+            // line after a send. No modal, no nag; the native sheet does
+            // the rest and the clipboard is the fallback.
+            const shareClimb = sheetBody.querySelector('[data-share-climb]');
+            if (shareClimb) {
+                shareClimb.addEventListener('click', () => {
+                    if (!window.summitShare) return;
+                    const label = data.name || data.colour_name || 'This climb';
+                    const grade = data.grade || '?';
+                    window.summitShare({
+                        title: label + ' · ' + grade + ' · Summit Map',
+                        text: data.is_mystery
+                            ? 'A mystery problem on the ' + data.wall_display +
+                              ' at Summit Map — what grade would you give it?'
+                            : label + ' (' + grade + ') on the ' + data.wall_display +
+                              ' at Summit Map',
+                        url: location.origin + '/?climb=' + data.id,
+                    });
+                });
+            }
             const moreSends = sheetBody.querySelector('#p-more-sends');
             if (moreSends) {
                 moreSends.addEventListener('click', () => {
@@ -391,12 +418,28 @@
                         // markers and re-render the sheet in place.
                         SENT_IDS.add(parseInt(id, 10));
                         applyMarkerFilter();
+                        paintMapProgress();
                         await refreshPopup();
                     } catch (e) {
                         alert(e.message);
                     } finally {
                         sendBtn.disabled = false;
                     }
+                });
+            }
+            const shareSendBtn = document.getElementById('p-share-send');
+            if (shareSendBtn) {
+                shareSendBtn.addEventListener('click', () => {
+                    if (!window.summitShare) return;
+                    const label = data.name || data.colour_name || 'This climb';
+                    const grade = data.grade || '?';
+                    window.summitShare({
+                        title: label + ' · ' + grade + ' · Summit Map',
+                        text: (v.tries <= 1 ? 'Flashed ' : 'Sent ') +
+                            label + ' (' + grade + ') on the ' + data.wall_display +
+                            ' at Summit Map.',
+                        url: location.origin + '/?climb=' + data.id,
+                    });
                 });
             }
             const undoBtn = document.getElementById('p-undo-ascent');
@@ -407,6 +450,7 @@
                         await api('/' + id + '/ascent/', 'DELETE');
                         SENT_IDS.delete(parseInt(id, 10));
                         applyMarkerFilter();
+                        paintMapProgress();
                         await refreshPopup();
                     } catch (e) {
                         alert(e.message);
@@ -645,12 +689,35 @@
                 localStorage.setItem(GRADE_KEY, gradeFilter);
             } catch (e) { /* private mode: filter lasts the visit */ }
         }
+        // Header progress: a quiet "you are here" line, not a dashboard.
+        function paintMapProgress() {
+            const el = document.getElementById('map-progress');
+            if (!el) return;
+            const markers = document.querySelectorAll('.climb-marker');
+            const total = markers.length;
+            if (!AUTHED) {
+                el.innerHTML = '<span><strong>' + total + '</strong> climbs</span>';
+                el.setAttribute('aria-label', total + ' climbs on this wall');
+                return;
+            }
+            let sent = 0;
+            markers.forEach(m => {
+                if (SENT_IDS.has(parseInt(m.dataset.climbId, 10))) sent += 1;
+            });
+            const pct = total ? Math.round((sent / total) * 100) : 0;
+            el.innerHTML = '<span><strong>' + sent + '</strong> / ' + total +
+                ' sent</span><i style="--p:' + pct + '%"></i>';
+            el.setAttribute('aria-label',
+                sent + ' of ' + total + ' climbs sent');
+        }
+
         document.querySelectorAll('[data-marker-filter]').forEach(b => {
             b.addEventListener('click', () => {
                 markerFilter = b.dataset.markerFilter;
                 applyMarkerFilter();
             });
         });
+        paintMapProgress();
         const gradeFilterEl = document.getElementById('grade-filter');
         if (gradeFilterEl) {
             gradeFilterEl.addEventListener('change', (e) => {
@@ -690,6 +757,17 @@
             grade.className = 'climb-result-grade';
             grade.textContent = marker.dataset.grade || '?';
             btn.append(dot, name, grade);
+            if (SENT_IDS.has(parseInt(marker.dataset.climbId, 10))) {
+                btn.classList.add('is-sent');
+                const tick = document.createElement('span');
+                tick.className = 'climb-result-tick';
+                tick.textContent = '✓';
+                tick.setAttribute('aria-hidden', 'true');
+                btn.append(tick);
+                btn.setAttribute('aria-label',
+                    (marker.dataset.name || 'Unnamed climb') + ', ' +
+                    (marker.dataset.grade || '?') + ', sent');
+            }
             btn.addEventListener('click', () => openSearchResult(marker));
             return btn;
         }

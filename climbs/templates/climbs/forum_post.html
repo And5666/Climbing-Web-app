@@ -33,11 +33,11 @@
         <div class="forum-actions">
             {% if user.is_authenticated %}
                 <button class="forum-action forum-like{% if post.is_liked %} liked{% endif %}" type="button" data-like-post="{{ post.id }}" data-like-url="{% url 'climbs:forum-like' post.id %}" aria-pressed="{{ post.is_liked|yesno:'true,false' }}" aria-label="Like post">
-                    <span aria-hidden="true">♥</span> <span data-like-count>{{ post.like_count }}</span>
+                    <svg class="forum-action-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.3-9A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 21.3 12C19.2 16.4 12 21 12 21Z"/></svg> <span data-like-count>{{ post.like_count }}</span>
                 </button>
             {% else %}
                 <a class="forum-action forum-like" href="{% url 'login' %}?next={{ request.path }}" title="Sign in to like">
-                    <span aria-hidden="true">♥</span> {{ post.like_count }}
+                    <svg class="forum-action-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.3-9A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 21.3 12C19.2 16.4 12 21 12 21Z"/></svg> {{ post.like_count }}
                 </a>
             {% endif %}
             <a class="forum-action" href="#comments"><span aria-hidden="true">💬</span> {{ comment_count }} comment{{ comment_count|pluralize }}</a>

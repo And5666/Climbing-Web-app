@@ -5,10 +5,19 @@
 
 {% block content %}
 <div class="boards">
-    <div class="boards-head">
-        <h2>Leaderboard</h2>
-        <button class="btn btn-sm" id="share-open" type="button" aria-haspopup="dialog">Share with friends</button>
-    </div>
+    <header class="boards-head ranks-head">
+        <div class="ranks-head-copy">
+            <span class="page-eyebrow">Season standings</span>
+            <h1 class="page-title">Ranks</h1>
+            <p class="page-sub">Both walls, every climber, every send. Tap a name for their card.</p>
+        </div>
+        <div class="page-actions">
+            <button class="btn btn-sm" data-invite-open type="button">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 13.4 7.2 4.2M15.6 6.4l-7.2 4.2"/></svg>
+                Invite climbers
+            </button>
+        </div>
+    </header>
     <div class="wall-tabs" role="tablist" aria-label="Wall">
         {% for wall in walls %}
             <button type="button" role="tab" id="wall-tab-{{ wall.wall }}" data-wall-tab="{{ wall.wall }}" aria-controls="board-{{ wall.wall }}" aria-selected="{% if wall.wall == selected_wall %}true{% else %}false{% endif %}">{{ wall.wall_display }}</button>
@@ -136,27 +145,9 @@
 
 </div>
 
-<div id="share-sheet" hidden>
-    <div class="share-scrim" data-close-share></div>
-    <section class="share-box" role="dialog" aria-modal="true" aria-labelledby="share-title">
-        <button class="share-x" data-close-share aria-label="Close">×</button>
-        <h3 id="share-title">Share this leaderboard</h3>
-        <div class="share-qr">
-            <canvas id="share-qr" role="img" aria-label="QR code for this leaderboard"></canvas>
-            <label class="share-url-label" for="share-url">Leaderboard link</label>
-            <div class="share-url-row">
-                <input id="share-url" type="text" readonly>
-                <button class="btn btn-sm btn-secondary" id="share-copy" type="button">Copy</button>
-            </div>
-            <p class="muted" id="share-copied" role="status" hidden>Link copied.</p>
-        </div>
-        <p class="muted" id="share-note" role="status" hidden></p>
-    </section>
-</div>
 {% endblock %}
 
 {% block scripts %}
-<script src="{% static 'climbs/vendor/qrcode.js' %}"></script>
 <script>
     // Wall tabs: one board at a time. ?wall= or a *_set param wins;
     // otherwise the last wall used on this device (default main).
@@ -233,95 +224,7 @@
         }
     })();
 </script>
-<script>
-    // Share with friends: a dialog with a QR code (drawn client-side
-    // from the vendored qrcode matrix) plus the plain link with a copy
-    // button. Works logged out; no new dependencies.
-    (function () {
-        const openBtn = document.getElementById('share-open');
-        const sheet = document.getElementById('share-sheet');
-        if (!openBtn || !sheet) return;
-        const canvas = document.getElementById('share-qr');
-        const urlInput = document.getElementById('share-url');
-        const copied = document.getElementById('share-copied');
-        const note = document.getElementById('share-note');
-        const copyBtn = document.getElementById('share-copy');
 
-        function pageUrl() {
-            // Absolute current leaderboard URL, keeping the viewed
-            // wall/set query string when one is selected.
-            return window.location.href;
-        }
-        function drawQr(url) {
-            // Quiet zone of 4 modules on a light background, dark
-            // modules on top; at least 220px across so phones scan it.
-            const qr = qrcode(0, 'M');
-            qr.addData(url);
-            qr.make();
-            const count = qr.getModuleCount();
-            const quiet = 4;
-            const cell = Math.max(2, Math.ceil(220 / (count + quiet * 2)));
-            const size = (count + quiet * 2) * cell;
-            canvas.width = size;
-            canvas.height = size;
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, size, size);
-            ctx.fillStyle = '#0b1520';
-            for (let r = 0; r < count; r += 1) {
-                for (let c = 0; c < count; c += 1) {
-                    if (qr.isDark(r, c)) {
-                        ctx.fillRect(
-                            (c + quiet) * cell, (r + quiet) * cell,
-                            cell, cell);
-                    }
-                }
-            }
-        }
-        function openSheet() {
-            const url = pageUrl();
-            urlInput.value = url;
-            copied.hidden = true;
-            note.hidden = true;
-            try {
-                drawQr(url);
-            } catch (e) {
-                // QR failed (vendored lib missing?): the copy button
-                // and the plain link below still work.
-            }
-            sheet.hidden = false;
-            openBtn.setAttribute('aria-expanded', 'true');
-            if (copyBtn) copyBtn.focus();
-        }
-        function closeSheet() {
-            sheet.hidden = true;
-            openBtn.setAttribute('aria-expanded', 'false');
-            openBtn.focus();
-        }
-        openBtn.addEventListener('click', openSheet);
-        sheet.addEventListener('click', (e) => {
-            if (e.target.closest('[data-close-share]')) closeSheet();
-        });
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && !sheet.hidden) closeSheet();
-        });
-        if (copyBtn) copyBtn.addEventListener('click', async () => {
-            const url = pageUrl();
-            try {
-                await navigator.clipboard.writeText(url);
-                copied.hidden = false;
-                note.hidden = true;
-            } catch (e) {
-                // Clipboard blocked: select the plain link instead.
-                urlInput.focus();
-                urlInput.select();
-                note.textContent = 'Copy blocked — the link is selected above, copy it manually.';
-                note.hidden = false;
-            }
-        });
-        urlInput.addEventListener('focus', () => urlInput.select());
-    })();
-</script>
 <script>
     // Top 10 by default; one tap reveals the full board (already rendered,
     // so no extra request — fast on weak phones).

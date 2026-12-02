@@ -458,5 +458,7 @@ class SprayWallAPITests(TestCase):
         response = self.client.get(
             reverse("spraywall:spray") + "?problem=" + str(problem.id))
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, 'property="og:title"', html=False)
+        # A draft gets the generic site card, never the problem's name.
+        self.assertContains(
+            response, 'property="og:title" content="Summit Map"', html=False)
         self.assertContains(response, "Spray wall · Summit Map")
