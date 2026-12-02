@@ -1,34 +1,41 @@
+{% load humanize %}
 <article class="forum-comment" data-comment="{{ comment.id }}">
-    <p class="forum-meta">
+    <div class="forum-comment-main">
         {% if comment.user.avatar %}
             <img src="{{ comment.user.avatar.url }}" alt="" class="forum-avatar forum-avatar-sm">
         {% else %}
             <span class="forum-avatar forum-avatar-sm avatar-fallback" aria-hidden="true">{{ comment.user.username|first|upper }}</span>
         {% endif %}
-        <button type="button" class="forum-author{% if comment.user_is_staff %} forum-author-staff{% endif %}" data-username="{{ comment.user.username }}" title="View climber">{{ comment.user.username }}</button>
-        {% if comment.user_is_staff %}<span class="forum-admin-badge">Admin</span>{% endif %}
-        <span class="muted">· {{ comment.created_at|date:"j M Y, H:i" }}</span>
-    </p>
-    {% if comment.parent_id %}
-        <p class="forum-reply-context">replying to <span>@{{ comment.parent.user.username }}</span></p>
-    {% elif comment.reply_to %}
-        <p class="forum-reply-context">replying to <span>@{{ comment.reply_to.username }}</span></p>
-    {% endif %}
-    <div class="forum-comment-body">{{ comment.text|linebreaksbr }}</div>
-    <div class="forum-actions">
-        {% if user.is_authenticated %}
-            <button class="forum-action forum-like{% if comment.is_liked %} liked{% endif %}" type="button" data-like-comment="{{ comment.id }}" data-like-url="{% url 'climbs:forum-comment-like' comment.id %}" aria-pressed="{{ comment.is_liked|yesno:'true,false' }}" aria-label="Like comment">
-                <svg class="forum-action-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.3-9A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 21.3 12C19.2 16.4 12 21 12 21Z"/></svg> <span data-like-count>{{ comment.like_count }}</span>
-            </button>
-            <button class="forum-action" type="button" data-reply-comment="{{ comment.id }}" data-reply-user="{{ comment.user.username }}">Reply</button>
-        {% else %}
-            <a class="forum-action forum-like" href="{% url 'login' %}?next={{ request.path }}" title="Sign in to like">
-                <svg class="forum-action-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.3-9A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 21.3 12C19.2 16.4 12 21 12 21Z"/></svg> {{ comment.like_count }}
-            </a>
-        {% endif %}
-        {% if user.is_staff or comment.user_id == user.id %}
-            <button class="forum-action forum-danger" type="button" data-del-comment="{{ comment.id }}" data-del-url="{% url 'climbs:forum-comment-delete' comment.id %}">Delete</button>
-        {% endif %}
+        <div class="forum-comment-content">
+            <div class="forum-comment-head">
+                <button type="button" class="forum-author{% if comment.user_is_staff %} forum-author-staff{% endif %}" data-username="{{ comment.user.username }}" title="View climber">{{ comment.user.username }}</button>
+                {% if comment.user_is_staff %}<span class="forum-admin-badge">Admin</span>{% endif %}
+                <span class="forum-meta-dot" aria-hidden="true">·</span>
+                <time datetime="{{ comment.created_at|date:'c' }}" data-short-ago
+                      title="{{ comment.created_at|date:'j M Y, H:i' }}">{{ comment.created_at|naturaltime }}</time>
+            </div>
+            {% if comment.parent_id %}
+                <p class="forum-reply-context">replying to <span>@{{ comment.parent.user.username }}</span></p>
+            {% elif comment.reply_to %}
+                <p class="forum-reply-context">replying to <span>@{{ comment.reply_to.username }}</span></p>
+            {% endif %}
+            <div class="forum-comment-body">{{ comment.text|linebreaksbr }}</div>
+            <div class="forum-comment-actions">
+                {% if user.is_authenticated %}
+                    <button class="forum-action forum-like{% if comment.is_liked %} liked{% endif %}" type="button" data-like-comment="{{ comment.id }}" data-like-url="{% url 'climbs:forum-comment-like' comment.id %}" aria-pressed="{{ comment.is_liked|yesno:'true,false' }}" aria-label="Like comment">
+                        <svg class="forum-action-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.3-9A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 21.3 12C19.2 16.4 12 21 12 21Z"/></svg> <span data-like-count>{{ comment.like_count }}</span>
+                    </button>
+                    <button class="forum-action" type="button" data-reply-comment="{{ comment.id }}" data-reply-user="{{ comment.user.username }}">Reply</button>
+                {% else %}
+                    <a class="forum-action forum-like" href="{% url 'login' %}?next={{ request.path }}" title="Sign in to like">
+                        <svg class="forum-action-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.3-9A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 21.3 12C19.2 16.4 12 21 12 21Z"/></svg> {{ comment.like_count }}
+                    </a>
+                {% endif %}
+                {% if user.is_staff or comment.user_id == user.id %}
+                    <button class="forum-action forum-danger" type="button" data-del-comment="{{ comment.id }}" data-del-url="{% url 'climbs:forum-comment-delete' comment.id %}">Delete</button>
+                {% endif %}
+            </div>
+        </div>
     </div>
     {% if comment.child_comments %}
         <div class="forum-comment-children">

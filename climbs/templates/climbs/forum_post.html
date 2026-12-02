@@ -1,114 +1,139 @@
 {% extends "climbs/base.html" %}
+{% load humanize %}
 
 {% block title %}{% if post.title %}{{ post.title }}{% else %}Forum post{% endif %}{% endblock %}
 
 {% block content %}
-<div class="forum-page">
-    <p class="forum-back"><a class="btn btn-sm btn-secondary" href="{% url 'climbs:forum' %}?sort={{ back_sort }}">← Back to the forum</a></p>
+<div class="forum-page forum-thread-page">
+    <a class="forum-back btn btn-sm btn-secondary" href="{% url 'climbs:forum' %}?sort={{ back_sort }}">← Back to the forum</a>
 
-    <article class="card forum-post forum-post-full{% if post.is_pinned %} pinned{% endif %}" data-post="{{ post.id }}">
-        {% if post.is_pinned %}
-            <span class="forum-pin-badge">Pinned</span>
-        {% endif %}
-        {% if post.title %}
-            <h2 class="forum-post-title">{{ post.title }}</h2>
-        {% endif %}
-        <p class="forum-meta">
-            {% if post.author %}
-                {% if post.author.avatar %}
-                    <img src="{{ post.author.avatar.url }}" alt="" class="forum-avatar">
-                {% else %}
-                    <span class="forum-avatar avatar-fallback" aria-hidden="true">{{ post.author.username|first|upper }}</span>
-                {% endif %}
-                <button type="button" class="forum-author{% if post.author_is_staff %} forum-author-staff{% endif %}" data-username="{{ post.author.username }}" title="View climber">{{ post.author.username }}</button>
-                {% if post.author_is_staff %}<span class="forum-admin-badge">Admin</span>{% endif %}
-            {% else %}
-                <span class="forum-avatar avatar-fallback" aria-hidden="true">G</span>
-                <span class="forum-author">The gym</span>
+    <article class="forum-thread-post{% if post.is_pinned %} is-pinned{% endif %}" data-post="{{ post.id }}">
+        <header class="forum-thread-head">
+            {% if post.is_pinned %}
+                <span class="forum-pin-badge">
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 4 5 5-3 1-4 4-1 5-2-2-5 5"/><path d="m9 9 6 6"/></svg>
+                    Pinned
+                </span>
             {% endif %}
-            <span class="muted">· {{ post.created_at|date:"j M Y, H:i" }}</span>
-        </p>
-        <div class="forum-body">{{ post.body|linebreaksbr }}</div>
+            <h1 class="forum-thread-title">{{ post.title|default:"Discussion" }}</h1>
+            <div class="forum-thread-byline">
+                {% if post.author %}
+                    {% if post.author.avatar %}
+                        <img src="{{ post.author.avatar.url }}" alt="" class="forum-avatar">
+                    {% else %}
+                        <span class="forum-avatar avatar-fallback" aria-hidden="true">{{ post.author.username|first|upper }}</span>
+                    {% endif %}
+                    <button type="button" class="forum-author{% if post.author_is_staff %} forum-author-staff{% endif %}" data-username="{{ post.author.username }}" title="View climber">{{ post.author.username }}</button>
+                    {% if post.author_is_staff %}<span class="forum-admin-badge">Admin</span>{% endif %}
+                {% else %}
+                    <span class="forum-avatar avatar-fallback" aria-hidden="true">G</span>
+                    <span class="forum-author">The gym</span>
+                {% endif %}
+                <span class="forum-meta-dot" aria-hidden="true">·</span>
+                <time datetime="{{ post.created_at|date:'c' }}" data-short-ago
+                      title="{{ post.created_at|date:'j M Y, H:i' }}">{{ post.created_at|naturaltime }}</time>
+            </div>
+        </header>
 
-        <div class="forum-actions">
+        <div class="forum-thread-body">{{ post.body|linebreaks }}</div>
+
+        <footer class="forum-thread-actions">
             {% if user.is_authenticated %}
                 <button class="forum-action forum-like{% if post.is_liked %} liked{% endif %}" type="button" data-like-post="{{ post.id }}" data-like-url="{% url 'climbs:forum-like' post.id %}" aria-pressed="{{ post.is_liked|yesno:'true,false' }}" aria-label="Like post">
-                    <svg class="forum-action-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.3-9A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 21.3 12C19.2 16.4 12 21 12 21Z"/></svg> <span data-like-count>{{ post.like_count }}</span>
+                    <svg class="forum-action-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.3-9A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 21.3 12C19.2 16.4 12 21 12 21Z"/></svg>
+                    <span data-like-count>{{ post.like_count }}</span>
                 </button>
             {% else %}
                 <a class="forum-action forum-like" href="{% url 'login' %}?next={{ request.path }}" title="Sign in to like">
                     <svg class="forum-action-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.3-9A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 21.3 12C19.2 16.4 12 21 12 21Z"/></svg> {{ post.like_count }}
                 </a>
             {% endif %}
-            <a class="forum-action" href="#comments"><span aria-hidden="true">💬</span> {{ comment_count }} comment{{ comment_count|pluralize }}</a>
-            {% if user.is_staff %}
-                <button class="btn btn-sm btn-secondary" type="button" data-pin-post="{{ post.id }}" data-pin-url="{% url 'climbs:forum-pin' post.id %}">{% if post.is_pinned %}Unpin{% else %}Pin{% endif %}</button>
-            {% endif %}
-            {% if user.is_authenticated %}
-                {% if user.is_staff or post.author_id == user.id %}
-                    <button class="btn btn-sm btn-secondary" type="button" data-edit-post="{{ post.id }}">Edit</button>
-                    <button class="btn btn-sm btn-secondary forum-danger" type="button" data-del-post="{{ post.id }}" data-del-url="{% url 'climbs:forum-delete' post.id %}">Delete</button>
+            <a class="forum-action" href="#comments">
+                <svg class="forum-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.5 9.5 0 0 1-3.4-.6L3 21l1.7-4.6A8.4 8.4 0 0 1 3.6 11.5a8.4 8.4 0 0 1 9-8.4 8.4 8.4 0 0 1 8.4 8.4Z"/></svg>
+                {{ comment_count }} comment{{ comment_count|pluralize }}
+            </a>
+            <div class="forum-thread-tools">
+                {% if user.is_staff %}
+                    <button class="forum-tool" type="button" data-pin-post="{{ post.id }}" data-pin-url="{% url 'climbs:forum-pin' post.id %}">{% if post.is_pinned %}Unpin{% else %}Pin{% endif %}</button>
                 {% endif %}
-            {% endif %}
-        </div>
+                {% if user.is_authenticated %}
+                    {% if user.is_staff or post.author_id == user.id %}
+                        <button class="forum-tool" type="button" data-edit-post="{{ post.id }}">Edit</button>
+                        <button class="forum-tool forum-danger" type="button" data-del-post="{{ post.id }}" data-del-url="{% url 'climbs:forum-delete' post.id %}">Delete</button>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </footer>
 
         {% if user.is_authenticated %}
             {% if user.is_staff or post.author_id == user.id %}
                 <div class="forum-edit" data-edit-form="{{ post.id }}" hidden>
-                    <label>Title <span class="muted">(optional)</span></label>
-                    <input type="text" data-edit-title="{{ post.id }}" maxlength="200" value="{{ post.title }}">
-                    <label>Post</label>
-                    <textarea rows="4" maxlength="5000" data-edit-body="{{ post.id }}">{{ post.body }}</textarea>
-                    <button class="btn btn-md" type="button" data-save-post="{{ post.id }}" data-save-url="{% url 'climbs:forum-update' post.id %}">Save changes</button>
+                    <label class="forum-label" for="forum-edit-title-{{ post.id }}">Title <span class="forum-optional">optional</span></label>
+                    <input class="forum-input" id="forum-edit-title-{{ post.id }}" type="text" data-edit-title="{{ post.id }}" maxlength="200" value="{{ post.title }}">
+                    <label class="forum-label" for="forum-edit-body-{{ post.id }}">Post</label>
+                    <textarea class="forum-textarea" id="forum-edit-body-{{ post.id }}" rows="6" maxlength="5000" data-edit-body="{{ post.id }}">{{ post.body }}</textarea>
+                    <div class="forum-edit-actions">
+                        <button class="btn btn-sm btn-secondary" type="button" data-cancel-edit>Cancel</button>
+                        <button class="btn btn-md" type="button" data-save-post="{{ post.id }}" data-save-url="{% url 'climbs:forum-update' post.id %}">Save changes</button>
+                    </div>
                 </div>
             {% endif %}
         {% endif %}
     </article>
 
-    <section class="card forum-comments" id="comments">
-        <div class="forum-comments-head">
+    <section class="forum-discussion" id="comments">
+        <header class="forum-discussion-head">
             <div>
-                <h2>Comments</h2>
-                <span class="muted">{{ comment_count }} · oldest first</span>
+                <h2>Discussion</h2>
+                <p>{{ comment_count }} comment{{ comment_count|pluralize }} · oldest first</p>
             </div>
             {% if user.is_authenticated %}
-                <button class="btn btn-sm" id="forum-add-comment" type="button">Comment</button>
+                <button class="btn btn-sm btn-secondary" id="forum-add-comment" type="button">Write a comment</button>
             {% else %}
-                <a class="btn btn-sm" href="{% url 'login' %}?next={{ request.path }}">Sign in to comment</a>
+                <a class="btn btn-sm btn-secondary" href="{% url 'login' %}?next={{ request.path }}">Sign in to comment</a>
             {% endif %}
-        </div>
+        </header>
 
         <div class="forum-comment-list">
             {% for comment in comments %}
                 {% include "climbs/_forum_comment.html" with comment=comment %}
             {% empty %}
-                <p class="muted forum-no-comments">No comments yet.</p>
+                <div class="forum-comments-empty">
+                    <h3>No comments yet.</h3>
+                    <p>Start the discussion — beta, a question, or just a bit of stoke.</p>
+                </div>
             {% endfor %}
         </div>
-    </section>
 
-    {% if user.is_authenticated %}
-        <div class="forum-modal" id="forum-comment-modal" aria-hidden="true">
-            <div class="forum-modal-scrim" data-close-comment-modal></div>
-            <section class="forum-modal-box" role="dialog" aria-modal="true" aria-labelledby="forum-comment-modal-title">
-                <button class="forum-modal-x" type="button" data-close-comment-modal aria-label="Close">×</button>
-                <h2 id="forum-comment-modal-title">Add a comment</h2>
-                <form id="forum-comment-form" data-comment-url="{% url 'climbs:forum-comment' post.id %}">
-                    {% csrf_token %}
+        {% if user.is_authenticated %}
+            <form class="forum-comment-composer" id="forum-comment-form" data-comment-url="{% url 'climbs:forum-comment' post.id %}" novalidate>
+                {% csrf_token %}
+                {% if user.avatar %}
+                    <img src="{{ user.avatar.url }}" alt="" class="forum-avatar forum-composer-avatar">
+                {% else %}
+                    <span class="forum-avatar forum-composer-avatar avatar-fallback" aria-hidden="true">{{ user.username|first|upper }}</span>
+                {% endif %}
+                <div class="forum-composer-main">
                     <div class="forum-reply-note" id="forum-reply-note" hidden>
-                        Replying to <strong data-reply-name></strong>
-                        <button class="forum-action" type="button" id="forum-cancel-reply">Cancel</button>
+                        <span>Replying to <strong data-reply-name></strong></span>
+                        <button class="forum-reply-cancel" type="button" id="forum-cancel-reply">Cancel</button>
                     </div>
-                    <label for="forum-comment-text" class="sr-only">Your comment</label>
-                    <textarea id="forum-comment-text" rows="4" maxlength="{{ comment_max_length }}" placeholder="Add a comment…"></textarea>
-                    <div class="forum-compose-actions">
+                    <label class="sr-only" for="forum-comment-text">Your comment</label>
+                    <textarea class="forum-textarea" id="forum-comment-text" rows="3" maxlength="{{ comment_max_length }}" placeholder="Add to the discussion…"></textarea>
+                    <div class="forum-composer-foot">
                         <span class="forum-char-count" aria-live="polite"><span id="forum-comment-count">0</span> / {{ comment_max_length }}</span>
                         <button class="btn btn-md" id="forum-comment-send" type="submit">Comment</button>
                     </div>
-                </form>
-            </section>
-        </div>
-    {% endif %}
+                    <p class="forum-form-error" id="forum-comment-error" role="alert" hidden></p>
+                </div>
+            </form>
+        {% else %}
+            <div class="forum-signin-prompt">
+                <p>Want to join the discussion?</p>
+                <a class="btn btn-sm" href="{% url 'login' %}?next={{ request.path }}">Sign in to comment</a>
+            </div>
+        {% endif %}
+    </section>
 </div>
 {% endblock %}
 
@@ -116,6 +141,11 @@
 {% include "climbs/_forum_helpers.html" %}
 <script>
 (function () {
+    function toast(message) {
+        if (window.summitToast) window.summitToast(message);
+        else alert(message);
+    }
+
     document.querySelectorAll('[data-like-post], [data-like-comment]').forEach((btn) => {
         btn.addEventListener('click', async () => {
             try {
@@ -124,7 +154,7 @@
                 btn.classList.toggle('liked', data.liked);
                 btn.setAttribute('aria-pressed', String(data.liked));
             } catch (err) {
-                alert(err.message);
+                toast(err.message);
             }
         });
     });
@@ -136,7 +166,7 @@
                 await forumApi(pin.dataset.pinUrl, 'POST');
                 location.reload();
             } catch (err) {
-                alert(err.message);
+                toast(err.message);
             }
         });
     }
@@ -149,7 +179,7 @@
                 await forumApi(delPost.dataset.delUrl, 'POST');
                 location.href = "{% url 'climbs:forum' %}";
             } catch (err) {
-                alert(err.message);
+                toast(err.message);
             }
         });
     }
@@ -157,9 +187,20 @@
     const editToggle = document.querySelector('[data-edit-post]');
     const editForm = document.querySelector('[data-edit-form]');
     if (editToggle && editForm) {
+        const cancelEdit = editForm.querySelector('[data-cancel-edit]');
         editToggle.addEventListener('click', () => {
             editForm.hidden = !editForm.hidden;
+            if (!editForm.hidden) {
+                const title = editForm.querySelector('[data-edit-title]');
+                if (title) title.focus();
+            }
         });
+        if (cancelEdit) {
+            cancelEdit.addEventListener('click', () => {
+                editForm.hidden = true;
+                editToggle.focus();
+            });
+        }
     }
 
     const savePost = document.querySelector('[data-save-post]');
@@ -171,102 +212,99 @@
             const body = document.querySelector(
                 '[data-edit-body="' + id + '"]').value.trim();
             if (!body) {
-                alert('Write something first.');
+                toast('Write something first.');
                 return;
             }
+            savePost.disabled = true;
+            savePost.textContent = 'Saving…';
             try {
                 await forumApi(savePost.dataset.saveUrl, 'POST', {title, body});
                 location.reload();
             } catch (err) {
-                alert(err.message);
+                toast(err.message);
+                savePost.disabled = false;
+                savePost.textContent = 'Save changes';
             }
         });
     }
 
+    /* --- inline comment composer ------------------------------------- */
     const form = document.getElementById('forum-comment-form');
-    const modal = document.getElementById('forum-comment-modal');
-    if (!form || !modal) return;
+    if (!form) return;
     const text = document.getElementById('forum-comment-text');
     const note = document.getElementById('forum-reply-note');
-    const noteName = note.querySelector('[data-reply-name]');
-    const title = document.getElementById('forum-comment-modal-title');
+    const noteName = note ? note.querySelector('[data-reply-name]') : null;
     const count = document.getElementById('forum-comment-count');
-    const limit = text.maxLength;
+    const errorBox = document.getElementById('forum-comment-error');
+    const send = document.getElementById('forum-comment-send');
+    const addBtn = document.getElementById('forum-add-comment');
+    const limit = text ? text.maxLength : 2000;
     let replyParentId = null;
 
-    function updateCount() {
-        const used = text.value.length;
-        count.textContent = used;
-        count.parentElement.classList.toggle(
-            'near-limit', used >= limit * 0.9);
+    function showError(message) {
+        if (!errorBox) return;
+        errorBox.textContent = message;
+        errorBox.hidden = !message;
     }
 
-    text.addEventListener('input', updateCount);
+    function updateCount() {
+        const used = text ? text.value.length : 0;
+        if (count) count.textContent = used;
+        if (count && count.parentElement) {
+            count.parentElement.classList.toggle('near-limit', used >= limit * 0.9);
+        }
+    }
+
+    function setReply(parentId, username) {
+        replyParentId = parentId || null;
+        if (note) note.hidden = !replyParentId;
+        if (noteName) noteName.textContent = replyParentId ? '@' + username : '';
+        showError('');
+        updateCount();
+        if (replyParentId) {
+            form.scrollIntoView({behavior: 'smooth', block: 'center'});
+            text.focus({preventScroll: true});
+        }
+    }
+
+    function clearReply() {
+        setReply(null, '');
+        text.focus({preventScroll: true});
+    }
+
+    if (text) text.addEventListener('input', updateCount);
     updateCount();
 
-    function openCommentModal(parentId, username) {
-        replyParentId = parentId || null;
-        note.hidden = !replyParentId;
-        noteName.textContent = replyParentId ? '@' + username : '';
-        title.textContent = replyParentId
-            ? 'Reply to @' + username
-            : 'Add a comment';
-        modal.classList.add('open');
-        modal.setAttribute('aria-hidden', 'false');
-        updateCount();
-        text.focus();
+    if (addBtn) {
+        addBtn.addEventListener('click', () => {
+            setReply(null, '');
+            form.scrollIntoView({behavior: 'smooth', block: 'center'});
+            text.focus({preventScroll: true});
+        });
     }
 
-    function closeCommentModal(returnFocus) {
-        modal.classList.remove('open');
-        modal.setAttribute('aria-hidden', 'true');
-        if (returnFocus) {
-            const opener = replyParentId
-                ? document.querySelector(
-                    '[data-reply-comment="' + replyParentId + '"]')
-                : document.getElementById('forum-add-comment');
-            if (opener) opener.focus();
-        }
-    }
-
-    document.getElementById('forum-add-comment').addEventListener(
-        'click', () => openCommentModal(null, ''));
-    document.querySelectorAll('[data-close-comment-modal]').forEach((el) => {
-        el.addEventListener('click', () => closeCommentModal(true));
-    });
-    document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && modal.classList.contains('open')) {
-            closeCommentModal(true);
-        }
-    });
-
-    // Reply buttons are in the recursive comment partial, so one
-    // delegated listener covers every level of the thread.
+    // Reply buttons live in the recursive comment partial.
     document.addEventListener('click', (event) => {
         const reply = event.target.closest('[data-reply-comment]');
         if (reply) {
-            openCommentModal(reply.dataset.replyComment,
-                             reply.dataset.replyUser);
+            setReply(reply.dataset.replyComment, reply.dataset.replyUser);
+            return;
         }
-    });
-
-    document.getElementById('forum-cancel-reply').addEventListener('click', () => {
-        replyParentId = null;
-        note.hidden = true;
-        noteName.textContent = '';
-        title.textContent = 'Add a comment';
-        text.focus();
+        const cancel = event.target.closest('#forum-cancel-reply');
+        if (cancel) clearReply();
     });
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         const body = text.value.trim();
         if (!body) {
-            alert('Write a comment first.');
+            showError('Write a comment first.');
+            text.focus();
             return;
         }
-        const send = document.getElementById('forum-comment-send');
+        showError('');
         send.disabled = true;
+        send.textContent = 'Posting…';
         try {
             await forumApi(form.dataset.commentUrl, 'POST', {
                 text: body,
@@ -275,8 +313,10 @@
             location.hash = 'comments';
             location.reload();
         } catch (err) {
-            alert(err.message);
+            showError(err.message);
+            toast(err.message);
             send.disabled = false;
+            send.textContent = 'Comment';
         }
     });
 
@@ -285,9 +325,10 @@
             if (!confirm('Delete this comment and any replies?')) return;
             try {
                 await forumApi(btn.dataset.delUrl, 'POST');
+                location.hash = 'comments';
                 location.reload();
             } catch (err) {
-                alert(err.message);
+                toast(err.message);
             }
         });
     });

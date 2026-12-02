@@ -6,6 +6,23 @@ window.forumGetCookie = function (name) {
     return match ? match[2] : null;
 };
 
+// The server's naturaltime is precise ("2 months, 1 week ago") but too
+// long for a quiet meta line next to an avatar. Keep the first unit; the
+// title attribute still carries the exact timestamp.
+function shortenForumTimes() {
+    document.querySelectorAll('time[data-short-ago]').forEach(function (el) {
+        var text = el.textContent.trim();
+        if (text.indexOf(',') !== -1) {
+            el.textContent = text.split(',')[0] + ' ago';
+        }
+    });
+}
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', shortenForumTimes);
+} else {
+    shortenForumTimes();
+}
+
 window.forumApi = async function (url, method, body) {
     const res = await fetch(url, {
         method: method || 'POST',

@@ -37,6 +37,17 @@
   the SVG favicon and the Open Graph card are regenerated.
 - Tries show as 5+ in the climber card log as well as the climb sheet;
   the API already rejects counts above five.
+- The forum is now a discussion feed: title and excerpt are one target,
+  cards show grouped comment and like counts, pinned posts get their own
+  accent, and the sort says Most discussed instead of Popular.
+- The thread page leads with the post and then a proper discussion:
+  avatars, relative times, a reply rail for nested comments, and one
+  inline composer with a reply chip and character count. Errors are
+  inline or toasts instead of browser alerts.
+- Starting a post is a proper sheet on desktop and a bottom sheet on a
+  phone, with a character count, cancel, and inline error state.
+- Relative times use Django's humanize app, so old posts read "2 months
+  ago" rather than a long timestamp; the exact time stays in the title.
 
 ## 1.3.0
 

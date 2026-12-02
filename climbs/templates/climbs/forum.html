@@ -1,4 +1,5 @@
 {% extends "climbs/base.html" %}
+{% load humanize %}
 
 {% block title %}Forum{% endblock %}
 
@@ -8,119 +9,151 @@
         <div class="forum-head-copy">
             <span class="page-eyebrow">Community</span>
             <h1 class="page-title">Forum</h1>
-            <p class="page-sub">Beta, plans and the send nobody believes. Every climber can post.</p>
+            <p class="page-sub">Beta, plans and the send nobody believes.</p>
         </div>
         <div class="forum-head-actions">
             {% if user.is_authenticated %}
                 <button class="btn btn-md" id="forum-new-post" type="button" aria-haspopup="dialog">
-                    <span class="forum-fab-icon" aria-hidden="true">+</span>
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                     <span>New post</span>
                 </button>
             {% else %}
                 <a class="btn btn-md" href="{% url 'login' %}?next={% url 'climbs:forum' %}">
-                    <span class="forum-fab-icon" aria-hidden="true">+</span>
                     <span>Sign in to post</span>
                 </a>
             {% endif %}
         </div>
     </header>
+
     <div class="forum-toolbar">
-        <span class="forum-toolbar-label">Sort</span>
         <div class="forum-sort" role="group" aria-label="Sort posts">
+            <span class="forum-toolbar-label">Sort</span>
             {% for value, label in sort_choices %}
                 <a href="?sort={{ value }}" class="forum-sort-link{% if sort == value %} active{% endif %}"{% if sort == value %} aria-current="true"{% endif %}>{{ label }}</a>
             {% endfor %}
         </div>
+        <span class="forum-count">{{ page.paginator.count }} discussion{{ page.paginator.count|pluralize }}</span>
     </div>
 
-    <div class="forum-posts">
+    <div class="forum-feed">
         {% for post in page.object_list %}
-            <article class="card forum-post{% if post.is_pinned %} pinned{% endif %}" data-post="{{ post.id }}">
-                <a class="forum-post-link" href="{% url 'climbs:forum-post' post.id %}?sort={{ sort }}" aria-label="Open post{% if post.title %}: {{ post.title }}{% endif %}"></a>
-                {% if post.is_pinned %}
-                    <span class="forum-pin-badge">Pinned</span>
-                {% endif %}
-                {% if post.title %}
-                    <h3 class="forum-post-title">{{ post.title }}</h3>
-                {% endif %}
-                <p class="forum-meta">
-                    {% if post.author %}
-                        {% if post.author.avatar %}
-                            <img src="{{ post.author.avatar.url }}" alt="" class="forum-avatar">
-                        {% else %}
-                            <span class="forum-avatar avatar-fallback" aria-hidden="true">{{ post.author.username|first|upper }}</span>
-                        {% endif %}
-                        <button type="button" class="forum-author{% if post.author_is_staff %} forum-author-staff{% endif %}" data-username="{{ post.author.username }}" title="View climber">{{ post.author.username }}</button>
-                        {% if post.author_is_staff %}<span class="forum-admin-badge">Admin</span>{% endif %}
-                    {% else %}
-                        <span class="forum-avatar avatar-fallback" aria-hidden="true">G</span>
-                        <span class="forum-author">The gym</span>
-                    {% endif %}
-                    <span class="muted">· {{ post.created_at|date:"j M Y, H:i" }}</span>
-                </p>
-                <div class="forum-body">{{ post.body|linebreaksbr }}</div>
-                <div class="forum-actions">
-                    <a class="forum-action" href="{% url 'climbs:forum-post' post.id %}?sort={{ sort }}#comments">
-                        <svg class="forum-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.5 9.5 0 0 1-3.4-.6L3 21l1.7-4.6A8.4 8.4 0 0 1 3.6 11.5a8.4 8.4 0 0 1 9-8.4 8.4 8.4 0 0 1 8.4 8.4Z"/></svg> {{ post.comment_count }} comment{{ post.comment_count|pluralize }}
-                    </a>
-                    {% if user.is_authenticated %}
-                        <button class="forum-action forum-like{% if post.is_liked %} liked{% endif %}" type="button" data-like-post="{{ post.id }}" data-like-url="{% url 'climbs:forum-like' post.id %}" aria-pressed="{{ post.is_liked|yesno:'true,false' }}" aria-label="Like post">
-                            <svg class="forum-action-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.3-9A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 21.3 12C19.2 16.4 12 21 12 21Z"/></svg> <span data-like-count>{{ post.like_count }}</span>
-                        </button>
-                    {% else %}
-                        <a class="forum-action forum-like" href="{% url 'login' %}?next={% url 'climbs:forum' %}" title="Sign in to like">
-                            <svg class="forum-action-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.3-9A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 21.3 12C19.2 16.4 12 21 12 21Z"/></svg> {{ post.like_count }}
+            <article class="forum-post-card{% if post.is_pinned %} is-pinned{% endif %}" data-post="{{ post.id }}">
+                <div class="forum-post-main">
+                    <div class="forum-post-top">
+                        <a class="forum-post-link" href="{% url 'climbs:forum-post' post.id %}?sort={{ sort }}" aria-label="Open discussion{% if post.title %}: {{ post.title }}{% endif %}">
+                            <span class="forum-post-title-row">
+                                {% if post.is_pinned %}
+                                    <span class="forum-pin-badge">
+                                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 4 5 5-3 1-4 4-1 5-2-2-5 5"/><path d="m9 9 6 6"/></svg>
+                                        Pinned
+                                    </span>
+                                {% endif %}
+                                <h2 class="forum-post-title">{{ post.title|default:"Untitled discussion" }}</h2>
+                            </span>
+                            <p class="forum-post-excerpt">{{ post.body|truncatewords:34 }}</p>
                         </a>
-                    {% endif %}
-                    {% if user.is_staff %}
-                        <button class="btn btn-sm btn-secondary" type="button" data-pin-post="{{ post.id }}" data-pin-url="{% url 'climbs:forum-pin' post.id %}">{% if post.is_pinned %}Unpin{% else %}Pin{% endif %}</button>
-                    {% endif %}
-                    {% if user.is_authenticated %}
-                        {% if user.is_staff or post.author_id == user.id %}
-                            <button class="btn btn-sm btn-secondary forum-danger" type="button" data-del-post="{{ post.id }}" data-del-url="{% url 'climbs:forum-delete' post.id %}">Delete</button>
+                    </div>
+                    <div class="forum-post-meta">
+                        {% if post.author %}
+                            {% if post.author.avatar %}
+                                <img src="{{ post.author.avatar.url }}" alt="" class="forum-avatar forum-avatar-xs">
+                            {% else %}
+                                <span class="forum-avatar forum-avatar-xs avatar-fallback" aria-hidden="true">{{ post.author.username|first|upper }}</span>
+                            {% endif %}
+                            <button type="button" class="forum-author{% if post.author_is_staff %} forum-author-staff{% endif %}" data-username="{{ post.author.username }}" title="View climber">{{ post.author.username }}</button>
+                            {% if post.author_is_staff %}<span class="forum-admin-badge">Admin</span>{% endif %}
+                        {% else %}
+                            <span class="forum-avatar forum-avatar-xs avatar-fallback" aria-hidden="true">G</span>
+                            <span class="forum-author">The gym</span>
                         {% endif %}
+                        <span class="forum-meta-dot" aria-hidden="true">·</span>
+                        <time datetime="{{ post.created_at|date:'c' }}" data-short-ago
+                              title="{{ post.created_at|date:'j M Y, H:i' }}">{{ post.created_at|naturaltime }}</time>
+                        <span class="forum-post-stats">
+                            <a class="forum-stat" href="{% url 'climbs:forum-post' post.id %}?sort={{ sort }}#comments" aria-label="{{ post.comment_count }} comments">
+                                <svg class="forum-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.5 9.5 0 0 1-3.4-.6L3 21l1.7-4.6A8.4 8.4 0 0 1 3.6 11.5a8.4 8.4 0 0 1 9-8.4 8.4 8.4 0 0 1 8.4 8.4Z"/></svg>
+                                {{ post.comment_count }}
+                            </a>
+                            {% if user.is_authenticated %}
+                                <button class="forum-stat forum-like{% if post.is_liked %} liked{% endif %}" type="button" data-like-post="{{ post.id }}" data-like-url="{% url 'climbs:forum-like' post.id %}" aria-pressed="{{ post.is_liked|yesno:'true,false' }}" aria-label="Like post">
+                                    <svg class="forum-action-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.3-9A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 21.3 12C19.2 16.4 12 21 12 21Z"/></svg>
+                                    <span data-like-count>{{ post.like_count }}</span>
+                                </button>
+                            {% else %}
+                                <a class="forum-stat forum-like" href="{% url 'login' %}?next={% url 'climbs:forum' %}" title="Sign in to like">
+                                    <svg class="forum-action-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.2-4.6-9.3-9A5.4 5.4 0 0 1 12 6.3 5.4 5.4 0 0 1 21.3 12C19.2 16.4 12 21 12 21Z"/></svg>
+                                    {{ post.like_count }}
+                                </a>
+                            {% endif %}
+                        </span>
+                    </div>
+                    {% if user.is_staff or user.is_authenticated and post.author_id == user.id %}
+                        <div class="forum-post-tools">
+                            {% if user.is_staff %}
+                                <button class="forum-tool" type="button" data-pin-post="{{ post.id }}" data-pin-url="{% url 'climbs:forum-pin' post.id %}">{% if post.is_pinned %}Unpin{% else %}Pin{% endif %}</button>
+                            {% endif %}
+                            {% if user.is_staff or post.author_id == user.id %}
+                                <button class="forum-tool forum-danger" type="button" data-del-post="{{ post.id }}" data-del-url="{% url 'climbs:forum-delete' post.id %}">Delete</button>
+                            {% endif %}
+                        </div>
                     {% endif %}
                 </div>
             </article>
         {% empty %}
-            <section class="card forum-empty">
-                <h3>No posts yet</h3>
-                <p class="muted">Be the first to say hello.</p>
+            <section class="forum-empty">
+                <svg class="forum-empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.5 9.5 0 0 1-3.4-.6L3 21l1.7-4.6A8.4 8.4 0 0 1 3.6 11.5a8.4 8.4 0 0 1 9-8.4 8.4 8.4 0 0 1 8.4 8.4Z"/><path d="M8 10h8M8 14h5"/></svg>
+                <h2>No discussions yet</h2>
+                <p>Start the first one — a set date, a beta request, or a send worth shouting about.</p>
+                {% if user.is_authenticated %}
+                    <button class="btn btn-md" type="button" data-open-composer>Start a discussion</button>
+                {% else %}
+                    <a class="btn btn-md" href="{% url 'login' %}?next={% url 'climbs:forum' %}">Sign in to post</a>
+                {% endif %}
             </section>
         {% endfor %}
     </div>
 
     {% if page.has_other_pages %}
-        <div class="forum-pages">
+        <nav class="forum-pages" aria-label="Forum pages">
             {% if page.has_previous %}
                 <a class="btn btn-sm btn-secondary" href="?sort={{ sort }}&page={{ page.previous_page_number }}">← Previous</a>
             {% else %}
-                <span></span>
+                <span class="forum-page-spacer"></span>
             {% endif %}
-            <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+            <span class="forum-page-count">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
             {% if page.has_next %}
                 <a class="btn btn-sm btn-secondary" href="?sort={{ sort }}&page={{ page.next_page_number }}">Next →</a>
             {% else %}
-                <span></span>
+                <span class="forum-page-spacer"></span>
             {% endif %}
-        </div>
+        </nav>
     {% endif %}
 
     {% if user.is_authenticated %}
         <div class="forum-modal" id="forum-post-modal" aria-hidden="true">
             <div class="forum-modal-scrim" data-close-post-modal></div>
-            <section class="forum-modal-box" role="dialog" aria-modal="true" aria-labelledby="forum-post-modal-title">
-                <button class="forum-modal-x" type="button" data-close-post-modal aria-label="Close">×</button>
-                <h2 id="forum-post-modal-title">Start a post</h2>
-                <form id="forum-composer">
-                    {% csrf_token %}
-                    <label for="forum-title">Title <span class="muted">(optional)</span></label>
-                    <input type="text" id="forum-title" maxlength="200" placeholder="e.g. Best V4 on the Cave?">
-                    <label for="forum-body">Post</label>
-                    <textarea id="forum-body" rows="5" maxlength="5000" placeholder="What's on your mind?"></textarea>
-                    <div class="forum-compose-actions forum-compose-end">
-                        <button class="btn btn-md" id="forum-publish" type="button">Post</button>
+            <section class="forum-composer-sheet" role="dialog" aria-modal="true" aria-labelledby="forum-post-modal-title">
+                <header class="forum-composer-head">
+                    <div>
+                        <span class="page-eyebrow">New discussion</span>
+                        <h2 id="forum-post-modal-title">Start a post</h2>
                     </div>
+                    <button class="forum-modal-x" type="button" data-close-post-modal aria-label="Close">×</button>
+                </header>
+                <form id="forum-composer" novalidate>
+                    {% csrf_token %}
+                    <label class="forum-label" for="forum-title">Title <span class="forum-optional">optional</span></label>
+                    <input class="forum-input" type="text" id="forum-title" maxlength="200" placeholder="A short headline">
+                    <label class="forum-label" for="forum-body">Post</label>
+                    <textarea class="forum-textarea" id="forum-body" rows="6" maxlength="5000" placeholder="Beta, plans, a send worth shouting about…"></textarea>
+                    <div class="forum-composer-foot">
+                        <span class="forum-char-count"><span id="forum-body-count">0</span> / 5000</span>
+                        <div class="forum-compose-actions">
+                            <button class="btn btn-sm btn-secondary" type="button" data-close-post-modal>Cancel</button>
+                            <button class="btn btn-md" id="forum-publish" type="button">Post discussion</button>
+                        </div>
+                    </div>
+                    <p class="forum-form-error" id="forum-post-error" role="alert" hidden></p>
                 </form>
             </section>
         </div>
@@ -135,43 +168,84 @@
 (function () {
     const modal = document.getElementById('forum-post-modal');
     const openBtn = document.getElementById('forum-new-post');
-    if (modal && openBtn) {
-        const close = (returnFocus) => {
-            modal.classList.remove('open');
-            modal.setAttribute('aria-hidden', 'true');
+    const titleInput = document.getElementById('forum-title');
+    const bodyInput = document.getElementById('forum-body');
+    const errorBox = document.getElementById('forum-post-error');
+    const publish = document.getElementById('forum-publish');
+    const count = document.getElementById('forum-body-count');
+
+    function toast(message) {
+        if (window.summitToast) window.summitToast(message);
+        else alert(message);
+    }
+
+    function showError(message) {
+        if (!errorBox) return;
+        errorBox.textContent = message;
+        errorBox.hidden = !message;
+    }
+
+    function updateCount() {
+        if (count && bodyInput) count.textContent = bodyInput.value.length;
+    }
+
+    function openComposer() {
+        if (!modal) return;
+        modal.classList.add('open');
+        modal.setAttribute('aria-hidden', 'false');
+        showError('');
+        updateCount();
+        if (titleInput) titleInput.focus();
+        if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeComposer(returnFocus) {
+        if (!modal) return;
+        modal.classList.remove('open');
+        modal.setAttribute('aria-hidden', 'true');
+        if (openBtn) {
+            openBtn.setAttribute('aria-expanded', 'false');
             if (returnFocus) openBtn.focus();
-        };
-        openBtn.addEventListener('click', () => {
-            modal.classList.add('open');
-            modal.setAttribute('aria-hidden', 'false');
-            document.getElementById('forum-body').focus();
-        });
+        }
+    }
+
+    if (openBtn) openBtn.addEventListener('click', openComposer);
+    document.querySelectorAll('[data-open-composer]').forEach((button) => {
+        button.addEventListener('click', openComposer);
+    });
+    if (bodyInput) bodyInput.addEventListener('input', updateCount);
+
+    if (modal) {
         modal.querySelectorAll('[data-close-post-modal]').forEach((el) => {
-            el.addEventListener('click', () => close(true));
+            el.addEventListener('click', () => closeComposer(true));
         });
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape' && modal.classList.contains('open')) {
-                close(true);
+                closeComposer(true);
             }
         });
     }
 
-    const publish = document.getElementById('forum-publish');
     if (publish) {
         publish.addEventListener('click', async () => {
-            const title = document.getElementById('forum-title').value.trim();
-            const body = document.getElementById('forum-body').value.trim();
+            const title = titleInput ? titleInput.value.trim() : '';
+            const body = bodyInput ? bodyInput.value.trim() : '';
             if (!body) {
-                alert('Write something first.');
+                showError('Write something first.');
+                if (bodyInput) bodyInput.focus();
                 return;
             }
+            showError('');
             publish.disabled = true;
+            publish.textContent = 'Posting…';
             try {
                 const data = await forumApi('{% url "climbs:forum-create" %}', 'POST', {title, body});
                 location.href = data.url;
             } catch (err) {
-                alert(err.message);
+                showError(err.message);
+                toast(err.message);
                 publish.disabled = false;
+                publish.textContent = 'Post discussion';
             }
         });
     }
@@ -184,7 +258,7 @@
                 btn.classList.toggle('liked', data.liked);
                 btn.setAttribute('aria-pressed', String(data.liked));
             } catch (err) {
-                alert(err.message);
+                toast(err.message);
             }
         });
     });
@@ -195,7 +269,7 @@
                 await forumApi(btn.dataset.pinUrl, 'POST');
                 location.reload();
             } catch (err) {
-                alert(err.message);
+                toast(err.message);
             }
         });
     });
@@ -207,7 +281,7 @@
                 await forumApi(btn.dataset.delUrl, 'POST');
                 location.reload();
             } catch (err) {
-                alert(err.message);
+                toast(err.message);
             }
         });
     });

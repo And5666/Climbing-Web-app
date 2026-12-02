@@ -3792,21 +3792,29 @@ class ForumTests(ClimbTestMixin, TestCase):
         self.assertContains(response, 'id="forum-new-post"')
         self.assertContains(response, "data-pin-url")
 
-    def test_comment_writer_is_a_modal_on_the_post_page(self):
+    def test_comment_writer_is_inline_and_starts_without_a_reply(self):
         member = self.make_user("reader")
         post = self.make_post(author=member)
         self.client.force_login(member)
         response = self.client.get(
             reverse("climbs:forum-post", args=[post.id]))
         self.assertContains(response, 'id="forum-add-comment"')
-        self.assertContains(response, 'id="forum-comment-modal"')
         self.assertContains(response, 'id="forum-comment-form"')
         # Reply state starts hidden until a Reply button is used.
-        self.assertContains(
-            response, 'id="forum-reply-note" hidden')
-        # No always-open comment box above the thread.
+        self.assertContains(response, 'id="forum-reply-note" hidden')
+        self.assertNotContains(response, 'id="forum-comment-modal"')
+        # One composer only, at the end of the discussion.
         self.assertEqual(
             response.content.decode().count('id="forum-comment-text"'), 1)
+
+    def test_forum_list_uses_an_excerpt_not_the_whole_post(self):
+        words = " ".join(f"word{i}" for i in range(90))
+        self.make_post(title="Long one", body=words + " taillabel")
+        listing = self.client.get(reverse("climbs:forum"))
+        self.assertNotContains(listing, "taillabel")
+        detail = self.client.get(
+            reverse("climbs:forum-post", args=[NewsPost.objects.first().id]))
+        self.assertContains(detail, "taillabel")
 
 
 class DraftSetEditTests(ClimbTestMixin, TestCase):
