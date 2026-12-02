@@ -13,10 +13,12 @@ from .models import (
     ROLE_KEYS,
     ROLES,
     SEND_STYLES,
+    STYLE_KEYS,
     SprayAscent,
     SprayGradeVote,
     SprayProblem,
     SprayRating,
+    SprayWall,
 )
 
 GRADE_VALUES = [grade for grade, _ in GRADE_CHOICES]
@@ -33,10 +35,52 @@ def visible_problems(user):
     return qs.filter(Q(status="published") | Q(setter=user))
 
 
-def default_wall():
-    from .models import SprayWall
+def visible_walls(user):
+    """Current and archived boards for climbers; drafts only for staff."""
+    qs = SprayWall.objects.filter(is_visible=True)
+    if user.is_authenticated and user.is_staff:
+        return qs.order_by("-created_at")
+    return qs.filter(status__in=("current", "archived")).order_by("-created_at")
 
-    return SprayWall.objects.filter(is_visible=True).order_by("id").first()
+
+def default_wall():
+    current = (SprayWall.objects
+               .filter(is_visible=True, status="current")
+               .order_by("id").first())
+    if current:
+        return current
+    return (SprayWall.objects.filter(is_visible=True)
+            .order_by("-created_at").first())
+
+
+def resolve_wall(user, value=None):
+    """Resolve ?wall=<slug-or-id> against what this user may see."""
+    qs = visible_walls(user)
+    if value:
+        text = str(value).strip()
+        if text.isdigit():
+            wall = qs.filter(pk=int(text)).first()
+        else:
+            wall = qs.filter(slug=text).first()
+        if wall:
+            return wall
+    return default_wall()
+
+
+def wall_cards(walls):
+    rows = []
+    for wall in walls:
+        rows.append({
+            "id": wall.id,
+            "slug": wall.slug,
+            "name": wall.name,
+            "status": wall.status,
+            "is_current": wall.status == "current",
+            "hold_count": getattr(wall, "hold_total", wall.hold_count),
+            "problem_count": getattr(wall, "problem_total", None),
+            "created_at": wall.created_at.isoformat(),
+        })
+    return rows
 
 
 def problem_queryset(user):
@@ -89,6 +133,9 @@ def viewer_maps(user, problem_ids):
 def can_edit(user, problem):
     if not user.is_authenticated or problem.status == "retired":
         return False
+    # Old boards are read-only for climbers. Staff can still fix history.
+    if problem.wall.status != "current" and not user.is_staff:
+        return False
     return user.is_staff or problem.setter_id == user.id
 
 
@@ -111,6 +158,12 @@ def problem_summary(problem, user, maps=None):
         "setter": problem.setter.username if problem.setter_id else "",
         "setter_avatar": _avatar_url(problem.setter),
         "status": problem.status,
+        "style": problem.style,
+        "style_label": dict(problem._meta.get_field("style").choices).get(
+            problem.style, problem.style),
+        "wall_slug": problem.wall.slug,
+        "wall_name": problem.wall.name,
+        "wall_is_current": problem.wall.status == "current",
         "description": problem.description,
         "stars": round(float(stars), 1) if stars is not None else None,
         "star_count": getattr(problem, "star_count", 0) or 0,
@@ -172,9 +225,7 @@ def detail_payload(problem, user, maps=None):
 
 def board_payload(wall):
     """Everything the board page needs on first paint (the SVG itself is
-    fetched as a cacheable static file)."""
-    from django.templatetags.static import static
-
+    fetched as a cacheable static file or the admin-uploaded media file)."""
     holds = [
         {
             "id": hold.key,
@@ -192,7 +243,11 @@ def board_payload(wall):
             "name": wall.name,
             "width": wall.width,
             "height": wall.height,
-            "svg_url": static(wall.svg_name),
+            "slug": wall.slug,
+            "status": wall.status,
+            "is_current": wall.status == "current",
+            "created_at": wall.created_at.isoformat(),
+            "svg_url": wall.svg_url,
             "hold_count": len(holds),
         },
         "roles": ROLES,
@@ -241,6 +296,11 @@ def clean_problem_fields(data, problem=None):
         if len(description) > 2000:
             return None, "Description must be 2000 characters or fewer."
         values["description"] = description
+    if "style" in data:
+        style = (data.get("style") or "").strip()
+        if style and style not in STYLE_KEYS:
+            return None, "Unknown style."
+        values["style"] = style
     if "status" in data and data["status"] not in ("draft", "published"):
         return None, "Status must be draft or published."
     if "status" in data:
@@ -300,6 +360,65 @@ def save_problem_holds(problem, resolved):
         ProblemHold(problem=problem, hold=hold, role=role)
         for hold, role in resolved
     ])
+
+
+def send_points(style, grade):
+    """A simple, transparent spray score: harder sends are worth more and
+    flashes get a small bonus. Self-set, so it is for the spray board only."""
+    points = 10 + 5 * (grade_number(grade) or 0)
+    if style == "flash":
+        points += 5
+    return points
+
+
+def leaderboard_payload(wall):
+    """Rank climbers on one board. One row per climber, built from their
+    current send/attempt entry per problem (the model keeps it unique)."""
+    ascents = (SprayAscent.objects
+               .filter(problem__wall=wall, style__in=SEND_STYLES)
+               .exclude(user__leaderboard_hidden=True)
+               .select_related("user", "problem"))
+    by_user = {}
+    for ascent in ascents:
+        row = by_user.get(ascent.user_id)
+        if row is None:
+            row = {
+                "user": ascent.user.username,
+                "avatar": _avatar_url(ascent.user),
+                "sends": 0,
+                "flashes": 0,
+                "points": 0,
+                "best_grade": None,
+                "best_number": -1,
+                "last_sent": ascent.logged_at,
+            }
+            by_user[ascent.user_id] = row
+        row["sends"] += 1
+        if ascent.style == "flash":
+            row["flashes"] += 1
+        row["points"] += send_points(ascent.style, ascent.problem.grade)
+        number = ascent.problem.grade_number
+        if number > row["best_number"]:
+            row["best_number"] = number
+            row["best_grade"] = ascent.problem.grade
+        if ascent.logged_at > row["last_sent"]:
+            row["last_sent"] = ascent.logged_at
+    rows = sorted(
+        by_user.values(),
+        key=lambda row: (-row["points"], -row["sends"], -row["best_number"],
+                         row["user"].lower()))
+    for index, row in enumerate(rows, start=1):
+        row["rank"] = index
+        row["last_sent"] = row["last_sent"].isoformat()
+        row.pop("best_number", None)
+    return {
+        "wall": {
+            "id": wall.id, "slug": wall.slug, "name": wall.name,
+            "status": wall.status, "is_current": wall.status == "current",
+        },
+        "rows": rows,
+        "total_climbers": len(rows),
+    }
 
 
 def logbook_payload(user):

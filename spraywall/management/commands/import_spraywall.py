@@ -76,6 +76,9 @@ class Command(BaseCommand):
                 },
             )
             made, updated, retired = self._import_holds(wall, rows)
+            if not SprayWall.objects.filter(status="current").exists():
+                wall.status = "current"
+                wall.save(update_fields=["status"])
         self.stdout.write(self.style.SUCCESS(
             f"{'Created' if created else 'Updated'} wall '{wall.name}' "
             f"({wall.width}x{wall.height}) with {wall.hold_count} active holds "

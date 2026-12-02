@@ -29,6 +29,14 @@
     var API = '/spray/api/';
     var SVG_NS = 'http://www.w3.org/2000/svg';
     var GRADES = ['V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9', 'V10'];
+    var STYLES = [
+        ['powerful', 'Powerful'], ['technical', 'Technical'],
+        ['crimpy', 'Crimpy'], ['slopey', 'Slopey'], ['juggy', 'Juggy'],
+        ['pinchy', 'Pinchy'], ['dynamic', 'Dynamic'],
+        ['endurance', 'Endurance'],
+    ];
+    var STYLE_LABELS = {};
+    STYLES.forEach(function (pair) { STYLE_LABELS[pair[0]] = pair[1]; });
     var ROLE_ORDER = ['start', 'hand', 'foot', 'finish'];
     var DEFAULT_ROLES = {
         start: {label: 'Start', colour: '#33DF4C'},
@@ -46,6 +54,7 @@
     var AUTHED = APP.getAttribute('data-authed') === '1';
     var LOGIN_URL = APP.getAttribute('data-login-url') || '/accounts/login/';
     var WALL_FALLBACK = APP.getAttribute('data-wall-fallback') || '/static/spraywall/wall.svg';
+    var WALL_SLUG = APP.getAttribute('data-wall') || '';
 
     /* --- tiny helpers ---------------------------------------------------- */
 
@@ -311,6 +320,8 @@
     var openListBtn = $('spray-open-list');
     var newBtn = $('spray-new');
     var logbookBtn = $('spray-logbook-open');
+    var ranksBtn = $('spray-ranks');
+    var wallSelect = $('spray-wall-select');
     var setterDock = $('spray-setter');
     var setterTitle = $('spray-setter-title');
     var setterCount = $('spray-setter-count');
@@ -340,9 +351,13 @@
     var gradeMax = $('spray-grade-max');
     var sortSelect = $('spray-sort');
     var starsSelect = $('spray-stars');
+    var styleSelect = $('spray-style');
+    var styleFilter = $('spray-style-filter');
     var statusFilter = $('spray-status-filter');
     var resetBtn = $('spray-filters-reset');
     var logbookEl = $('spray-logbook');
+    var leaderboardEl = $('spray-leaderboard');
+    var boardNote = $('spray-board-note');
 
     var viewSections = Array.prototype.slice.call(
         document.querySelectorAll('.spray-view'));
@@ -350,6 +365,8 @@
         document.querySelectorAll('.spray-role'));
     var statusButtons = statusFilter ?
         Array.prototype.slice.call(statusFilter.querySelectorAll('[data-status-filter]')) : [];
+    var styleButtons = styleFilter ?
+        Array.prototype.slice.call(styleFilter.querySelectorAll('[data-style-filter]')) : [];
 
     /* --- page state ------------------------------------------------------ */
 
@@ -357,6 +374,8 @@
         ? window.matchMedia('(min-width: 1000px)') : null;
 
     var boardData = null;
+    var currentWall = null;
+    var walls = [];
     var boardLoading = false;
     var vb = {w: 1584, h: 2000};
     var holds = [];
@@ -396,7 +415,7 @@
     };
     var filters = {
         gradeMin: '', gradeMax: '', sort: 'popular', q: '',
-        stars: 0, status: 'all',
+        stars: 0, status: 'all', styles: [],
     };
 
     var viewName = 'list';
@@ -427,13 +446,21 @@
             } else {
                 url.searchParams.delete('problem');
             }
+            var slug = (currentWall && currentWall.slug) || WALL_SLUG;
+            if (slug && (!currentWall || !currentWall.is_current)) {
+                url.searchParams.set('wall', slug);
+            } else {
+                url.searchParams.delete('wall');
+            }
             window.history.replaceState(null, '', url.pathname + url.search + url.hash);
         } catch (e) { /* history unavailable: deep link still works on load */ }
     }
 
     function shareUrlFor(problemId) {
-        return location.origin + '/spray/?problem=' +
-            encodeURIComponent(String(problemId));
+        var slug = (currentWall && currentWall.slug) || WALL_SLUG;
+        var url = location.origin + '/spray/?';
+        if (slug) url += 'wall=' + encodeURIComponent(slug) + '&';
+        return url + 'problem=' + encodeURIComponent(String(problemId));
     }
 
     function legacyCopy(text) {
@@ -513,6 +540,7 @@
         if (name === 'detail') return 'Problem';
         if (name === 'edit') return editingId ? 'Edit problem' : 'New problem';
         if (name === 'logbook') return 'Logbook';
+        if (name === 'leaderboard') return 'Spray leaderboard';
         if (name === 'signin') return 'Sign in';
         return 'Problems';
     }
@@ -893,13 +921,70 @@
         var width = intOr(wall.width, 0) || 1584;
         var height = intOr(wall.height, 0) || 2000;
         vb = {w: width, h: height};
+        currentWall = wall;
+        walls = asArray(data && data.walls);
+        WALL_SLUG = wall.slug || WALL_SLUG;
         buildHoldLookup(data && data.holds);
         applyRoleMeta(data && data.roles);
+        populateWallSelect();
+        syncBoardMode();
         return {
             wall: wall,
+            walls: walls,
             roles: asArray(data && data.roles),
             problems: asArray(data && data.problems),
         };
+    }
+
+    function wallQuery() {
+        var slug = (currentWall && currentWall.slug) || WALL_SLUG;
+        return slug ? '?wall=' + encodeURIComponent(slug) : '';
+    }
+
+    function wallLabel(wall) {
+        var name = wall.name || 'Spray board';
+        if (wall.is_current) return 'Current board';
+        if (wall.status === 'draft') return 'Draft — ' + name;
+        return 'Old — ' + name;
+    }
+
+    function populateWallSelect() {
+        if (!wallSelect) return;
+        if (!walls.length) {
+            wallSelect.hidden = true;
+            if (wallSelect.parentNode) wallSelect.parentNode.hidden = true;
+            return;
+        }
+        var currentSlug = (currentWall && currentWall.slug) || '';
+        var ordered = walls.slice().sort(function (a, b) {
+            return (b.is_current ? 1 : 0) - (a.is_current ? 1 : 0);
+        });
+        var html = ordered.map(function (wall) {
+            return '<option value="' + esc(wall.slug) + '"' +
+                (wall.slug === currentSlug ? ' selected' : '') + '>' +
+                esc(wallLabel(wall)) + '</option>';
+        }).join('');
+        wallSelect.innerHTML = html;
+        wallSelect.hidden = walls.length < 2;
+        if (wallSelect.parentNode) {
+            wallSelect.parentNode.hidden = walls.length < 2;
+        }
+    }
+
+    function syncBoardMode() {
+        var isCurrent = !!(currentWall && currentWall.is_current);
+        if (newBtn) newBtn.hidden = !isCurrent;
+        if (boardNote) {
+            if (!isCurrent && currentWall) {
+                boardNote.hidden = false;
+                boardNote.textContent = currentWall.status === 'draft' ?
+                    'Draft board — staff preview. Not visible to climbers.' :
+                    'Old board — read only. These problems are kept as history.';
+            } else {
+                boardNote.hidden = true;
+                boardNote.textContent = '';
+            }
+        }
     }
 
     function loadBoard() {
@@ -907,7 +992,7 @@
         boardLoading = true;
         if (boardSkeleton) boardSkeleton.hidden = false;
         if (boardError) boardError.hidden = true;
-        return api('board/').then(function (data) {
+        return api('board/' + wallQuery()).then(function (data) {
             if (!data || typeof data !== 'object') {
                 throw new Error('The board endpoint returned no data.');
             }
@@ -1117,11 +1202,27 @@
                 return '<option value="' + esc(grade) + '">' + esc(grade) + '</option>';
             }).join('');
         }
+        if (styleSelect) {
+            styleSelect.innerHTML = '<option value="">No style</option>' +
+                STYLES.map(function (pair) {
+                    return '<option value="' + esc(pair[0]) + '">' +
+                        esc(pair[1]) + '</option>';
+                }).join('');
+        }
     }
 
     function isFiltered() {
         return !!(filters.q || filters.gradeMin || filters.gradeMax ||
-            filters.stars || (AUTHED && filters.status !== 'all'));
+            filters.stars || filters.styles.length ||
+            (AUTHED && filters.status !== 'all'));
+    }
+
+    function setStylePressed() {
+        styleButtons.forEach(function (button) {
+            var key = button.getAttribute('data-style-filter');
+            button.setAttribute('aria-pressed',
+                filters.styles.indexOf(key) >= 0 ? 'true' : 'false');
+        });
     }
 
     function setStatusPressed() {
@@ -1198,6 +1299,10 @@
         } else if (status !== 'published') {
             chips = '<span class="spray-chip spray-chip-draft">Draft</span>';
         }
+        var styleKey = (item && item.style) || '';
+        var styleLabel = (item && item.style_label) || STYLE_LABELS[styleKey] || '';
+        var styleBit = styleLabel ? '<span class="spray-style-chip">' +
+            esc(styleLabel) + '</span> · ' : '';
         var ratingBit = rating !== null && starCount ?
             '<span class="spray-card-stars" role="img" aria-label="Rated ' +
             rating.toFixed(1) + ' out of 5 from ' + starCount + ' ratings">★ ' +
@@ -1215,7 +1320,7 @@
             esc(name) + '</span>' + chips + '</span>' +
             '<span class="spray-card-meta">' +
             (setter ? 'set by <strong>' + esc(setter) + '</strong>' : 'unknown setter') +
-            ' · ' + ratingBit +
+            ' · ' + styleBit + ratingBit +
             ' · <span>' + ascentCount + ' ascent' + (ascentCount === 1 ? '' : 's') + '</span>' +
             '</span></span>' +
             '<span class="spray-card-marks">' + mark + '</span>' +
@@ -1254,16 +1359,19 @@
         if (listSkeleton) listSkeleton.hidden = true;
         if (listError) listError.hidden = true;
         var filtered = isFiltered();
+        var oldBoard = !!(currentWall && !currentWall.is_current);
         if (!list.items.length) {
             if (listEmpty) listEmpty.hidden = false;
             if (listEmptyText) {
                 listEmptyText.textContent = filtered ?
                     'No problems match those filters.' :
-                    'No problems yet. Set the first one.';
+                    (oldBoard ? 'No problems on this old board.' :
+                        'No problems yet. Set the first one.');
             }
             var emptyReset = $('spray-list-empty-reset');
             if (emptyReset) {
-                emptyReset.textContent = filtered ? 'Clear filters' : 'Set a problem';
+                emptyReset.textContent = filtered ? 'Clear filters' :
+                    (oldBoard ? 'Back to current board' : 'Set a problem');
             }
         } else if (listEmpty) {
             listEmpty.hidden = true;
@@ -1296,6 +1404,11 @@
         params.set('limit', String(LIST_LIMIT));
         params.set('offset', String(append ? list.items.length : 0));
         params.set('sort', filters.sort || 'popular');
+        var boardSlug = (currentWall && currentWall.slug) || WALL_SLUG;
+        if (boardSlug) params.set('wall', boardSlug);
+        if (filters.styles.length) {
+            params.set('styles', filters.styles.join(','));
+        }
         if (filters.gradeMin) params.set('grade_min', filters.gradeMin);
         if (filters.gradeMax) params.set('grade_max', filters.gradeMax);
         if (filters.q) params.set('q', filters.q);
@@ -1385,7 +1498,7 @@
     function resetFilters() {
         filters = {
             gradeMin: '', gradeMax: '', sort: 'popular', q: '',
-            stars: 0, status: 'all',
+            stars: 0, status: 'all', styles: [],
         };
         if (qInput) qInput.value = '';
         if (qClear) qClear.hidden = true;
@@ -1394,6 +1507,7 @@
         if (sortSelect) sortSelect.value = 'popular';
         if (starsSelect) starsSelect.value = '0';
         setStatusPressed();
+        setStylePressed();
         loadProblems();
     }
 
@@ -1508,6 +1622,8 @@
         var myGrade = typeof detail.my_grade === 'string' ? detail.my_grade : '';
         var retired = status === 'retired';
         var draft = status === 'draft';
+        var styleKey = detail.style || '';
+        var styleLabel = detail.style_label || STYLE_LABELS[styleKey] || '';
 
         var html = [];
 
@@ -1520,6 +1636,8 @@
             (formatDate(detail.published_at || detail.created_at) ?
                 ' · ' + esc(formatDate(detail.published_at || detail.created_at)) : '') +
             '</p><div class="spray-detail-badges">' +
+            (styleLabel ? '<span class="spray-style-chip spray-detail-style">' +
+                esc(styleLabel) + '</span>' : '') +
             (draft ? '<span class="spray-chip spray-chip-draft">Draft</span>' : '') +
             (retired ? '<span class="spray-chip spray-chip-retired">Retired</span>' : '') +
             (detail.can_edit ? '<span class="spray-chip">Editable</span>' : '') +
@@ -1981,6 +2099,7 @@
         return JSON.stringify({
             name: nameInput ? nameInput.value : '',
             grade: gradeSelect ? gradeSelect.value : '',
+            style: styleSelect ? styleSelect.value : '',
             description: descriptionInput ? descriptionInput.value : '',
             status: statusSelect ? statusSelect.value : '',
             roles: roles,
@@ -2109,6 +2228,11 @@
             showSignIn();
             return;
         }
+        if (currentWall && !currentWall.is_current) {
+            toast('Old boards are read only. Switch to the current board to set.',
+                'info');
+            return;
+        }
         if (detail) {
             var refs = asArray(detail.holds);
             var resolved = 0;
@@ -2150,11 +2274,15 @@
             if (statusSelect) {
                 statusSelect.value = detail.status === 'published' ? 'published' : 'draft';
             }
+            if (styleSelect) {
+                styleSelect.value = detail.style || '';
+            }
         } else {
             selectedId = null;
             if (nameInput) nameInput.value = '';
             if (gradeSelect) gradeSelect.value = 'V3';
             if (descriptionInput) descriptionInput.value = '';
+            if (styleSelect) styleSelect.value = '';
             if (statusSelect) statusSelect.value = 'draft';
             syncUrl(null);
             clearBoardLighting();
@@ -2314,6 +2442,7 @@
                 name: name,
                 grade: grade,
                 description: description,
+                style: styleSelect ? styleSelect.value : '',
                 holds: holdsPayload,
                 status: status,
             },
@@ -2438,6 +2567,69 @@
             recentHtml + '</div>';
     }
 
+    function leaderboardSkeletonHtml() {
+        return '<div class="spray-detail-skeleton" role="status" ' +
+            'aria-label="Loading leaderboard">' +
+            '<div class="spray-skel-block"></div>' +
+            '<div class="spray-skel-line is-title"></div>' +
+            '<div class="spray-skel-line"></div>' +
+            '<div class="spray-skel-line"></div>' +
+            '</div>';
+    }
+
+    function leaderboardHtml(data) {
+        var rows = asArray(data && data.rows);
+        var wall = (data && data.wall) || {};
+        var wallName = wall.name || 'Spray wall';
+        var head = '<div class="spray-leaderboard-head">' +
+            '<h3>' + esc(wallName) + '</h3>' +
+            '<span class="spray-muted">' + intOr(data && data.total_climbers, rows.length) +
+            ' climber' + (intOr(data && data.total_climbers, rows.length) === 1 ? '' : 's') +
+            '</span></div>';
+        if (!rows.length) {
+            return '<div class="spray-leaderboard">' + head +
+                '<p class="spray-muted spray-rank-empty">No sends on this board yet. ' +
+                'Log one and take the first place.</p></div>';
+        }
+        var body = rows.map(function (row) {
+            var user = row.user || 'climber';
+            var avatar = row.avatar ?
+                '<img src="' + esc(row.avatar) + '" alt="" class="avatar-sm">' :
+                '<span class="avatar-sm avatar-fallback" aria-hidden="true">' +
+                esc(user.charAt(0).toUpperCase()) + '</span>';
+            return '<tr>' +
+                '<td class="is-rank">' + intOr(row.rank, 0) + '</td>' +
+                '<td><span class="spray-rank-climber">' + avatar +
+                '<strong>' + esc(user) + '</strong></span></td>' +
+                '<td>' + intOr(row.sends, 0) + '</td>' +
+                '<td>' + intOr(row.flashes, 0) + '</td>' +
+                '<td>' + esc(row.best_grade || '—') + '</td>' +
+                '<td class="is-points">' + intOr(row.points, 0) + '</td>' +
+                '</tr>';
+        }).join('');
+        return '<div class="spray-leaderboard">' + head +
+            '<table class="spray-rank-table"><thead><tr>' +
+            '<th scope="col">#</th><th scope="col">Climber</th>' +
+            '<th scope="col">Sends</th><th scope="col">Flashes</th>' +
+            '<th scope="col">Best</th><th scope="col">Points</th>' +
+            '</tr></thead><tbody>' + body + '</tbody></table>' +
+            '<p class="spray-muted">Spray points: 10 + 5 × grade, plus a 5-point ' +
+            'flash bonus. Only the current entry per problem counts.</p></div>';
+    }
+
+    function loadLeaderboard() {
+        if (!leaderboardEl) return;
+        leaderboardEl.innerHTML = leaderboardSkeletonHtml();
+        api('leaderboard/' + wallQuery()).then(function (data) {
+            leaderboardEl.innerHTML = leaderboardHtml(data);
+        }).catch(function (error) {
+            leaderboardEl.innerHTML = '<div class="spray-detail-error" role="alert">' +
+                '<p>' + esc(errorLines(error)[0]) + '</p>' +
+                '<button type="button" class="btn btn-sm btn-secondary" ' +
+                'data-leaderboard-retry>Try again</button></div>';
+        });
+    }
+
     function loadLogbook() {
         if (!logbookEl) return;
         logbookEl.innerHTML = logbookSkeletonHtml();
@@ -2466,6 +2658,15 @@
         if (fit) {
             fit.addEventListener('click', function () {
                 fitBoard();
+            });
+        }
+        if (wallSelect) {
+            wallSelect.addEventListener('change', function () {
+                if (!leaveEditIfNeeded()) {
+                    wallSelect.value = (currentWall && currentWall.slug) || WALL_SLUG;
+                    return;
+                }
+                location.href = '/spray/?wall=' + encodeURIComponent(wallSelect.value);
             });
         }
         if (openListBtn) {
@@ -2504,6 +2705,13 @@
                 if (!leaveEditIfNeeded()) return;
                 showView('logbook', {opener: logbookBtn});
                 loadLogbook();
+            });
+        }
+        if (ranksBtn) {
+            ranksBtn.addEventListener('click', function () {
+                if (!leaveEditIfNeeded()) return;
+                showView('leaderboard', {opener: ranksBtn});
+                loadLeaderboard();
             });
         }
         if (panelBack) panelBack.addEventListener('click', goBack);
@@ -2685,6 +2893,16 @@
                 loadProblems();
             });
         });
+        styleButtons.forEach(function (button) {
+            button.addEventListener('click', function () {
+                var key = button.getAttribute('data-style-filter');
+                var index = filters.styles.indexOf(key);
+                if (index >= 0) filters.styles.splice(index, 1);
+                else filters.styles.push(key);
+                setStylePressed();
+                loadProblems();
+            });
+        });
         if (resetBtn) {
             resetBtn.addEventListener('click', resetFilters);
         }
@@ -2692,7 +2910,9 @@
         if (emptyReset) {
             emptyReset.addEventListener('click', function () {
                 if (isFiltered()) resetFilters();
-                else if (!AUTHED) showSignIn();
+                else if (currentWall && !currentWall.is_current) {
+                    location.href = '/spray/';
+                } else if (!AUTHED) showSignIn();
                 else enterEdit(null, {openForm: false, opener: newBtn});
             });
         }
@@ -2778,6 +2998,11 @@
         if (logbookEl) {
             logbookEl.addEventListener('click', function (event) {
                 if (event.target.closest('[data-logbook-retry]')) loadLogbook();
+            });
+        }
+        if (leaderboardEl) {
+            leaderboardEl.addEventListener('click', function (event) {
+                if (event.target.closest('[data-leaderboard-retry]')) loadLeaderboard();
             });
         }
         window.addEventListener('online', function () {

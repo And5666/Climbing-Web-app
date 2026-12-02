@@ -21,6 +21,7 @@
 <div id="spray-app" class="spray-layout"
      data-authed="{{ user.is_authenticated|yesno:'1,0' }}"
      data-login-url="{% url 'login' %}"
+     data-wall="{{ wall_slug }}"
      data-wall-fallback="{% static 'spraywall/wall.svg' %}">
 
     {# The token is rendered so the csrftoken cookie exists for fetch(). #}
@@ -28,6 +29,10 @@
 
     <section class="spray-stage" aria-label="Spray wall board">
         <div class="spray-topbar">
+            <label class="spray-board-picker" hidden>
+                <span class="spray-sr-only">Board</span>
+                <select id="spray-wall-select" aria-label="Choose spray board"></select>
+            </label>
             <button type="button" class="spray-pill spray-list-toggle" id="spray-open-list"
                     aria-haspopup="dialog" aria-controls="spray-panel" aria-expanded="false">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -43,6 +48,11 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
                 <span>Logbook</span>
+            </button>
+            <button type="button" class="spray-pill" id="spray-ranks" aria-label="Open the spray wall leaderboard">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>
+                <span>Ranks</span>
             </button>
         </div>
 
@@ -150,6 +160,8 @@
 
         <div class="spray-panel-body">
 
+            <p id="spray-board-note" class="spray-board-old" hidden></p>
+
             <section class="spray-view" data-view="list" aria-label="Problem list">
                 <div class="spray-filters">
                     <div class="spray-search">
@@ -188,6 +200,20 @@
                                 <option value="5">5 stars</option>
                             </select>
                         </label>
+                    </div>
+                    <div class="spray-style-filter" id="spray-style-filter"
+                         role="group" aria-label="Filter by style">
+                        <span class="spray-field-label">Style</span>
+                        <div class="spray-style-chips">
+                            <button type="button" data-style-filter="powerful" aria-pressed="false">Powerful</button>
+                            <button type="button" data-style-filter="technical" aria-pressed="false">Technical</button>
+                            <button type="button" data-style-filter="crimpy" aria-pressed="false">Crimpy</button>
+                            <button type="button" data-style-filter="slopey" aria-pressed="false">Slopey</button>
+                            <button type="button" data-style-filter="juggy" aria-pressed="false">Juggy</button>
+                            <button type="button" data-style-filter="pinchy" aria-pressed="false">Pinchy</button>
+                            <button type="button" data-style-filter="dynamic" aria-pressed="false">Dynamic</button>
+                            <button type="button" data-style-filter="endurance" aria-pressed="false">Endurance</button>
+                        </div>
                     </div>
                     <div class="spray-status-filter" id="spray-status-filter" hidden
                          role="group" aria-label="Show problems">
@@ -258,14 +284,18 @@
                             <span>Grade</span>
                             <select id="spray-grade" name="grade"></select>
                         </label>
-                        <label class="spray-field" for="spray-status">
-                            <span>Status</span>
-                            <select id="spray-status" name="status">
-                                <option value="draft">Draft</option>
-                                <option value="published">Published</option>
-                            </select>
+                        <label class="spray-field" for="spray-style">
+                            <span>Style</span>
+                            <select id="spray-style" name="style"></select>
                         </label>
                     </div>
+                    <label class="spray-field" for="spray-status">
+                        <span>Status</span>
+                        <select id="spray-status" name="status">
+                            <option value="draft">Draft</option>
+                            <option value="published">Published</option>
+                        </select>
+                    </label>
 
                     <label class="spray-field" for="spray-description">
                         <span>Description <span class="spray-muted">(optional)</span></span>
@@ -301,6 +331,10 @@
 
             <section class="spray-view" data-view="logbook" aria-label="Your logbook" hidden>
                 <div id="spray-logbook"></div>
+            </section>
+
+            <section class="spray-view" data-view="leaderboard" aria-label="Spray wall leaderboard" hidden>
+                <div id="spray-leaderboard"></div>
             </section>
 
             <section class="spray-view" data-view="signin" aria-label="Sign in required" hidden>

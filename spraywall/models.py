@@ -44,6 +44,24 @@ STATUS_CHOICES = [
     ("published", "Published"),
     ("retired", "Retired"),
 ]
+WALL_STATUS_CHOICES = [
+    ("draft", "Draft"),
+    ("current", "Current"),
+    ("archived", "Archived"),
+]
+# A problem's style is a setters' label, not a grade. Keep it short and
+# stable; the public filter allows several at once (OR).
+STYLE_CHOICES = [
+    ("powerful", "Powerful"),
+    ("technical", "Technical"),
+    ("crimpy", "Crimpy"),
+    ("slopey", "Slopey"),
+    ("juggy", "Juggy"),
+    ("pinchy", "Pinchy"),
+    ("dynamic", "Dynamic"),
+    ("endurance", "Endurance"),
+]
+STYLE_KEYS = [key for key, _ in STYLE_CHOICES]
 SEND_STYLES = ("send", "flash", "repeat")
 ASCENT_STYLES = [
     ("attempt", "Attempt"),
@@ -62,11 +80,17 @@ class SprayWall(models.Model):
 
     name = models.CharField(max_length=100)
     slug = models.SlugField(max_length=60, unique=True)
-    # static path under spraywall/static, e.g. "spraywall/wall.svg"
+    # static path under spraywall/static, e.g. "spraywall/wall.svg".
+    # Imported builds use this; admin uploads use the svg FileField below.
     svg_name = models.CharField(max_length=120, default="spraywall/wall.svg")
+    svg = models.FileField(upload_to="spray/walls/", blank=True, null=True)
     # canonical coordinate space, the same as the SVG viewBox
     width = models.PositiveIntegerField(default=1584)
     height = models.PositiveIntegerField(default=2000)
+    # draft: admin only; current: the board users set on; archived: old
+    # board users can still browse and read.
+    status = models.CharField(
+        max_length=10, choices=WALL_STATUS_CHOICES, default="current")
     is_visible = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -83,6 +107,17 @@ class SprayWall(models.Model):
     @property
     def hold_count(self):
         return self.active_holds.count()
+
+    @property
+    def is_current(self):
+        return self.status == "current"
+
+    @property
+    def svg_url(self):
+        from django.templatetags.static import static
+        if self.svg:
+            return self.svg.url
+        return static(self.svg_name or "spraywall/wall.svg")
 
 
 class Hold(models.Model):
@@ -137,6 +172,8 @@ class SprayProblem(models.Model):
         max_length=10, choices=STATUS_CHOICES, default="draft")
     description = models.TextField(max_length=MAX_DESCRIPTION, blank=True,
                                    default="")
+    style = models.CharField(
+        max_length=20, choices=STYLE_CHOICES, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     published_at = models.DateTimeField(null=True, blank=True)

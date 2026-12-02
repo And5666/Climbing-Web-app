@@ -8,6 +8,12 @@ urlpatterns = [
     path("", views.spray_view, name="spray"),
     path("api/board/", views.board_api, name="board"),
     path("api/logbook/", views.logbook_api, name="logbook"),
+    path("api/leaderboard/", views.leaderboard_api, name="leaderboard"),
+    # staff board management
+    path("admin/", views.spray_admin_view, name="admin"),
+    path("admin/upload/", views.spray_admin_upload, name="admin-upload"),
+    path("admin/<int:wall_id>/status/", views.spray_admin_status,
+         name="admin-status"),
     path("api/problems/", views.problems_api, name="problems"),
     path("api/problems/create/", views.problem_create_api,
          name="problem-create"),

@@ -19,16 +19,16 @@ from spraywall.models import (
 
 SAMPLE_PREFIX = "Sample problem — replace it with a real set."
 SAMPLES = [
-    ("Warm-up Traverse", "V0"),
-    ("Big Jug Ladder", "V1"),
-    ("Sloper Diaries", "V2"),
-    ("Pocket Patrol", "V3"),
-    ("Crimp Ladder", "V4"),
-    ("The Heel Hook", "V5"),
-    ("Chalk & Cheese", "V6"),
-    ("Sunday Project", "V7"),
-    ("Three Fingers Deep", "V8"),
-    ("The Long Reach", "V9"),
+    ("Warm-up Traverse", "V0", "juggy"),
+    ("Big Jug Ladder", "V1", "juggy"),
+    ("Sloper Diaries", "V2", "slopey"),
+    ("Pocket Patrol", "V3", "crimpy"),
+    ("Crimp Ladder", "V4", "crimpy"),
+    ("The Heel Hook", "V5", "technical"),
+    ("Chalk & Cheese", "V6", "technical"),
+    ("Sunday Project", "V7", "powerful"),
+    ("Three Fingers Deep", "V8", "crimpy"),
+    ("The Long Reach", "V9", "dynamic"),
 ]
 
 
@@ -55,7 +55,10 @@ class Command(BaseCommand):
             help="Delete the sample problems and stop.")
 
     def handle(self, *args, **options):
-        wall = SprayWall.objects.filter(is_visible=True).order_by("id").first()
+        wall = (SprayWall.objects.filter(is_visible=True, status="current")
+                .order_by("id").first())
+        if wall is None:
+            wall = SprayWall.objects.filter(is_visible=True).order_by("id").first()
         if wall is None:
             raise CommandError("No spray wall yet. Run import_spraywall first.")
 
@@ -80,7 +83,7 @@ class Command(BaseCommand):
 
         rng = random.Random(7)
         made = 0
-        for index, (name, grade) in enumerate(SAMPLES):
+        for index, (name, grade, style) in enumerate(SAMPLES):
             target_x = 220 + (index * 137) % 1150
             used = set()
             picked = []
@@ -133,6 +136,7 @@ class Command(BaseCommand):
                     "grade": grade,
                     "setter": setter,
                     "status": "published",
+                    "style": style,
                     "description": SAMPLE_PREFIX,
                 },
             )

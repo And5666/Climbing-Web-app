@@ -44,7 +44,8 @@ hold: the black gap keeps the neon readable on a light hold.
 
 ## 3. Screens
 
-`/spray/` is the only page. It has four states, all on the same board:
+`/spray/` is the only climber page. It has five states, all on the same
+board, plus a staff-only board manager at `/spray/admin/`:
 
 1. **Browse** — board fitted to the viewport, problem list beside it on
    desktop and in a bottom sheet on mobile. Selecting a problem lights its
@@ -53,15 +54,19 @@ hold: the black gap keeps the neon readable on a light hold.
    grade votes, log controls. Opens as a sheet over the board on mobile and
    as a side panel on wide screens.
 3. **Create / edit** — role bar (Start, Hand, Foot, Finish), tap holds to
-   assign the active role, tap again to clear, undo, name + grade, save
-   draft or publish. Only the owner or staff can edit; drafts are private.
+   assign the active role, tap again to clear, undo, name + grade + style,
+   save draft or publish. Only the owner or staff can edit the current
+   board; drafts are private.
 4. **Logbook** — the signed-in climber's sends, flashes, attempts and
    highest grade, from `GET /spray/api/logbook/`.
+5. **Ranks** — the spray wall's own leaderboard for the selected board,
+   from `GET /spray/api/leaderboard/`.
 
 Filters: grade range, sort (popular / newest / hardest / easiest), stars,
-search, sent/unsent and Drafts when signed in. No clustering: every hold is a
-real target, and hit testing is nearest-hold-within-radius, not per-element
-DOM.
+search, styles (multi-select, OR), sent/unsent and Drafts when signed in.
+No clustering: every hold is a real target, and hit testing is
+nearest-hold-within-radius, not per-element DOM. A board picker in the
+topbar switches between the current board and old boards.
 
 Deep link: `/spray/?problem=<id>` selects that problem on load. For a
 published problem the server also renders the problem name, grade, setter and
@@ -75,9 +80,11 @@ browser offers one, otherwise copy the link.
 class SprayWall(models.Model):
     name = CharField(100)
     slug = SlugField(unique=True)
-    svg_name = CharField(120)         # file under static/spraywall/
+    svg_name = CharField(120)         # imported static build
+    svg = FileField(upload_to="spray/walls/")  # admin-uploaded reset
     width = PositiveIntegerField()    # 1584
     height = PositiveIntegerField()   # 2000
+    status = CharField(draft/current/archived, default=current)
     is_visible = BooleanField(True)
     created_at = DateTimeField(auto_now_add=True)
 
@@ -94,6 +101,8 @@ class SprayProblem(models.Model):
     grade = CharField(choices=climbs.models.GRADE_CHOICES)
     setter = FK(settings.AUTH_USER_MODEL)
     status = CharField(choices=draft/published/retired, default=draft)
+    style = CharField(choices=powerful/technical/crimpy/slopey/juggy/
+                      pinchy/dynamic/endurance, blank=True)
     description = TextField(blank=True)
     created_at, updated_at, published_at
 
@@ -112,7 +121,8 @@ class SprayGradeVote(models.Model):  # V0-V10
 ```
 
 A spray problem never enters the circuit leaderboard and never awards
-points: self-set problems would wreck the ranking. It gets its own stats.
+circuit points: self-set problems would wreck that ranking. It gets its own
+spray points, leaderboard and stats instead.
 
 ## 5. JSON API
 
@@ -141,7 +151,7 @@ standard `X-CSRFToken` header; errors are `{"error": "..."}` with 400/401/403.
 production. The client fetches it once and injects it; the DOM `g.hold`
 elements carry `data-hold-id` matching `Hold.key`.
 
-### `GET /spray/api/problems/?grade_min=V0&grade_max=V10&sort=popular&q=&stars=0&status=all&limit=40&offset=0`
+### `GET /spray/api/problems/?wall=spray&grade_min=V0&grade_max=V10&sort=popular&q=&stars=0&styles=crimpy,powerful&status=all&limit=40&offset=0`
 
 `ProblemSummary`:
 
@@ -149,7 +159,9 @@ elements carry `data-hold-id` matching `Hold.key`.
 {
   "id": 9, "name": "Crimp Ladder", "grade": "V4",
   "setter": "andre", "setter_avatar": null,
-  "status": "published", "stars": 4.2, "star_count": 12,
+  "status": "published", "style": "crimpy", "style_label": "Crimpy",
+  "wall_slug": "spray", "wall_name": "Spray Wall", "wall_is_current": true,
+  "stars": 4.2, "star_count": 12,
   "ascent_count": 34, "send_count": 30, "flash_count": 8,
   "my_ascent": {"style": "send", "attempts": 3},
   "my_rating": 4, "my_grade": "V4",
@@ -176,10 +188,12 @@ setter and staff.
 | `POST /spray/api/problems/<id>/rate/` | `{stars: 1-5}` | 0 or DELETE clears |
 | `POST /spray/api/problems/<id>/grade/` | `{grade: "V4"}` | empty clears |
 | `GET /spray/api/logbook/` | — | `{totals, recent}` |
+| `GET /spray/api/leaderboard/?wall=spray` | — | `{wall, rows, total_climbers}` |
 
 Publish validation: 1–2 start holds, 1–2 finish holds, at least 2 holds,
-name 2–120 chars, grade in V0–V10, no duplicate hold ids, max 60 holds.
-Drafts have no finish/start requirement.
+name 2–120 chars, grade in V0–V10, style optional, no duplicate hold ids,
+max 60 holds. Drafts have no finish/start requirement. Creates always land
+on the current board; problems on old boards are read-only for climbers.
 
 ## 6. Integration with Summit Map
 
@@ -193,10 +207,13 @@ Drafts have no finish/start requirement.
   `climbs/style.css` is not touched.
 - No new runtime dependency. The vector wall and slim holds JSON are
   committed static/data assets, imported with a management command.
-- The wall and kickboard fills are transparent, so the board sits on the
-  page's themed background. With no problem selected every hold is normal;
-  selecting one dims the rest (lightly on light themes), and setting mode
-  keeps the board fully visible.
+- The wall and kickboard are two solid theme colours (the board uses
+  `--bg`, the kickboard a mixed `--bg`/`--text` tone), with a subtle
+  vignette towards the page edges. With no problem selected every hold is
+  normal; selecting one dims the rest (lightly on light themes), and
+  setting mode keeps the board fully visible.
+- A board picker switches between current and archived boards. Old boards
+  are read-only for climbers; their problems and ascents stay attached.
 
 ## 7. Assets and import
 
@@ -208,20 +225,27 @@ Drafts have no finish/start requirement.
 - `python manage.py import_spraywall` — idempotent upsert of the wall and
   its holds from those two files.
 - `python manage.py seed_spray_demo` — dev-only sample problems, idempotent.
+- Admin resets: `/spray/admin/` lists every board. Uploading an SVG parses
+  each `<g class="hold" data-hold-id="N">` shape into a hold (centre/radius
+  from its bounding box), rejects scriptable SVG, and creates the board as
+  a draft or current. Staff can make an old board current (revert), move a
+  non-current board to draft/archive, and preview drafts. Existing problems
+  remain tied to the board they were set on.
 
 ## 8. Non-goals for v1
 
 No LED/Bluetooth output (this is the gym's portable wall app, not a Kilter
 board controller), no playlists, no beta videos, no live multiplayer, no
-route scoring. Resets are represented by `retired_at` and new wall rows so
+circuit scoring. Resets are represented by `retired_at` and new wall rows so
 history survives. Data export (the Kilter wipe's lesson) is the first v2
 item, not a v1 promise.
 
 ## 9. Built
 
-- Django app `spraywall`: models, migrations, JSON API, admin, 23 tests.
+- Django app `spraywall`: models, migrations, JSON API, admin, 32 tests.
 - Page `/spray/` with the Kilter-style board, list, detail, create/edit,
-  logbook and the four role colours. Own CSS/JS; no front-end dependency.
+  styles and multi-style filter, logbook, spray leaderboard and the four
+  role colours. Own CSS/JS; no front-end dependency.
 - Nav link **Spray** and two map entry points (the **Spray wall** pill over
   the map and a row in the filter panel).
 - Commands:
@@ -229,12 +253,12 @@ item, not a v1 promise.
   - `python manage.py seed_spray_demo` — dev-only sample problems
     (`--clear` removes them).
 - Assets refreshed from the spray-wall build:
-  `cp ../spraywall-dev/walls/wall_lasso.svg spraywall/static/spraywall/wall.svg`,
+  `cp ../spraywall-dev/walls/wall_sam_muted.svg spraywall/static/spraywall/wall.svg`,
   regenerate the slim `spraywall/data/holds.json`, then run
   `import_spraywall` again. Components already saved on the wall keep their
   keys, so re-import is safe.
 - Dev URL on the PC: `http://192.168.0.215:8000/spray/`.
-- Tests: `python manage.py test spraywall` (23) plus the full Summit Map
+- Tests: `python manage.py test spraywall` (32) plus the full Summit Map
   suite.
 
 ## 10. Reference apps

@@ -30,6 +30,19 @@
   that uses the native share sheet where available and copies the deep
   link otherwise. Shared links carry the problem name, grade, setter and
   an Open Graph preview.
+- Problems now carry a style (Powerful, Technical, Crimpy, Slopey, Juggy,
+  Pinchy, Dynamic, Endurance). The style is shown on cards and detail, and
+  the filter lets climbers combine several styles at once.
+- The spray wall has its own leaderboard, reached from the Ranks button.
+  It ranks climbers per board by spray points (10 + 5 × grade, plus a
+  5-point flash bonus), with sends, flashes and best grade shown.
+- Board resets are managed from Admin → Spray boards: upload an SVG, save
+  it as a draft or make it current, move an old board to draft/archive, or
+  revert. Problems stay attached to the board they were set on. Climbers
+  get a board switcher; old boards are browsable and read-only.
+- The wall now uses two solid theme colours, with a different kickboard
+  colour and a subtle vignette at the page edges, instead of a dark
+  rectangle or the page's dot grid.
 - New management commands: `import_spraywall` (idempotent wall and hold
   import) and `seed_spray_demo` (dev-only sample problems).
 

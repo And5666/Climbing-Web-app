@@ -3,8 +3,9 @@ import tempfile
 from io import StringIO
 from pathlib import Path
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import User
@@ -30,9 +31,11 @@ def make_wall(holds=12):
 
 
 def make_problem(wall, setter, name="Test Problem", grade="V4",
-                 roles=("start", "hand", "finish"), status="published"):
+                 roles=("start", "hand", "finish"), status="published",
+                 style=""):
     problem = SprayProblem.objects.create(
-        wall=wall, name=name, grade=grade, setter=setter, status=status)
+        wall=wall, name=name, grade=grade, setter=setter, status=status,
+        style=style)
     holds = list(wall.active_holds.order_by("key")[:len(roles)])
     ProblemHold.objects.bulk_create([
         ProblemHold(problem=problem, hold=hold, role=role)
@@ -317,6 +320,118 @@ class SprayWallAPITests(TestCase):
         self.assertEqual(payload["grade_votes"],
                          [{"grade": "V5", "count": 1}])
 
+    # styles, boards and leaderboard -----------------------------------------
+
+    def test_style_filter_accepts_multiple_values(self):
+        make_problem(self.wall, self.user, name="Crimpy", style="crimpy")
+        make_problem(self.wall, self.user, name="Power", style="powerful")
+        make_problem(self.wall, self.user, name="Other", style="slopey")
+        payload = self.client.get(
+            reverse("spraywall:problems") +
+            "?styles=crimpy,powerful").json()
+        self.assertEqual(
+            sorted(p["name"] for p in payload["problems"]), ["Crimpy", "Power"])
+        single = self.client.get(
+            reverse("spraywall:problems") + "?style=slopey").json()
+        self.assertEqual([p["name"] for p in single["problems"]], ["Other"])
+
+    def test_style_is_stored_and_returned(self):
+        self.client.force_login(self.user)
+        response = self.post_json("spraywall:problem-create", {
+            "name": "Styled", "grade": "V5", "style": "crimpy",
+            "status": "draft", "holds": [{"id": 1, "role": "start"}]})
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["style"], "crimpy")
+        self.assertEqual(response.json()["style_label"], "Crimpy")
+        detail = self.client.get(reverse(
+            "spraywall:problem-detail", args=[response.json()["id"]])).json()
+        self.assertEqual(detail["style"], "crimpy")
+
+    def test_archived_wall_is_browsable_but_read_only(self):
+        old = SprayWall.objects.create(
+            name="Old Board", slug="old-board", width=1584, height=2000,
+            status="archived")
+        for index in range(3):
+            Hold.objects.create(
+                wall=old, key=index + 1, cx=100 + index * 50,
+                cy=100, r=20, fill="#fff")
+        problem = make_problem(old, self.user, name="Old Problem")
+        board = self.client.get(
+            reverse("spraywall:board") + "?wall=old-board").json()
+        self.assertEqual(board["wall"]["slug"], "old-board")
+        self.assertFalse(board["wall"]["is_current"])
+        self.assertIn("old-board", [w["slug"] for w in board["walls"]])
+        self.client.force_login(self.user)
+        updated = self.post_json(
+            "spraywall:problem-update", {"name": "Changed"},
+            args=[problem.id])
+        self.assertEqual(updated.status_code, 403)
+        retired = self.post_json(
+            "spraywall:problem-retire", {}, args=[problem.id])
+        self.assertEqual(retired.status_code, 403)
+
+    def test_draft_wall_is_hidden_from_climbers(self):
+        draft = SprayWall.objects.create(
+            name="Secret Board", slug="secret-board", status="draft")
+        board = self.client.get(
+            reverse("spraywall:board") + "?wall=secret-board").json()
+        self.assertNotEqual(board["wall"]["slug"], "secret-board")
+        self.client.force_login(self.staff)
+        staff_board = self.client.get(
+            reverse("spraywall:board") + "?wall=secret-board").json()
+        self.assertEqual(staff_board["wall"]["slug"], "secret-board")
+
+    def test_leaderboard_orders_by_spray_points(self):
+        easy = make_problem(self.wall, self.user, name="Easy", grade="V2")
+        hard = make_problem(self.wall, self.other, name="Hard", grade="V5")
+        SprayAscent.objects.create(
+            problem=easy, user=self.user, style="flash", attempts=1)
+        SprayAscent.objects.create(
+            problem=hard, user=self.other, style="send", attempts=2)
+        rows = self.client.get(
+            reverse("spraywall:leaderboard")).json()["rows"]
+        self.assertEqual([row["user"] for row in rows], ["other", "climber"])
+        self.assertEqual(rows[0]["points"], 35)  # 10 + 5*5
+        self.assertEqual(rows[1]["points"], 25)  # 10 + 5*2 + flash 5
+        self.assertEqual(rows[1]["flashes"], 1)
+
+    def test_staff_can_upload_and_promote_a_board(self):
+        self.client.force_login(self.staff)
+        svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300">'
+            '<rect class="wall" x="0" y="0" width="200" height="300" fill="#000"/>'
+            '<g class="hold" data-hold-id="1"><path class="hold-shape" '
+            'd="M 10 10 L 30 10 L 30 30 L 10 30 Z" fill="#fff"/></g>'
+            '<g class="hold" data-hold-id="2"><path class="hold-shape" '
+            'd="M 50 50 L 70 50 L 70 70 Z" fill="#fff"/></g>'
+            '</svg>')
+        upload = SimpleUploadedFile(
+            "new-board.svg", svg.encode("utf-8"),
+            content_type="image/svg+xml")
+        with tempfile.TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                response = self.client.post(
+                    reverse("spraywall:admin-upload"), {
+                        "name": "New Board", "status": "current", "svg": upload})
+        self.assertEqual(response.status_code, 302)
+        new_wall = SprayWall.objects.get(slug="new-board")
+        self.assertEqual(new_wall.status, "current")
+        self.assertEqual(new_wall.hold_count, 2)
+        self.wall.refresh_from_db()
+        self.assertEqual(self.wall.status, "archived")
+
+    def test_staff_can_revert_to_an_old_board(self):
+        self.client.force_login(self.staff)
+        old = SprayWall.objects.create(
+            name="Old", slug="old", status="archived")
+        response = self.client.post(reverse(
+            "spraywall:admin-status", args=[old.id]), {"action": "current"})
+        self.assertEqual(response.status_code, 302)
+        old.refresh_from_db()
+        self.wall.refresh_from_db()
+        self.assertEqual(old.status, "current")
+        self.assertEqual(self.wall.status, "archived")
+
     # page ------------------------------------------------------------------
 
     def test_page_renders_for_anonymous(self):
@@ -333,7 +448,8 @@ class SprayWallAPITests(TestCase):
         self.assertContains(response, 'property="og:title"', html=False)
         self.assertContains(response, 'property="og:url"', html=False)
         self.assertContains(
-            response, "?problem=" + str(problem.id), html=False)
+            response, "problem=" + str(problem.id), html=False)
+        self.assertContains(response, "wall=" + self.wall.slug, html=False)
 
     def test_draft_is_not_shared_in_page_meta(self):
         problem = make_problem(

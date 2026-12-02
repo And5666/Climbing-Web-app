@@ -45,10 +45,16 @@ and of everyone climbing it.
   on the board, activate the set when it goes up, review flags and void
   ascents — all without touching Django admin.
 - **A spray wall.** A Kilter-style board where climbers set their own
-  problems: tap holds, assign Start, Hand, Foot only or Finish, save a
-  draft or publish it, and log attempts, sends and flashes. Progress,
-  ratings and grade votes are personal — spray problems never enter the
-  circuit leaderboard.
+  problems: tap holds, assign Start, Hand, Foot only or Finish, give it a
+  style, save a draft or publish it, and log attempts, sends and flashes.
+  Style filters can combine — pick Crimpy and Powerful to see both — and
+  the spray wall has its own climber leaderboard. Progress, ratings and
+  grade votes are personal; spray problems never enter the circuit
+  leaderboard.
+- **Board resets that keep history.** Staff upload the new wall SVG in
+  Admin, take a new board live, move one back to draft or revert to an old
+  board. Climbers switch between the current and old boards; old boards are
+  read-only but keep every problem and ascent attached to them.
 - **Your own stats.** Sends, points and best grade over 6 months,
   12 months or all time, per wall.
 - **Installable app.** A real PWA — home-screen install with the
@@ -69,7 +75,7 @@ and of everyone climbing it.
   </tr>
 </table>
 
-<p align="center"><sub>Leaderboard: points, sends and places for each wall &nbsp;·&nbsp; Forum: posts, pins and comments &nbsp;·&nbsp; Spray wall: the selected problem lit in the Kilter app's role colours</sub></p>
+<p align="center"><sub>Leaderboard: points, sends and places for each wall &nbsp;·&nbsp; Forum: posts, pins and comments &nbsp;·&nbsp; Spray wall: the selected problem lit in the Kilter role colours, with its style and Share button</sub></p>
 
 ## Stack
 

@@ -7,6 +7,7 @@
 <div class="admin-topbar">
     <a href="{% url 'climbs:climb-admin' %}?wall={{ wall }}{% if selected %}&set={{ selected.id }}{% endif %}" class="on">Climb edit</a>
     <a href="{% url 'climbs:board-admin' %}?wall={{ wall }}{% if selected %}&set={{ selected.id }}{% endif %}">Leaderboards</a>
+    <a href="{% url 'spraywall:admin' %}">Spray boards</a>
 </div>
 <div class="admin-layout">
     <aside class="inspector">

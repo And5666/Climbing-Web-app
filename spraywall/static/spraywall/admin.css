@@ -1,0 +1,141 @@
+.spray-admin {
+    width: min(1080px, calc(100% - 2rem));
+    margin: 0 auto;
+    padding: 2rem 0 4rem;
+}
+
+.spray-admin-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.2rem;
+}
+
+.spray-admin-head .btn {
+    white-space: nowrap;
+}
+
+.spray-admin-head h1 {
+    margin: 0 0 0.3rem;
+    font-size: 1.6rem;
+}
+
+.spray-admin-card {
+    margin-top: 1.2rem;
+    padding: 1.2rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow);
+}
+
+.spray-admin-card h2 {
+    margin: 0 0 0.4rem;
+    font-size: 1.1rem;
+}
+
+.spray-admin-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 0.9fr) auto;
+    gap: 0.7rem;
+    align-items: end;
+    margin-top: 1rem;
+}
+
+.spray-admin-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.spray-admin-form input,
+.spray-admin-form select {
+    width: 100%;
+    min-height: 42px;
+    padding: 0.45rem 0.6rem;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-btn);
+    font: inherit;
+}
+
+.spray-admin-walls {
+    display: grid;
+    gap: 0.6rem;
+    margin-top: 0.8rem;
+}
+
+.spray-admin-wall {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.8rem;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-btn);
+    background: var(--surface-2);
+}
+
+.spray-admin-wall.is-current {
+    border-color: var(--accent);
+}
+
+.spray-admin-wall-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.spray-admin-wall-title h3 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.spray-admin-wall p {
+    margin: 0.2rem 0 0;
+    font-size: 0.78rem;
+}
+
+.spray-admin-badge {
+    display: inline-block;
+    padding: 0.15rem 0.45rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.spray-admin-badge-current { color: var(--accent); }
+.spray-admin-badge-archived { color: var(--muted); }
+.spray-admin-badge-draft { color: var(--danger); }
+
+.spray-admin-wall-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.spray-admin-wall-actions form {
+    margin: 0;
+}
+
+@media (max-width: 800px) {
+    .spray-admin-form {
+        grid-template-columns: 1fr;
+    }
+    .spray-admin-wall {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+    .spray-admin-wall-actions {
+        justify-content: flex-start;
+    }
+}

@@ -7,10 +7,15 @@ here touches the circuit leaderboard.
 
 import json
 
+from django.contrib import messages
+from django.contrib.auth.decorators import user_passes_test
+from django.core.files.base import ContentFile
 from django.db import transaction
-from django.db.models import Exists, OuterRef
+from django.db.models import Count, Exists, OuterRef, Q
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.text import slugify
 from django.utils.timezone import now
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -20,10 +25,12 @@ from .models import (
     ROLE_COLOURS,
     ROLES,
     SEND_STYLES,
+    Hold,
     SprayAscent,
     SprayGradeVote,
     SprayProblem,
     SprayRating,
+    SprayWall,
 )
 from .services import (
     board_payload,
@@ -33,14 +40,18 @@ from .services import (
     default_wall,
     detail_payload,
     grade_vote_counts,
+    leaderboard_payload,
     logbook_payload,
     problem_queryset,
     problem_stats,
     problem_summary,
     publish_error,
+    resolve_wall,
     save_problem_holds,
     visible_problems,
+    visible_walls,
     viewer_maps,
+    wall_cards,
 )
 
 GRADE_VALUES = [grade for grade, _ in GRADE_CHOICES]
@@ -88,26 +99,39 @@ def _grade_param(request, name, default):
 
 
 def spray_view(request):
-    wall = default_wall()
+    walls = list(visible_walls(request.user))
+    wall = resolve_wall(request.user, request.GET.get("wall"))
     initial_problem_id = request.GET.get("problem", "")
-    # The selected problem drives the page title and Open Graph tags so a
-    # shared link previews as the problem, not the generic board.
+    # The selected problem drives the board, page title and Open Graph tags
+    # so a shared link previews as the problem on the right board.
     share_problem = None
+    problem = None
     try:
         problem_id = int(initial_problem_id)
     except (TypeError, ValueError):
         problem_id = 0
     if problem_id:
-        share_problem = (
-            visible_problems(request.user)
-            .filter(pk=problem_id, status="published")
-            .select_related("setter")
-            .first())
+        problem = (visible_problems(request.user)
+                   .filter(pk=problem_id)
+                   .select_related("setter", "wall")
+                   .first())
+        if problem is not None:
+            wall = problem.wall
+            if (problem.status == "published" and
+                    problem.wall.status in ("current", "archived")):
+                share_problem = problem
+    share_url = ""
+    if share_problem is not None:
+        share_url = request.build_absolute_uri(
+            reverse("spraywall:spray") +
+            f"?wall={share_problem.wall.slug}&problem={share_problem.id}")
     return render(request, "spraywall/board.html", {
         "wall": wall,
+        "walls": walls,
+        "wall_slug": wall.slug if wall else "",
         "initial_problem_id": initial_problem_id,
         "share_problem": share_problem,
-        "share_url": request.build_absolute_uri() if share_problem else "",
+        "share_url": share_url,
         "grade_choices": GRADE_VALUES,
         "roles": ROLES,
         "role_colours": ROLE_COLOURS,
@@ -117,11 +141,19 @@ def spray_view(request):
 
 @require_GET
 def board_api(request):
-    wall = default_wall()
+    walls = list(
+        visible_walls(request.user).annotate(
+            problem_total=Count("problems", distinct=True),
+            hold_total=Count(
+                "holds", filter=Q(holds__retired_at__isnull=True),
+                distinct=True)))
+    wall = resolve_wall(request.user, request.GET.get("wall"))
     if wall is None:
         return JsonResponse({
-            "wall": None, "roles": ROLES, "holds": [], "problems": []})
+            "wall": None, "walls": [], "roles": ROLES,
+            "holds": [], "problems": []})
     payload = board_payload(wall)
+    payload["walls"] = wall_cards(walls)
     qs = (problem_queryset(request.user)
           .filter(wall=wall)
           .exclude(status="retired")
@@ -138,8 +170,19 @@ def problems_api(request):
     # explicit /create/ route as an alias for older clients.
     if request.method == "POST":
         return problem_create_api(request)
+    wall = resolve_wall(request.user, request.GET.get("wall"))
+    if wall is None:
+        return JsonResponse({
+            "problems": [], "total": 0, "offset": 0, "limit": 0,
+            "has_more": False, "sort": request.GET.get("sort", "popular")})
     qs = (problem_queryset(request.user)
+          .filter(wall=wall)
           .exclude(status="retired"))
+
+    styles = request.GET.get("styles") or request.GET.get("style") or ""
+    style_keys = [key.strip() for key in styles.split(",") if key.strip()]
+    if style_keys:
+        qs = qs.filter(style__in=style_keys)
 
     grade_min = _grade_param(request, "grade_min", 0)
     grade_max = _grade_param(request, "grade_max", 10)
@@ -226,6 +269,10 @@ def problem_create_api(request):
     if wall is None:
         return JsonResponse(
             {"error": "No spray wall has been imported yet."}, status=400)
+    if wall.status != "current":
+        return JsonResponse(
+            {"error": "No current spray board. Ask an admin to publish one."},
+            status=400)
     data, error = _json_body(request)
     if error:
         return error
@@ -247,6 +294,7 @@ def problem_create_api(request):
             name=values["name"],
             grade=values["grade"],
             description=values.get("description", ""),
+            style=values.get("style", ""),
             status=status,
             published_at=now() if status == "published" else None,
         )
@@ -301,9 +349,12 @@ def problem_retire_api(request, problem_id):
         return denied
     problem = get_object_or_404(
         visible_problems(request.user), pk=problem_id)
-    if not (request.user.is_staff or problem.setter_id == request.user.id):
+    if not request.user.is_staff and (
+            problem.setter_id != request.user.id or
+            problem.wall.status != "current"):
         return JsonResponse(
-            {"error": "Only the setter can retire this problem."}, status=403)
+            {"error": "Only the setter can retire a problem on the current board."},
+            status=403)
     problem.status = "retired"
     problem.save(update_fields=["status", "updated_at"])
     return JsonResponse({"id": problem.id, "status": problem.status})
@@ -410,8 +461,153 @@ def problem_grade_api(request, problem_id):
 
 
 @require_GET
+def leaderboard_api(request):
+    wall = resolve_wall(request.user, request.GET.get("wall"))
+    if wall is None:
+        return JsonResponse({
+            "wall": None, "walls": [], "rows": [], "total_climbers": 0})
+    payload = leaderboard_payload(wall)
+    walls = list(
+        visible_walls(request.user).annotate(
+            problem_total=Count("problems", distinct=True),
+            hold_total=Count(
+                "holds", filter=Q(holds__retired_at__isnull=True),
+                distinct=True)))
+    payload["walls"] = wall_cards(walls)
+    return JsonResponse(payload)
+
+
+@require_GET
 def logbook_api(request):
     denied = _login_required_json(request)
     if denied:
         return denied
     return JsonResponse(logbook_payload(request.user))
+
+
+# ---------------------------------------------------------------------------
+# staff board management
+# ---------------------------------------------------------------------------
+
+def _staff_check(user):
+    return user.is_active and user.is_staff
+
+
+def _unique_wall_slug(name):
+    base = slugify(name) or "spray-wall"
+    base = base[:50]
+    slug = base
+    index = 2
+    while SprayWall.objects.filter(slug=slug).exists():
+        suffix = f"-{index}"
+        slug = base[:60 - len(suffix)] + suffix
+        index += 1
+    return slug
+
+
+@user_passes_test(_staff_check)
+def spray_admin_view(request):
+    walls = SprayWall.objects.annotate(
+        problem_total=Count("problems", distinct=True),
+        hold_total=Count(
+            "holds", filter=Q(holds__retired_at__isnull=True), distinct=True),
+    ).order_by("-created_at")
+    return render(request, "spraywall/admin.html", {
+        "walls": walls,
+        "wall_status_choices": SprayWall._meta.get_field(
+            "status").choices,
+    })
+
+
+@user_passes_test(_staff_check)
+@require_POST
+def spray_admin_upload(request):
+    name = (request.POST.get("name") or "").strip()
+    status = request.POST.get("status") or "draft"
+    upload = request.FILES.get("svg")
+    if len(name) < 2 or len(name) > 100:
+        messages.error(request, "Board name must be 2–100 characters.")
+        return redirect("spraywall:admin")
+    if status not in ("draft", "current"):
+        status = "draft"
+    if upload is None:
+        messages.error(request, "Choose an SVG file.")
+        return redirect("spraywall:admin")
+    if not upload.name.lower().endswith(".svg"):
+        messages.error(request, "The board must be an .svg file.")
+        return redirect("spraywall:admin")
+    if upload.size > 5 * 1024 * 1024:
+        messages.error(request, "SVG is larger than 5 MB.")
+        return redirect("spraywall:admin")
+    try:
+        text = upload.read().decode("utf-8")
+    except UnicodeDecodeError:
+        messages.error(request, "SVG must be UTF-8 text.")
+        return redirect("spraywall:admin")
+    from .svg_import import SvgImportError, parse_svg
+    try:
+        data = parse_svg(text)
+    except SvgImportError as error:
+        messages.error(request, str(error))
+        return redirect("spraywall:admin")
+    try:
+        with transaction.atomic():
+            if status == "current":
+                SprayWall.objects.filter(status="current").update(
+                    status="archived")
+            wall = SprayWall.objects.create(
+                name=name,
+                slug=_unique_wall_slug(name),
+                width=data["width"],
+                height=data["height"],
+                status=status,
+                is_visible=True,
+            )
+            wall.svg.save(upload.name, ContentFile(text.encode("utf-8")),
+                          save=True)
+            Hold.objects.bulk_create([
+                Hold(wall=wall, key=row["key"], cx=row["cx"],
+                     cy=row["cy"], r=row["r"], fill=row["fill"])
+                for row in data["holds"]
+            ])
+    except Exception as error:
+        messages.error(request, f"Could not save board: {error}")
+        return redirect("spraywall:admin")
+    messages.success(
+        request,
+        f"Uploaded {wall.name} with {len(data['holds'])} holds"
+        + (" and made it current." if status == "current" else " as a draft."))
+    return redirect("spraywall:admin")
+
+
+@user_passes_test(_staff_check)
+@require_POST
+def spray_admin_status(request, wall_id):
+    wall = get_object_or_404(SprayWall, pk=wall_id)
+    action = request.POST.get("action") or ""
+    if action == "current":
+        with transaction.atomic():
+            SprayWall.objects.exclude(pk=wall.pk).filter(
+                status="current").update(status="archived")
+            wall.status = "current"
+            wall.save(update_fields=["status"])
+        messages.success(request, f"{wall.name} is now the current board.")
+    elif action == "draft":
+        if wall.status == "current":
+            messages.error(
+                request,
+                "Make another board current before moving this one to draft.")
+        else:
+            wall.status = "draft"
+            wall.save(update_fields=["status"])
+            messages.success(request, f"{wall.name} is now a draft.")
+    elif action == "archived":
+        if wall.status == "current":
+            messages.error(request, "Make another board current first.")
+        else:
+            wall.status = "archived"
+            wall.save(update_fields=["status"])
+            messages.success(request, f"{wall.name} is archived.")
+    else:
+        messages.error(request, "Unknown board action.")
+    return redirect("spraywall:admin")

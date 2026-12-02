@@ -19,7 +19,9 @@ class HoldInline(admin.TabularInline):
 
 @admin.register(SprayWall)
 class SprayWallAdmin(admin.ModelAdmin):
-    list_display = ("name", "slug", "hold_count", "is_visible", "created_at")
+    list_display = ("name", "slug", "status", "hold_count", "is_visible",
+                    "created_at")
+    list_filter = ("status", "is_visible")
     search_fields = ("name", "slug")
 
 
@@ -32,9 +34,9 @@ class HoldAdmin(admin.ModelAdmin):
 
 @admin.register(SprayProblem)
 class SprayProblemAdmin(admin.ModelAdmin):
-    list_display = ("name", "grade", "setter", "status", "wall",
+    list_display = ("name", "grade", "style", "setter", "status", "wall",
                     "published_at")
-    list_filter = ("wall", "status", "grade")
+    list_filter = ("wall", "status", "grade", "style")
     search_fields = ("name", "setter__username")
     inlines = [HoldInline]
 

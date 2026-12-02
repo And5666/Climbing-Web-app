@@ -1,0 +1,98 @@
+{% extends "climbs/base.html" %}
+{% load static %}
+
+{% block title %}Spray boards · Admin{% endblock %}
+
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'spraywall/admin.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="spray-admin">
+    <header class="spray-admin-head">
+        <div>
+            <h1>Spray boards</h1>
+            <p class="muted">
+                The current board is the one climbers can set on. Archived boards stay
+                browsable with their problems; drafts are staff-only previews.
+            </p>
+        </div>
+        <a class="btn btn-secondary" href="{% url 'spraywall:spray' %}">Open spray wall</a>
+    </header>
+
+    <section class="spray-admin-card">
+        <h2>Upload a reset</h2>
+        <p class="muted">
+            Upload the new wall SVG. It is parsed for
+            <code>&lt;g class="hold" data-hold-id="N"&gt;</code> groups; the ring
+            centres and radii are derived from each hold's silhouette. Existing
+            problems stay attached to their old board.
+        </p>
+        <form method="post" action="{% url 'spraywall:admin-upload' %}"
+              enctype="multipart/form-data" class="spray-admin-form">
+            {% csrf_token %}
+            <label>
+                <span>Board name</span>
+                <input type="text" name="name" maxlength="100" required
+                       placeholder="Spray Wall — December 2026">
+            </label>
+            <label>
+                <span>SVG file</span>
+                <input type="file" name="svg" accept=".svg,image/svg+xml" required>
+            </label>
+            <label>
+                <span>After upload</span>
+                <select name="status">
+                    <option value="draft">Save as draft</option>
+                    <option value="current">Make current</option>
+                </select>
+            </label>
+            <button type="submit" class="btn">Upload board</button>
+        </form>
+    </section>
+
+    <section class="spray-admin-card">
+        <h2>Boards</h2>
+        <div class="spray-admin-walls">
+            {% for wall in walls %}
+                <article class="spray-admin-wall{% if wall.status == 'current' %} is-current{% endif %}">
+                    <div class="spray-admin-wall-main">
+                        <div class="spray-admin-wall-title">
+                            <h3>{{ wall.name }}</h3>
+                            <span class="spray-admin-badge spray-admin-badge-{{ wall.status }}">{{ wall.get_status_display }}</span>
+                        </div>
+                        <p class="muted">
+                            {{ wall.created_at|date:"j M Y, H:i" }} ·
+                            {{ wall.hold_total }} holds ·
+                            {{ wall.problem_total }} problem{{ wall.problem_total|pluralize }}
+                        </p>
+                    </div>
+                    <div class="spray-admin-wall-actions">
+                        <a class="btn btn-sm btn-secondary"
+                           href="{% url 'spraywall:spray' %}?wall={{ wall.slug }}">Preview</a>
+                        {% if wall.status != 'current' %}
+                            <form method="post" action="{% url 'spraywall:admin-status' wall.id %}">
+                                {% csrf_token %}
+                                <button type="submit" name="action" value="current" class="btn btn-sm">Make current</button>
+                            </form>
+                        {% endif %}
+                        {% if wall.status == 'archived' %}
+                            <form method="post" action="{% url 'spraywall:admin-status' wall.id %}">
+                                {% csrf_token %}
+                                <button type="submit" name="action" value="draft" class="btn btn-sm btn-secondary">Move to draft</button>
+                            </form>
+                        {% elif wall.status == 'draft' %}
+                            <form method="post" action="{% url 'spraywall:admin-status' wall.id %}">
+                                {% csrf_token %}
+                                <button type="submit" name="action" value="archived" class="btn btn-sm btn-secondary">Archive</button>
+                            </form>
+                        {% endif %}
+                    </div>
+                </article>
+            {% empty %}
+                <p class="muted">No boards yet. Upload one above.</p>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}
