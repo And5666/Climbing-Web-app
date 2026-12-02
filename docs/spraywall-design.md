@@ -63,7 +63,11 @@ search, sent/unsent and Drafts when signed in. No clustering: every hold is a
 real target, and hit testing is nearest-hold-within-radius, not per-element
 DOM.
 
-Deep link: `/spray/?problem=<id>` selects that problem on load.
+Deep link: `/spray/?problem=<id>` selects that problem on load. For a
+published problem the server also renders the problem name, grade, setter and
+Open Graph tags, so pasting the link into WhatsApp or Discord previews the
+problem. The detail sheet has a **Share** button: native share sheet where the
+browser offers one, otherwise copy the link.
 
 ## 4. Data model (`spraywall` app)
 
@@ -189,12 +193,17 @@ Drafts have no finish/start requirement.
   `climbs/style.css` is not touched.
 - No new runtime dependency. The vector wall and slim holds JSON are
   committed static/data assets, imported with a management command.
+- The wall and kickboard fills are transparent, so the board sits on the
+  page's themed background. With no problem selected every hold is normal;
+  selecting one dims the rest (lightly on light themes), and setting mode
+  keeps the board fully visible.
 
 ## 7. Assets and import
 
-- `spraywall/static/spraywall/wall.svg` — the Lasso vector wall (444 holds)
-  from `projects/spraywall-dev/`, built by the other session. Re-copy and
-  re-run the import when their border/colour pass lands.
+- `spraywall/static/spraywall/wall.svg` — the SAM 2 muted vector wall (446
+  holds) from `projects/spraywall-dev/walls/wall_sam_muted.svg`, built by the
+  other session. Re-copy and re-run the import when their border/colour pass
+  lands.
 - `spraywall/data/holds.json` — slim `{viewBox, holds:[{id,cx,cy,r,fill}]}`.
 - `python manage.py import_spraywall` — idempotent upsert of the wall and
   its holds from those two files.
@@ -216,7 +225,7 @@ item, not a v1 promise.
 - Nav link **Spray** and two map entry points (the **Spray wall** pill over
   the map and a row in the filter panel).
 - Commands:
-  - `python manage.py import_spraywall` — idempotent wall + 444 holds.
+  - `python manage.py import_spraywall` — idempotent wall + 446 holds.
   - `python manage.py seed_spray_demo` — dev-only sample problems
     (`--clear` removes them).
 - Assets refreshed from the spray-wall build:

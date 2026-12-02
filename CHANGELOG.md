@@ -19,9 +19,17 @@
   personal stats and never score circuit points or enter the
   leaderboard.
 - The spray wall has its own nav tab and a Spray wall button on the map
-  page. The board is the 444-hold vector wall imported from
+  page. The board is the 446-hold SAM 2 muted vector wall imported from
   `spraywall/data/holds.json`; resets retire holds instead of deleting
   them, so old problems stay readable.
+- The wall and kickboard backgrounds are transparent, so the board sits
+  on the page's theme background instead of its own dark rectangle. With
+  no problem selected every hold is at normal strength; selecting one
+  dims the rest.
+- Published problems can be shared: the detail sheet has a Share button
+  that uses the native share sheet where available and copies the deep
+  link otherwise. Shared links carry the problem name, grade, setter and
+  an Open Graph preview.
 - New management commands: `import_spraywall` (idempotent wall and hold
   import) and `seed_spray_demo` (dev-only sample problems).
 

@@ -89,9 +89,25 @@ def _grade_param(request, name, default):
 
 def spray_view(request):
     wall = default_wall()
+    initial_problem_id = request.GET.get("problem", "")
+    # The selected problem drives the page title and Open Graph tags so a
+    # shared link previews as the problem, not the generic board.
+    share_problem = None
+    try:
+        problem_id = int(initial_problem_id)
+    except (TypeError, ValueError):
+        problem_id = 0
+    if problem_id:
+        share_problem = (
+            visible_problems(request.user)
+            .filter(pk=problem_id, status="published")
+            .select_related("setter")
+            .first())
     return render(request, "spraywall/board.html", {
         "wall": wall,
-        "initial_problem_id": request.GET.get("problem", ""),
+        "initial_problem_id": initial_problem_id,
+        "share_problem": share_problem,
+        "share_url": request.build_absolute_uri() if share_problem else "",
         "grade_choices": GRADE_VALUES,
         "roles": ROLES,
         "role_colours": ROLE_COLOURS,

@@ -1,10 +1,20 @@
 {% extends "climbs/base.html" %}
 {% load static %}
 
-{% block title %}Spray wall · Summit Map{% endblock %}
+{% block title %}{% if share_problem %}{{ share_problem.name }} ({{ share_problem.grade }}) · Spray wall · Summit Map{% else %}Spray wall · Summit Map{% endif %}{% endblock %}
 
 {% block extra_head %}
     <link rel="stylesheet" href="{% static 'spraywall/spray.css' %}">
+    {% if share_problem %}
+        <meta name="description" content="{{ share_problem.name }} — a {{ share_problem.grade }} spray wall problem set by {{ share_problem.setter.username }} on Summit Map.">
+        <meta property="og:type" content="article">
+        <meta property="og:site_name" content="Summit Map">
+        <meta property="og:title" content="{{ share_problem.name }} ({{ share_problem.grade }}) · Summit Map spray wall">
+        <meta property="og:description" content="A {{ share_problem.grade }} problem set by {{ share_problem.setter.username }}. Open the wall to see the holds and log an attempt.">
+        <meta property="og:url" content="{{ share_url }}">
+        <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'climbs/icons/icon-512.png' %}">
+        <meta name="twitter:card" content="summary">
+    {% endif %}
 {% endblock %}
 
 {% block content %}

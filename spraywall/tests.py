@@ -323,3 +323,24 @@ class SprayWallAPITests(TestCase):
         response = self.client.get(reverse("spraywall:spray"))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "spraywall/board.html")
+
+    def test_shared_problem_sets_title_and_open_graph(self):
+        problem = make_problem(self.wall, self.user, name="Share Me", grade="V6")
+        response = self.client.get(
+            reverse("spraywall:spray") + "?problem=" + str(problem.id))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Share Me (V6) · Spray wall · Summit Map")
+        self.assertContains(response, 'property="og:title"', html=False)
+        self.assertContains(response, 'property="og:url"', html=False)
+        self.assertContains(
+            response, "?problem=" + str(problem.id), html=False)
+
+    def test_draft_is_not_shared_in_page_meta(self):
+        problem = make_problem(
+            self.wall, self.user, name="Private Draft", status="draft")
+        self.client.force_login(self.user)
+        response = self.client.get(
+            reverse("spraywall:spray") + "?problem=" + str(problem.id))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'property="og:title"', html=False)
+        self.assertContains(response, "Spray wall · Summit Map")

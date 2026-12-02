@@ -431,6 +431,64 @@
         } catch (e) { /* history unavailable: deep link still works on load */ }
     }
 
+    function shareUrlFor(problemId) {
+        return location.origin + '/spray/?problem=' +
+            encodeURIComponent(String(problemId));
+    }
+
+    function legacyCopy(text) {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.top = '-1000px';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        var ok = false;
+        try {
+            area.select();
+            ok = document.execCommand('copy');
+        } catch (e) { ok = false; }
+        area.remove();
+        return ok;
+    }
+
+    function copyShareUrl(url) {
+        function done() {
+            toast('Share link copied.', 'ok');
+            announce('Share link copied to the clipboard.');
+        }
+        function failed() {
+            toast('Could not copy the link. Select it from the address bar.', 'error');
+        }
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(url).then(done, function () {
+                legacyCopy(url) ? done() : failed();
+            });
+            return;
+        }
+        legacyCopy(url) ? done() : failed();
+    }
+
+    function shareProblem(detail) {
+        var id = intOr(detail && detail.id, selectedId || 0);
+        if (!id) return;
+        var url = shareUrlFor(id);
+        var title = (detail.name || 'Spray problem') +
+            (detail.grade ? ' (' + detail.grade + ')' : '');
+        var text = title + ' on the Summit Map spray wall';
+        if (navigator.share) {
+            navigator.share({title: title, text: text, url: url}).then(function () {
+                toast('Shared.', 'ok');
+            }, function (error) {
+                if (error && error.name === 'AbortError') return;
+                copyShareUrl(url);
+            });
+            return;
+        }
+        copyShareUrl(url);
+    }
+
     /* --- panel and views ------------------------------------------------- */
 
     function isDesktop() {
@@ -738,6 +796,13 @@
         Object.keys(holdEls).forEach(function (key) {
             holdEls[key].classList.toggle('is-lit', !!lit[key]);
         });
+        // No problem selected: every hold stays normal. While setting a
+        // problem the board stays fully visible so the next hold is easy
+        // to find; only browsing a selected problem dims the rest.
+        if (wallEl) {
+            wallEl.classList.toggle(
+                'is-lighting', entries.length > 0 && mode !== 'edit');
+        }
     }
 
     function clearBoardLighting() {
@@ -1481,6 +1546,18 @@
             '</b><span>Holds</span></div>' +
             '</div>');
 
+        if (!draft && !retired) {
+            html.push('<div class="spray-detail-actions">' +
+                '<button type="button" class="btn btn-sm btn-secondary" ' +
+                'data-action="share" aria-label="Share this problem">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+                'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' +
+                'aria-hidden="true"><circle cx="18" cy="5" r="3"/>' +
+                '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>' +
+                '<path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg>' +
+                '<span>Share</span></button></div>');
+        }
+
         if (description) {
             html.push('<div class="spray-detail-section"><h4>About</h4>' +
                 '<p class="spray-description">' + esc(description) + '</p></div>');
@@ -1872,6 +1949,9 @@
             if (selectedDetail) enterEdit(selectedDetail, {openForm: true});
         } else if (action === 'retire') {
             retireProblem(button);
+        } else if (action === 'share') {
+            shareProblem(selectedDetail || (detailCache[selectedId] &&
+                detailCache[selectedId].data));
         }
     }
 
