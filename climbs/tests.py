@@ -687,8 +687,11 @@ class LeaderboardTests(ClimbTestMixin, TestCase):
                              points=calculate_points("V3", 5))
         response = self.client.get(reverse("climbs:leaderboard"))
         content = response.content.decode()
-        self.assertEqual(content.count('class="pos-1"'), 2)
-        self.assertContains(response, '<span class="pos-3">3</span>')
+        # Both level leaders wear the gold rank-1 treatment; the third
+        # card is rank-3 (there is no silver). 
+        self.assertEqual(content.count('rank-1'), 2)
+        self.assertIn('rank-3', content)
+        self.assertContains(response, '<span class="podium-medal" aria-hidden="true">1</span>')
 
     def test_top_three_wear_medals(self):
         climb = self.make_climb(name="Medals", grade="V3")
@@ -699,15 +702,15 @@ class LeaderboardTests(ClimbTestMixin, TestCase):
                 points=calculate_points("V3", 1) - i)
         response = self.client.get(reverse("climbs:leaderboard"))
         content = response.content.decode()
-        self.assertIn('class="pos-1"', content)
-        self.assertIn('class="pos-2"', content)
-        self.assertIn('class="pos-3"', content)
+        self.assertIn('rank-1', content)
+        self.assertIn('rank-2', content)
+        self.assertIn('rank-3', content)
         css_path = finders.find("climbs/style.css")
         with open(css_path) as f:
             css = f.read()
-        self.assertIn(".pos-1", css)
-        self.assertIn(".pos-2", css)
-        self.assertIn(".pos-3", css)
+        self.assertIn(".rank-1", css)
+        self.assertIn(".rank-2", css)
+        self.assertIn(".rank-3", css)
         self.assertIn("border-radius: 50%", css)
 
     def test_tag_bands_narrow_at_the_ends(self):

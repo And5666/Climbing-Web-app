@@ -88,7 +88,12 @@
 - Spray: the topbar and phone dock follow the theme instead of a fixed
   dark shell; the style filter is one scrollable row on phones and the
   problem cards are taller and easier to hit.
-- Service worker cache v20.
+- Ranks reads as a season board now: the set/date and totals sit above
+  a tie-aware top-three podium; the table starts at rank 4 with a
+  correct "Climbs" column, a compact your-position strip and a Set pulse
+  card for the set highlights and grade spread. Empty boards explain
+  themselves.
+- Service worker cache v21.
 
 ## 1.3.0
 
