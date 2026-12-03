@@ -1745,7 +1745,7 @@ class AdminApiTests(ClimbTestMixin, TestCase):
         with open(module) as f:
             js = f.read()
         self.assertIn("climb-hit", js)
-        self.assertIn("HIT_R = 20", js)
+        self.assertIn("HIT_R = 12", js)
         # Sheet header names the wall in text; comments collapse.
         self.assertContains(response, "wall-line")
         self.assertContains(response, "comments-box")
@@ -1932,7 +1932,8 @@ class AdminApiTests(ClimbTestMixin, TestCase):
         self.assertContains(response, "Search climbs")
         self.assertContains(response, 'id="climb-list"')
         self.assertContains(response, "Climbs on this wall")
-        self.assertContains(response, 'id="fit-wall"')
+        # The fit button was removed: this gym always fits on load.
+        self.assertNotContains(response, 'id="fit-wall"')
         self.assertNotContains(response, 'class="filter-x"')
         self.assertNotContains(response, "set-switcher")
         self.assertNotContains(response, "set-tab-text")
@@ -2215,13 +2216,11 @@ class AdminApiTests(ClimbTestMixin, TestCase):
         self.assertRegex(css, r"#climb-layer\s*\{[^}]*position\s*:\s*absolute")
 
     def test_tap_opens_the_tapped_marker(self):
-        # Each marker's collider is exactly its visible dot — the old
-        # fat invisible halo opened climbs on near-miss taps and
-        # flashed a tap box around itself in Chromium. Now the release
-        # point must sit inside a dot (real on-screen box, so zoom/pan
-        # are accounted for); overlapping dots resolve to whichever
-        # sits on top, and a tap inside no dot opens nothing. No
-        # chooser, no tap box, no focus ring.
+        # A small invisible halo makes the dots easier to hit without
+        # bringing back the old picker or tap box. The release point
+        # must sit inside the halo (real on-screen box, so zoom/pan are
+        # accounted for); overlapping markers resolve to whichever sits
+        # on top. No chooser, no tap box, no focus ring.
         first = self.make_climb(name="Near One", x=50.0, y=100.0)
         second = self.make_climb(name="Near Two", x=50.5, y=100.5)
         response = self.client.get(reverse("climbs:map"))
@@ -2230,7 +2229,7 @@ class AdminApiTests(ClimbTestMixin, TestCase):
         self.assertNotContains(response, "nearbyMarkers")
         self.assertNotContains(response, "showPicker")
         self.assertNotContains(response, "PICK_RADIUS")
-        self.assertNotContains(response, "climb-hit")
+        self.assertContains(response, 'class="climb-hit"')
         self.assertContains(response, "const target = climbAt(e.clientX, e.clientY)")
         self.assertContains(response, "if (target) await openClimb(target.dataset.climbId)")
         self.assertContains(response, "if (!hit || !hit.inside) return;")
@@ -2250,7 +2249,7 @@ class AdminApiTests(ClimbTestMixin, TestCase):
         layer = css.split("#climb-layer {")[-1].split("}")[0]
         self.assertIn("-webkit-tap-highlight-color: transparent", layer)
         self.assertContains(response, "getBoundingClientRect")
-        self.assertContains(response, "querySelector('.climb-dot')")
+        self.assertContains(response, "querySelector('.climb-hit')")
         self.assertContains(response, "bringToFront")
         for climb in (first, second):
             self.assertContains(response, f'data-climb-id="{climb.id}"')

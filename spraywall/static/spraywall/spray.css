@@ -235,11 +235,11 @@
     gap: 0.4rem;
     min-height: 44px;
     padding: 0.4rem 0.85rem;
-    color: var(--spray-dock-text);
-    background: rgba(10, 17, 25, 0.82);
-    border: 1px solid var(--spray-dock-border);
+    color: var(--text);
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    border: 1px solid var(--border-soft);
     border-radius: var(--r-btn);
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
     font: inherit;
@@ -286,11 +286,11 @@
     width: 44px;
     height: 44px;
     padding: 0;
-    color: var(--spray-dock-text);
-    background: rgba(10, 17, 25, 0.86);
-    border: 1px solid var(--spray-dock-border);
+    color: var(--text);
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    border: 1px solid var(--border-soft);
     border-radius: var(--r-btn);
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22);
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
     cursor: pointer;
@@ -663,7 +663,7 @@
 .spray-filters {
     display: flex;
     flex-direction: column;
-    gap: 0.55rem;
+    gap: 0.45rem;
 }
 
 .spray-search {
@@ -818,7 +818,7 @@
 .spray-problem-list {
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
+    gap: 0.5rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -876,8 +876,8 @@
     align-items: center;
     gap: 0.6rem;
     width: 100%;
-    min-height: 56px;
-    padding: 0.5rem 0.6rem;
+    min-height: 64px;
+    padding: 0.6rem 0.65rem;
     color: var(--text);
     text-align: left;
     background: var(--surface-2);
@@ -906,8 +906,8 @@
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
-    min-width: 2.5rem;
-    height: 2.1rem;
+    min-width: 2.7rem;
+    height: 2.3rem;
     padding: 0 0.35rem;
     color: var(--text);
     background: var(--surface);
@@ -930,7 +930,7 @@
     gap: 0.35rem;
     min-width: 0;
     overflow: hidden;
-    font-size: 0.9rem;
+    font-size: 0.94rem;
     font-weight: 700;
     white-space: nowrap;
 }
@@ -1848,11 +1848,11 @@
     min-height: 44px;
     max-width: 12rem;
     padding: 0.35rem 1.7rem 0.35rem 0.7rem;
-    color: var(--spray-dock-text);
-    background: rgba(10, 17, 25, 0.82);
-    border: 1px solid var(--spray-dock-border);
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
     border-radius: var(--r-btn);
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
     font: inherit;
     font-size: 0.78rem;
     font-weight: 800;
@@ -1867,6 +1867,7 @@
 }
 
 .spray-style-filter {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
@@ -1876,6 +1877,29 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.3rem;
+}
+
+@media (max-width: 999px) {
+    .spray-style-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+    .spray-style-chips::-webkit-scrollbar { display: none; }
+    .spray-style-chips button { flex: 0 0 auto; }
+    .spray-style-filter::after {
+        content: "";
+        position: absolute;
+        right: 0;
+        bottom: 2px;
+        width: 30px;
+        height: 36px;
+        border-radius: 0 var(--r-sm) var(--r-sm) 0;
+        background: linear-gradient(90deg, transparent, var(--surface));
+        pointer-events: none;
+    }
 }
 
 .spray-style-chips button {
@@ -2433,10 +2457,10 @@
         padding: 6px;
         gap: 4px;
         align-items: center;
-        background: rgba(10, 17, 25, 0.9);
-        border: 1px solid var(--spray-dock-border);
+        background: color-mix(in srgb, var(--surface) 94%, transparent);
+        border: 1px solid var(--border-soft);
         border-radius: 999px;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
         -webkit-backdrop-filter: blur(10px);
         backdrop-filter: blur(10px);
     }
@@ -2458,12 +2482,13 @@
         background: transparent;
         border-color: transparent;
         box-shadow: none;
-        color: var(--spray-dock-text);
+        color: var(--text);
     }
 
     .spray-topbar-actions .spray-pill:hover {
-        background: rgba(255, 255, 255, 0.07);
-        border-color: var(--spray-dock-border);
+        background: var(--surface-2);
+        border-color: var(--border-soft);
+        color: var(--text);
     }
 
     .spray-topbar-actions .spray-pill-primary {

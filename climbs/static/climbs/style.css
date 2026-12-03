@@ -1466,6 +1466,12 @@ main {
     min-height: 0;
 }
 
+.map-layout #map-viewport {
+    /* Raise the wall slightly; the bottom chipbar keeps its room. */
+    padding-bottom: 28px;
+    box-sizing: border-box;
+}
+
 #map-viewport {
     position: relative;
     width: 100%;

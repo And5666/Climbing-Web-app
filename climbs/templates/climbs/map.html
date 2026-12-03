@@ -64,9 +64,6 @@
             <span class="filter-badge" id="filter-badge" hidden>0</span>
         </button>
         {% endif %}
-        <button type="button" class="map-fit-btn" id="fit-wall" aria-label="Fit wall" title="Fit wall">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg>
-        </button>
         <div id="map-viewport">
             <div id="map-stack">
                 <div id="map-content">
@@ -76,6 +73,9 @@
                          xmlns="http://www.w3.org/2000/svg">
                         {% for climb in climbs %}
                             <g class="climb-marker" data-climb-id="{{ climb.id }}" data-grade="{{ climb.display_grade }}" data-name="{{ climb.name|escape }}" data-colour="{{ climb.colour }}">
+                                <title>{{ climb.name|default:climb.colour_name }} · {{ climb.display_grade }}</title>
+                                <circle class="climb-hit" cx="{{ climb.x_percent }}" cy="{{ climb.y_percent }}" r="12"
+                                        fill="transparent" stroke="none" pointer-events="none"/>
                                 <circle class="climb-dot" cx="{{ climb.x_percent }}" cy="{{ climb.y_percent }}" r="7"
                                         fill="{{ climb.colour }}" stroke="#ffffff" stroke-width="1.2"/>
                                 <text x="{{ climb.x_percent }}" y="{{ climb.y_percent }}"
@@ -129,10 +129,6 @@
         }) : {getScale: () => 1, centerOn: () => {}, reset: () => {},
              getState: () => null, setView: () => {}};
         paintMarkers(mapZoom.getScale());
-        const fitWall = document.getElementById('fit-wall');
-        if (fitWall) {
-            fitWall.addEventListener('click', () => mapZoom.reset());
-        }
         function frontMarker(m) {
             if (window.WallView) window.WallView.bringToFront(m);
         }
@@ -648,7 +644,7 @@
         function updateFilterBadge() {
             if (!filterBadge) return;
             let count = 0;
-            if (markerFilter !== 'all') count += 1;
+            // Sent/Unsent dims markers without adding a Filters badge.
             if (gradeFilter !== 'all') count += 1;
             document.querySelectorAll('[data-set-select]').forEach(sel => {
                 const opt = sel.options[sel.selectedIndex];
@@ -808,20 +804,14 @@
             });
         }
         function openSearchResult(marker) {
-            // A hidden grade marker must come back before we centre it.
+            // A hidden grade marker must come back before we open it.
             if (marker.style.display === 'none') {
                 markerFilter = 'all';
                 gradeFilter = 'all';
                 applyMarkerFilter();
             }
             closeFilter(false);
-            const dot = marker.querySelector('.climb-dot');
-            if (dot) {
-                mapZoom.centerOn(
-                    parseFloat(dot.getAttribute('cx')),
-                    parseFloat(dot.getAttribute('cy')),
-                    Math.max(mapZoom.getScale(), 3));
-            }
+            // Leave the board centred; the small gym fits in one view.
             openClimb(marker.dataset.climbId);
         }
         if (searchInput) {
@@ -850,9 +840,8 @@
             });
         })();
 
-        // Deep link from the leaderboard stats: ?climb=<id> centers
-        // that marker (content coordinates need no transform maths)
-        // and opens its sheet.
+        // Deep link from the leaderboard stats: ?climb=<id> opens its
+        // sheet without moving the board.
         (() => {
             const m = /[?&]climb=(\d+)/.exec(location.search);
             if (!m) return;
@@ -863,12 +852,8 @@
                 markerFilter = 'all';
                 applyMarkerFilter();
             }
-            const dot = marker.querySelector('.climb-dot');
-            if (dot) {
-                mapZoom.centerOn(
-                    parseFloat(dot.getAttribute('cx')),
-                    parseFloat(dot.getAttribute('cy')));
-            }
+            // Deep links open the sheet without moving the board away
+            // from its centred fit.
             currentId = marker.dataset.climbId;
             refreshPopup();
         })();
@@ -878,20 +863,20 @@
         // while pointerup reliably fires. Drags (moved far / held long)
         // still pan the map instead of opening the sheet.
         // Which climb opens is decided by geometry at the RELEASE
-        // point: the tap must land inside a marker's VISIBLE dot (via
-        // its real on-screen box, so zoom and pan are accounted for).
-        // Each marker's collider is exactly its dot — no invisible
-        // halo. Dots that overlap resolve to whichever sits on top
-        // (later paint order wins); a tap inside no dot opens
-        // nothing. The dot keeps a constant on-screen size at any
-        // zoom, and the hovered/pressed marker comes to the front so
-        // overlaps look predictable too.
+        // point: the tap must land inside a marker's hit halo (via its
+        // real on-screen box, so zoom and pan are accounted for). The
+        // dot itself is unchanged; the halo just makes small marks
+        // easier to hit. Overlapping markers resolve to whichever sits
+        // on top (later paint order wins). The mark keeps a constant
+        // on-screen size at any zoom, and the hovered/pressed marker
+        // comes to the front so overlaps look predictable too.
         async function openClimb(id) {
             currentId = id;
             await refreshPopup();
         }
         function dotDistance(marker, x, y) {
-            const dot = marker.querySelector('.climb-dot');
+            const dot = marker.querySelector('.climb-hit') ||
+                marker.querySelector('.climb-dot');
             if (!dot) return null;
             const r = dot.getBoundingClientRect();
             if (!r.width && !r.height) return null;

@@ -81,7 +81,14 @@
   points bars, gaps behind the leader and a "You need X pts to break the
   top three" line for signed-in climbers. The table still carries the
   full board.
-- Service worker cache v19.
+- Map: Sent/Unsent is a quick marker dimmer, not a Filters badge;
+  the fit button is gone, selecting a climb keeps the board centred,
+  the wall sits slightly higher, and markers have a larger invisible
+  hit halo plus a name tooltip.
+- Spray: the topbar and phone dock follow the theme instead of a fixed
+  dark shell; the style filter is one scrollable row on phones and the
+  problem cards are taller and easier to hit.
+- Service worker cache v20.
 
 ## 1.3.0
 

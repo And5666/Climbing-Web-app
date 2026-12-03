@@ -275,7 +275,7 @@
 
     /* markers stay about the same size on screen when you zoom. the
        label and hit circle shrink with the ring so taps still work */
-    var BASE_R = 7, BASE_FONT = 7, BASE_STROKE = 1.2, HIT_R = 20;
+    var BASE_R = 7, BASE_FONT = 7, BASE_STROKE = 1.2, HIT_R = 12;
 
     function rescaleMarkers(root, scale) {
         var f = 1 / Math.pow(scale, 0.55);
