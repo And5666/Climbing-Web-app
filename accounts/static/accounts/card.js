@@ -73,13 +73,15 @@
             frame = window.requestAnimationFrame(tick);
         }
 
-        // The highlight sits where the light would land for that angle,
-        // not under the finger. Tilt right and the glare runs left.
+        // A fixed light in front of the card. Tilting the face one way
+        // throws the reflection the other way, so the glare never sits
+        // under the finger: rotate right and the light runs left, tip
+        // the top away and it slides down.
         function aim(rx, ry) {
             target.rx = clamp(rx, -MAX_TILT, MAX_TILT);
             target.ry = clamp(ry, -MAX_TILT, MAX_TILT);
-            target.sx = 50 + (target.ry / MAX_TILT) * 42;
-            target.sy = 50 - (target.rx / MAX_TILT) * 42;
+            target.sx = 50 - (target.ry / MAX_TILT) * 46;
+            target.sy = 50 + (target.rx / MAX_TILT) * 46;
             schedule();
         }
 

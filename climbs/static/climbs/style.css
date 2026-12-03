@@ -9491,35 +9491,66 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     --shine-blend: screen;
 }
 
-/* Granite: mottled stone. Big soft blotches, a barely-there grain. */
+/* Granite: a darker stone with dense, varied crystals — black mica,
+   white quartz, warm feldspar — over mottled grey. Each layer has its
+   own tile size and its own offset inside that tile, so no grid shows. */
 .card-tier-granite {
-    --canvas-a: #e9e7e1;
-    --canvas-b: #c2c4bf;
+    --canvas-a: #dcdad4;
+    --canvas-b: #adafa9;
     --card-bg:
-        radial-gradient(60% 45% at 22% 14%,
-            rgba(120, 122, 118, 0.2), transparent 62%),
-        radial-gradient(55% 50% at 78% 72%,
-            rgba(96, 100, 98, 0.18), transparent 62%),
-        radial-gradient(40% 40% at 62% 26%,
-            rgba(255, 255, 255, 0.55), transparent 60%),
-        linear-gradient(160deg, #e9e7e1 0%, #d5d5cf 55%, #c2c4bf 100%);
-    --tier-color: #7e858b;
-    --tier-border: rgba(60, 64, 68, 0.24);
-    --card-ink: #22262a;
-    --card-ink-soft: rgba(34, 38, 42, 0.66);
-    --card-line: rgba(52, 56, 60, 0.2);
+        radial-gradient(50% 42% at 15% 11%,
+            rgba(58, 62, 60, 0.36), transparent 62%),
+        radial-gradient(44% 46% at 82% 26%,
+            rgba(255, 255, 255, 0.45), transparent 60%),
+        radial-gradient(52% 46% at 58% 86%,
+            rgba(58, 62, 60, 0.32), transparent 62%),
+        radial-gradient(38% 34% at 26% 64%,
+            rgba(172, 150, 132, 0.32), transparent 60%),
+        linear-gradient(160deg, #dcdad4 0%, #c6c7c1 52%, #adafa9 100%);
+    --tier-color: #6d747a;
+    --tier-border: rgba(56, 60, 64, 0.28);
+    --card-ink: #1e2226;
+    --card-ink-soft: rgba(30, 34, 38, 0.7);
+    --card-line: rgba(48, 52, 56, 0.22);
     --card-surface: rgba(255, 255, 255, 0.4);
-    --card-texture: radial-gradient(rgba(60, 64, 66, 0.22) 0.8px, transparent 1.1px);
-    --card-texture-size: 5px 6px;
-    --card-texture-opacity: 0.45;
-    --tag-ink: #4a4e52;
-    --shine-size: 210px;
-    --shine-white: 0.7;
-    --shine-a: rgba(255, 255, 255, 0.32);
-    --shine-b: rgba(230, 236, 240, 0.24);
-    --shine-c: rgba(255, 255, 255, 0.18);
-    --shine-opacity: 0.42;
-    --shine-blend: soft-light;
+    --card-texture:
+        radial-gradient(circle at 22% 34%,
+            rgba(22, 24, 26, 0.62) 1px, transparent 1.5px),
+        radial-gradient(circle at 68% 22%,
+            rgba(255, 255, 255, 0.88) 1.2px, transparent 1.8px),
+        radial-gradient(circle at 46% 76%,
+            rgba(168, 138, 118, 0.5) 1.4px, transparent 2px),
+        radial-gradient(circle at 78% 58%,
+            rgba(88, 92, 94, 0.42) 0.9px, transparent 1.4px);
+    --card-texture-size: 23px 29px, 31px 37px, 47px 43px, 17px 19px;
+    --card-texture-opacity: 0.85;
+    --tag-ink: #42464a;
+    --shine-size: 175px;
+    --shine-white: 0.8;
+    --shine-a: rgba(255, 255, 255, 0.4);
+    --shine-b: rgba(240, 246, 250, 0.3);
+    --shine-c: rgba(255, 255, 255, 0.22);
+    --shine-opacity: 0.55;
+    --shine-blend: overlay;
+}
+
+/* The quartz that catches the light as the card turns. */
+.card-tier-granite::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(circle at 18% 42%,
+            rgba(255, 255, 255, 1) 1.4px, transparent 2.1px),
+        radial-gradient(circle at 66% 74%,
+            rgba(255, 255, 255, 0.9) 1.2px, transparent 1.9px),
+        radial-gradient(circle at 84% 18%,
+            rgba(235, 250, 255, 0.85) 1px, transparent 1.7px);
+    background-size: 127px 113px, 173px 149px, 211px 191px;
+    opacity: 0.55;
+    animation: card-glint 4.2s ease-in-out infinite alternate;
 }
 
 /* Bronze: warm brushed copper without the direction lines. */
@@ -9612,19 +9643,18 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
                    0 0 34px rgba(231, 185, 75, 0.3);
 }
 
-/* Platinum: pale metal with an iridescent bounce. */
+/* Platinum: cool pale metal with a white glare. Deliberately colourless
+   next to diamond, which takes all the prismatic light. */
 .card-tier-platinum {
     --canvas-a: #f8fafb;
     --canvas-b: #b9c5ce;
     --card-bg:
-        radial-gradient(80% 70% at 76% 12%,
-            rgba(200, 245, 255, 0.5), transparent 60%),
-        radial-gradient(80% 80% at 18% 82%,
-            rgba(255, 205, 245, 0.4), transparent 62%),
-        radial-gradient(70% 60% at 52% 48%,
-            rgba(190, 255, 230, 0.28), transparent 64%),
-        linear-gradient(140deg, #f8fafb 0%, #d8dfe5 32%, #f4f8fa 52%,
-            #bcc8d1 76%, #e2e9ee 100%);
+        radial-gradient(55% 45% at 74% 10%,
+            rgba(255, 255, 255, 0.9), transparent 58%),
+        radial-gradient(55% 55% at 18% 88%,
+            rgba(130, 150, 165, 0.35), transparent 62%),
+        linear-gradient(140deg, #fbfcfd 0%, #d7dfe5 32%, #f6fafb 54%,
+            #bcc7d0 78%, #e6edf1 100%);
     --tier-color: #5c6f7d;
     --tier-border: rgba(160, 186, 202, 0.62);
     --card-ink: #14202a;
@@ -9634,64 +9664,99 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     --card-texture: none;
     --card-texture-opacity: 0;
     --tag-ink: #33454f;
-    --shine-size: 195px;
-    --shine-white: 0.95;
-    --shine-a: rgba(200, 245, 255, 0.55);
-    --shine-b: rgba(255, 210, 250, 0.4);
-    --shine-c: rgba(180, 255, 225, 0.42);
-    --shine-opacity: 0.7;
+    --shine-size: 190px;
+    --shine-white: 0.98;
+    --shine-a: rgba(235, 246, 252, 0.5);
+    --shine-b: rgba(255, 255, 255, 0.5);
+    --shine-c: rgba(170, 190, 205, 0.3);
+    --shine-opacity: 0.66;
     --shine-blend: overlay;
     --card-shadow: 0 20px 44px rgba(42, 56, 68, 0.28),
-                   0 0 30px rgba(150, 210, 235, 0.24);
+                   0 0 30px rgba(180, 205, 220, 0.22);
 }
 
-/* Diamond: icy prismatic wash with a living holo and sparkle. */
+/* Diamond: saturated prismatic foil with a living holo and glitter. */
 .card-tier-diamond {
-    --canvas-a: #c6eef9;
-    --canvas-b: #ded5ff;
+    --canvas-a: #b8ecff;
+    --canvas-b: #d3c4ff;
     --card-bg:
-        radial-gradient(85% 75% at 16% 6%,
-            rgba(130, 235, 255, 0.6), transparent 60%),
-        radial-gradient(80% 80% at 86% 18%,
-            rgba(255, 165, 245, 0.5), transparent 62%),
-        radial-gradient(90% 80% at 46% 96%,
-            rgba(150, 255, 220, 0.42), transparent 60%),
-        linear-gradient(150deg, #eefcff 0%, #cdf1fb 30%, #e2d9ff 58%,
-            #ffeafb 78%, #d4f6ff 100%);
-    --tier-color: #2f8fa8;
-    --tier-border: rgba(190, 240, 255, 0.8);
-    --card-ink: #0f2a33;
-    --card-ink-soft: rgba(15, 42, 51, 0.68);
-    --card-line: rgba(28, 72, 86, 0.2);
-    --card-surface: rgba(255, 255, 255, 0.55);
+        radial-gradient(90% 80% at 12% 2%,
+            rgba(110, 235, 255, 0.8), transparent 58%),
+        radial-gradient(85% 85% at 90% 12%,
+            rgba(255, 130, 235, 0.68), transparent 60%),
+        radial-gradient(95% 85% at 44% 100%,
+            rgba(130, 255, 215, 0.55), transparent 58%),
+        radial-gradient(60% 55% at 50% 45%,
+            rgba(255, 255, 255, 0.55), transparent 60%),
+        linear-gradient(150deg, #e9fcff 0%, #b0e9ff 24%, #cdbaff 50%,
+            #ffc9f0 74%, #bdf7ff 100%);
+    --tier-color: #1f7f96;
+    --tier-border: rgba(190, 240, 255, 0.85);
+    --card-ink: #0d2831;
+    --card-ink-soft: rgba(13, 40, 49, 0.7);
+    --card-line: rgba(28, 72, 86, 0.22);
+    --card-surface: rgba(255, 255, 255, 0.6);
     --card-texture:
-        radial-gradient(rgba(255, 255, 255, 0.9) 0.9px, transparent 1.2px),
-        radial-gradient(rgba(150, 230, 255, 0.55) 0.7px, transparent 1px);
-    --card-texture-size: 29px 31px, 17px 19px;
-    --card-texture-opacity: 0.7;
-    --tag-ink: #17505f;
-    --shine-size: 230px;
+        radial-gradient(rgba(255, 255, 255, 0.95) 1px, transparent 1.4px),
+        radial-gradient(rgba(160, 240, 255, 0.7) 0.8px, transparent 1.2px),
+        radial-gradient(rgba(255, 190, 245, 0.55) 0.7px, transparent 1.1px);
+    --card-texture-size: 23px 29px, 13px 17px, 31px 37px;
+    --card-texture-opacity: 0.75;
+    --tag-ink: #0f4d5c;
+    --shine-size: 270px;
     --shine-white: 1;
-    --shine-a: rgba(150, 240, 255, 0.75);
-    --shine-b: rgba(255, 180, 245, 0.55);
-    --shine-c: rgba(255, 240, 160, 0.5);
-    --shine-opacity: 0.82;
-    --shine-blend: overlay;
-    --card-shadow: 0 22px 50px rgba(20, 70, 90, 0.3),
-                   0 0 38px rgba(120, 225, 255, 0.36),
-                   0 0 64px rgba(255, 170, 245, 0.22);
+    --shine-a: rgba(150, 245, 255, 0.9);
+    --shine-b: rgba(255, 170, 245, 0.7);
+    --shine-c: rgba(255, 245, 170, 0.62);
+    --shine-opacity: 0.92;
+    --shine-blend: screen;
+    --card-shadow: 0 22px 50px rgba(20, 70, 90, 0.32),
+                   0 0 42px rgba(120, 225, 255, 0.42),
+                   0 0 72px rgba(255, 170, 245, 0.26);
+}
+
+/* Diamond glitter: brighter, bigger flecks that move. */
+.card-tier-diamond::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(rgba(255, 255, 255, 1) 1.2px, transparent 1.9px),
+        radial-gradient(rgba(255, 255, 255, 0.9) 1px, transparent 1.6px),
+        radial-gradient(rgba(210, 245, 255, 0.9) 0.8px, transparent 1.3px);
+    background-size: 53px 59px, 79px 67px, 97px 103px;
+    background-position: 17px 11px, 41px 47px, 62px 23px;
+    opacity: 0.6;
+    animation: card-glint 2.8s ease-in-out infinite alternate,
+               card-glint-drift 11s linear infinite;
+}
+
+@keyframes card-glint-drift {
+    to { background-position: 70px 64px, 112px 118px, 159px 126px; }
 }
 
 .card-tier-diamond .profile-card-shine {
-    animation: card-holo 14s linear infinite;
+    animation: card-holo 9s linear infinite,
+               card-shimmer 3.8s ease-in-out infinite alternate;
 }
 
 @keyframes card-holo {
     to { filter: hue-rotate(360deg); }
 }
 
+/* A living breath in the diamond's light. */
+@keyframes card-shimmer {
+    0% { opacity: 0.6; }
+    50% { opacity: 0.98; }
+    100% { opacity: 0.72; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .card-tier-diamond .profile-card-shine { animation: none; }
+    .card-tier-diamond::after,
+    .card-tier-granite::after { animation: none; }
     .profile-card { transition: none; }
 }
 

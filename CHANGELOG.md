@@ -103,6 +103,16 @@
 
 ## Unreleased notes
 
+- Diamond gets a louder shimmer: saturated prismatic foil, a stronger
+  screen-blended glare, a moving glitter layer and a slow hue drift.
+  Platinum is now deliberately colourless pale metal, so the two read as
+  different cards.
+- Granite is denser and darker, with black mica, white quartz and warm
+  feldspar crystals at several sizes; a quartz layer glints as the card
+  turns.
+- The specular highlight is inverted properly: the reflection now moves
+  opposite the tilt, so it is never parked under the finger or cursor.
+- Service worker cache v45.
 - The spray top bar loses its cast shadow: the floating buttons sat in a
   dark rectangle on the lighter themes.
 - Cards, second pass: gold and diamond lose the ray and facet lines and
