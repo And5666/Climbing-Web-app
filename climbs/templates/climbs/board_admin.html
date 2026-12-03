@@ -3,12 +3,46 @@
 {% block title %}Admin · Boards{% endblock %}
 
 {% block content %}
+<div class="admin-shell">
+<header class="admin-page-head">
+    <div class="admin-page-copy">
+        <span class="page-eyebrow">Staff tools</span>
+        <h1 class="page-title">Leaderboards</h1>
+        <p class="page-sub">Scores, flags and board hygiene for this set.</p>
+    </div>
+    <div class="admin-page-context">
+        {% if selected %}
+            <span class="admin-page-set">{{ selected.label }}</span>
+            {% if active and selected.id == active.id %}<span class="insp-live">live</span>{% endif %}
+        {% endif %}
+    </div>
+</header>
 <div class="admin-topbar">
     <a href="{% url 'climbs:climb-admin' %}?wall={{ wall }}{% if selected %}&set={{ selected.id }}{% endif %}">Climb edit</a>
     <a href="{% url 'climbs:board-admin' %}?wall={{ wall }}{% if selected %}&set={{ selected.id }}{% endif %}" class="on">Leaderboards</a>
 </div>
+<div class="admin-quickbar">
+    <form method="get" action="{% url 'climbs:board-admin' %}" class="quick-wall">
+        {% for w in walls %}
+            <button type="submit" name="wall" value="{{ w.wall }}" class="{% if w.wall == wall %}on{% endif %}">{{ w.display }}</button>
+        {% endfor %}
+    </form>
+    <form method="get" action="{% url 'climbs:board-admin' %}" class="quick-set">
+        <input type="hidden" name="wall" value="{{ wall }}">
+        <label class="sr-only" for="quick-set">Set</label>
+        <select id="quick-set" name="set" onchange="this.form.submit()">
+            {% for s in sets %}
+                <option value="{{ s.id }}"{% if selected and s.id == selected.id %} selected{% endif %}>{{ s.label }}{% if active and s.id == active.id %} · live{% endif %}</option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
 <div class="admin-layout">
     <aside class="inspector">
+        <div class="inspector-head">
+            <span class="inspector-eyebrow">Wall library</span>
+            <h2>Sets</h2>
+        </div>
         <form method="get" action="{% url 'climbs:board-admin' %}" class="insp-wall">
             {% for w in walls %}
                 <button type="submit" name="wall" value="{{ w.wall }}" class="{% if w.wall == wall %}on{% endif %}">{{ w.display }}</button>
@@ -34,7 +68,12 @@
     <div class="admin-main">
         <section class="card review-card">
             <div class="review-head">
-                <h3>Leaderboard · {% if selected %}{{ selected.label }}{% else %}—{% endif %}</h3>
+                <div class="review-title-line">
+                    <h3>Leaderboard · {% if selected %}{{ selected.label }}{% else %}—{% endif %}</h3>
+                    {% if selected %}
+                        <button class="btn btn-sm btn-secondary" id="recalc-points" type="button">Recalculate scores</button>
+                    {% endif %}
+                </div>
                 {% if selected %}
                     <p class="review-meta">
                         <span>{{ selected.created_at|date:"j M Y" }}</span>
@@ -47,7 +86,6 @@
                         <span aria-hidden="true">·</span>
                         <span{% if open_flag_count %} class="review-attn"{% endif %}>{{ open_flag_count }} need review</span>
                     </p>
-                    <button class="btn btn-sm btn-secondary" id="recalc-points" type="button">Recalculate scores</button>
                 {% endif %}
             </div>
             <form method="get" action="{% url 'climbs:board-admin' %}" class="flag-filters">
@@ -183,6 +221,7 @@
             {% endif %}
         </section>
     </div>
+</div>
 </div>
 {% endblock %}
 

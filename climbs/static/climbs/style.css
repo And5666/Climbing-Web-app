@@ -8792,3 +8792,713 @@ body:has(#spray-panel.open) .tabbar { transform: translateY(110%); }
     .map-progress { font-size: 0.64rem; gap: 5px; }
     .map-progress i { width: 40px; height: 3px; }
 }
+
+/* ==========================================================================
+   Admin 2026 — one shell, clearer sets, a proper editor and a phone board
+   ========================================================================== */
+
+.admin-shell {
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 22px var(--shell-x, 16px) 48px;
+}
+
+.admin-page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.admin-page-copy { min-width: 0; }
+.admin-page-head .page-sub { margin-top: 4px; max-width: 54ch; }
+
+.admin-page-context {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+    min-width: 0;
+}
+
+.admin-page-set {
+    overflow: hidden;
+    max-width: 28ch;
+    color: var(--muted);
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-topbar {
+    display: inline-flex;
+    width: auto;
+    max-width: 100%;
+    gap: 2px;
+    padding: 3px;
+    margin: 0 0 12px;
+    overflow-x: auto;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    background: var(--surface);
+    scrollbar-width: none;
+}
+
+.admin-topbar::-webkit-scrollbar { display: none; }
+
+.admin-topbar a {
+    flex: 0 0 auto;
+    padding: 7px 14px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 0.67rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.admin-topbar a:hover { color: var(--text); background: var(--surface-2); }
+.admin-topbar a.on {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.admin-quickbar {
+    display: none;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.quick-wall {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    margin: 0;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    background: var(--surface);
+}
+
+.quick-wall button {
+    min-height: 34px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.quick-wall button.on {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.quick-set select {
+    min-height: 38px;
+    max-width: 180px;
+    padding: 0 26px 0 10px;
+    border: 1px solid var(--border-soft);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.74rem;
+}
+
+.quick-add { min-height: 38px; font-size: 0.7rem; white-space: nowrap; }
+
+.admin-layout {
+    gap: 14px;
+    padding: 0;
+}
+
+/* --- set library ------------------------------------------------------- */
+.inspector {
+    padding: 12px;
+    border-color: var(--border-soft);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.inspector-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 2px 10px;
+    border-bottom: 1px solid var(--border-soft);
+    margin-bottom: 4px;
+}
+
+.inspector-eyebrow {
+    color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 0.56rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.inspector-head h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 0.86rem;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.insp-wall {
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    background: var(--surface-2);
+}
+
+.insp-wall button {
+    min-height: 36px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 0.7rem;
+}
+
+.insp-wall button.on {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+.insp-set {
+    overflow: hidden;
+    border-color: var(--border-soft);
+    border-radius: 10px;
+    background: var(--surface-2);
+}
+
+.insp-set[open] { border-color: color-mix(in srgb, var(--accent) 35%, var(--border-soft)); }
+
+.insp-set > summary {
+    gap: 6px;
+    padding: 7px 8px;
+    min-height: 42px;
+    font-size: 0.78rem;
+}
+
+.insp-set-pick button {
+    min-height: 32px;
+    padding: 2px 4px;
+    overflow: visible;
+    font-size: 0.8rem;
+    line-height: 1.3;
+    text-overflow: clip;
+    white-space: normal;
+}
+
+.insp-live { padding: 2px 6px; font-size: 0.55rem; }
+.insp-date { font-size: 0.64rem; }
+.insp-count { font-size: 0.66rem; }
+
+.insp-set-actions {
+    gap: 5px;
+    padding: 0 8px 8px;
+}
+
+.insp-set-actions .btn {
+    min-height: 30px;
+    padding: 0 8px;
+    font-size: 0.64rem;
+}
+
+.insp-files {
+    gap: 2px;
+    padding: 0 6px 7px;
+}
+
+.insp-files li { gap: 2px; }
+
+.insp-file {
+    min-height: 38px;
+    gap: 7px;
+    padding: 4px 6px;
+    border-radius: 7px;
+    font-size: 0.78rem;
+}
+
+.insp-file:hover { background: var(--surface); }
+.insp-file .grade-pill { font-size: 0.64rem; padding: 0.08rem 0.35rem; }
+.insp-del { width: 34px; height: 38px; font-size: 1.05rem; }
+.insp-del:hover { color: var(--danger); }
+
+/* --- editor canvas ---------------------------------------------------- */
+.admin-main { min-width: 0; }
+
+.admin-main #map-viewport {
+    width: min(100%, 620px);
+    max-height: 72dvh;
+    margin: 0 auto;
+    overflow: hidden;
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    background: var(--surface-2);
+}
+
+#place-hint {
+    width: min(100%, 620px);
+    margin: 0 auto 10px;
+    padding: 8px 10px;
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border-soft));
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+    color: var(--text);
+    font-size: 0.78rem;
+}
+
+#place-hint button {
+    min-height: 32px;
+    padding: 0 8px;
+    color: var(--danger);
+    font-weight: 700;
+}
+
+/* --- climb sheet ------------------------------------------------------- */
+#climb-edit-panel.admin-sheet {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: 0 -18px 50px rgba(0, 0, 0, 0.32);
+}
+
+.admin-sheet-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 18px 12px;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.sheet-eyebrow {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 0.56rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.admin-sheet-head h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-transform: none;
+}
+
+.admin-sheet-body { padding: 0 18px; }
+
+.sheet-section {
+    padding: 14px 0;
+    border-top: 1px solid var(--border-soft);
+}
+
+.sheet-section:first-child { border-top: 0; }
+
+.sheet-section h3 {
+    margin: 0 0 9px;
+    color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.admin-sheet label {
+    display: block;
+    margin: 9px 0 4px;
+    color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.admin-sheet label:first-child { margin-top: 0; }
+
+.sheet-optional {
+    color: var(--muted);
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.admin-sheet input[type="text"],
+.admin-sheet select {
+    width: 100%;
+    min-height: 42px;
+    padding: 0 10px;
+    border: 1px solid var(--border-soft);
+    border-radius: 9px;
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.86rem;
+}
+
+.admin-sheet input[type="text"]:focus,
+.admin-sheet select:focus {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.sheet-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.sheet-label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.sheet-check {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    align-self: end;
+    min-height: 42px;
+    margin: 0 !important;
+    padding: 0 2px;
+    color: var(--text) !important;
+    font-family: var(--font-body) !important;
+    font-size: 0.82rem !important;
+    font-weight: 500 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+}
+
+.sheet-check input {
+    width: 18px;
+    height: 18px;
+    min-height: 0;
+    accent-color: var(--accent);
+}
+
+.admin-sheet-actions {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--border-soft);
+    background: var(--surface);
+}
+
+.admin-sheet-actions .btn { width: auto; margin: 0; }
+.admin-sheet-actions #f-save { flex: 1; }
+.admin-sheet-actions #f-delete { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, var(--border-soft)); }
+
+/* --- review board ------------------------------------------------------ */
+.review-card {
+    padding: 16px;
+    border-color: var(--border-soft);
+    border-radius: 14px;
+    background: var(--surface);
+}
+
+.review-title-line {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.review-head h3 { margin: 0 0 5px; font-size: 0.98rem; }
+
+.review-title-line .btn {
+    width: auto;
+    min-height: 34px;
+    padding: 0 10px;
+    flex-shrink: 0;
+    font-size: 0.66rem;
+}
+
+.review-meta {
+    gap: 4px 8px;
+    margin-bottom: 12px;
+    font-size: 0.76rem;
+}
+
+.review-attn {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+.review-card .flag-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 9px 10px;
+    margin-bottom: 12px;
+    border-color: var(--border-soft);
+    border-radius: 10px;
+    background: var(--surface-2);
+}
+
+.review-card .filter-check {
+    min-height: 36px;
+    padding: 0 9px;
+    border-color: var(--border-soft);
+    background: var(--surface);
+    font-size: 0.74rem;
+}
+
+.review-card .filter-field {
+    gap: 4px;
+    font-size: 0.6rem;
+}
+
+.review-card .filter-field select {
+    min-height: 36px;
+    padding: 0 24px 0 8px;
+    border-color: var(--border-soft);
+    background: var(--surface);
+    font-size: 0.74rem;
+}
+
+.review-card .flag-filters .btn {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 0.68rem;
+}
+
+.review-table td { padding: 9px 8px; }
+.review-table .flag-actions { gap: 4px; margin-top: 0; }
+.review-table .btn {
+    width: auto;
+    min-height: 32px;
+    padding: 0 9px;
+    font-size: 0.64rem;
+}
+.review-table .btn-danger {
+    color: var(--danger);
+    border-color: color-mix(in srgb, var(--danger) 35%, var(--border-soft));
+    background: transparent;
+}
+.review-table .btn-danger:hover { background: color-mix(in srgb, var(--danger) 9%, transparent); }
+.review-table td:last-child { min-width: 142px; }
+.review-table .flag-list summary { min-height: 32px; font-size: 0.76rem; }
+.review-table .suspicion-badge { padding: 0.1rem 0.42rem; font-size: 0.72rem; }
+.review-table .pill { font-size: 0.6rem; padding: 0.08rem 0.38rem; }
+.review-table .flag-group { padding: 0.45rem 0.5rem; }
+.review-table .flag-item { padding: 0.45rem 0.5rem; }
+
+.review-legend, .review-note { font-size: 0.74rem; }
+
+@media (max-width: 899px) {
+    .admin-shell { padding: 14px 12px 32px; }
+    .admin-page-head { align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+    .admin-page-head .page-eyebrow { display: none; }
+    .admin-page-head .page-sub { display: none; }
+    .admin-page-head .page-title { font-size: 1.45rem; }
+    .admin-page-context { padding-top: 3px; }
+    .admin-page-set { max-width: 15ch; font-size: 0.68rem; }
+    .admin-topbar { margin-bottom: 8px; }
+    .admin-quickbar { display: flex; }
+    .admin-layout { gap: 10px; }
+
+    .admin-main #map-viewport {
+        width: 100%;
+        max-height: 64dvh;
+        border-radius: 12px;
+    }
+
+    .inspector { border-radius: 12px; }
+
+    .sheet-grid { grid-template-columns: 1fr; gap: 2px; }
+    .admin-sheet-actions { flex-wrap: wrap; }
+    .admin-sheet-actions #f-save { flex: 1 1 100%; }
+    .admin-sheet-actions #f-delete,
+    .admin-sheet-actions #f-cancel { flex: 1; }
+
+    .review-card { padding: 12px; }
+    .review-title-line { align-items: flex-start; flex-direction: column; gap: 6px; }
+    .review-title-line .btn { width: 100%; }
+    .review-card .flag-filters { display: grid; grid-template-columns: 1fr 1fr; align-items: end; }
+    .review-card .filter-check { grid-column: 1 / -1; }
+    .review-card .filter-field { flex-direction: column; align-items: stretch; gap: 3px; }
+    .review-card .filter-field select { width: 100%; }
+    .review-card .flag-filters .btn { width: 100%; }
+    .review-card .flag-filters > a.btn { display: inline-flex; align-items: center; justify-content: center; }
+
+    /* Turn the review table into readable cards without changing the
+       table markup the actions and tests rely on. */
+    .review-table { display: block; width: 100%; }
+    .review-table thead { display: none; }
+    .review-table tbody, .review-table tr, .review-table td { display: block; width: 100%; }
+    .review-table tr {
+        margin-bottom: 10px;
+        padding: 9px 11px;
+        border: 1px solid var(--border-soft);
+        border-radius: 11px;
+        background: var(--surface-2);
+    }
+    .review-table tr.has-flags { border-left: 3px solid var(--danger); }
+    .review-table tbody tr:hover { background: var(--surface-2); }
+    .review-table td {
+        display: grid;
+        grid-template-columns: 82px minmax(0, 1fr);
+        align-items: start;
+        gap: 7px;
+        padding: 4px 0;
+        border: 0;
+        vertical-align: top;
+    }
+    .review-table td::before {
+        content: "";
+        color: var(--muted);
+        font-family: var(--font-display);
+        font-size: 0.56rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+    .review-table td:nth-child(1)::before { content: "Rank"; }
+    .review-table td:nth-child(2)::before { content: "Climber"; }
+    .review-table td:nth-child(3)::before { content: "Sends"; }
+    .review-table td:nth-child(4)::before { content: "Points"; }
+    .review-table td:nth-child(5)::before { content: "Flags"; }
+    .review-table td:nth-child(6)::before { content: "Actions"; }
+    .review-table .rank { width: auto; font-weight: 700; }
+    .review-table .num { text-align: left; }
+    .review-table td:last-child { min-width: 0; }
+    .review-table .flag-actions { display: flex; flex-wrap: wrap; }
+    .review-table .btn { flex: 1 1 auto; min-height: 36px; }
+    .review-table .flag-item { margin-top: 5px; }
+    .review-legend, .review-note { font-size: 0.7rem; }
+}
+
+@media (min-width: 900px) {
+    .admin-layout { flex-direction: row; align-items: flex-start; }
+    .inspector {
+        width: 320px;
+        position: sticky;
+        top: 14px;
+        max-height: calc(100dvh - 28px);
+        overflow-y: auto;
+    }
+    .admin-main { flex: 1; }
+}
+
+/* Small admin follow-ups: the quickbar behaves like one compact tool
+   row, and the phone review header keeps its recalc action small. */
+@media (max-width: 899px) {
+    .quick-wall { flex: 0 0 auto; }
+    .quick-set { flex: 1 1 150px; min-width: 0; }
+    .quick-set select { width: 100%; max-width: none; }
+    .quick-add, .quick-climbs { flex: 1 1 auto; min-height: 38px; }
+    .quick-climbs { justify-content: center; }
+
+    .review-title-line {
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+    }
+    .review-title-line h3 { flex: 1; font-size: 0.9rem; }
+    .review-title-line .btn {
+        width: auto;
+        min-height: 32px;
+        padding: 0 8px;
+        font-size: 0.58rem;
+        white-space: nowrap;
+    }
+}
+
+/* The editor sheet keeps its header and action footer in place while
+   the fields scroll between them. */
+#climb-edit-panel.admin-sheet.open {
+    display: flex !important;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.admin-sheet-head,
+.admin-sheet-actions { flex-shrink: 0; }
+
+.admin-sheet-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 8px;
+}
+
+.admin-sheet-actions { position: static; }
+
+/* Keep long flag evidence inside the phone review card. */
+@media (max-width: 899px) {
+    .review-table td { min-width: 0; }
+    .review-table td > *,
+    .review-table .flag-list,
+    .review-table .flag-group,
+    .review-table .flag-group ul,
+    .review-table .flag-item,
+    .review-table .flag-item p {
+        min-width: 0;
+        max-width: 100%;
+    }
+    .review-table .flag-list li p,
+    .review-table .flag-item p {
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+}
+
+/* The generic card table sets nowrap on every cell; review evidence is
+   prose, so let it wrap and keep the card inside the phone width. */
+.review-card .review-table td {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+}
+
+@media (max-width: 899px) {
+    /* The quickbar already names the selected set; don't repeat it
+       beside the title on a phone. */
+    .admin-page-context { display: none; }
+}

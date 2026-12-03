@@ -4,13 +4,51 @@
 {% block title %}Admin · Climbs{% endblock %}
 
 {% block content %}
+<div class="admin-shell">
+<header class="admin-page-head">
+    <div class="admin-page-copy">
+        <span class="page-eyebrow">Staff tools</span>
+        <h1 class="page-title">Climb editor</h1>
+        <p class="page-sub">Set the wall, place climbs and keep the board current.</p>
+    </div>
+    <div class="admin-page-context">
+        {% if selected %}
+            <span class="admin-page-set">{{ selected.label }}</span>
+            {% if active and selected.id == active.id %}<span class="insp-live">live</span>{% endif %}
+        {% endif %}
+    </div>
+</header>
 <div class="admin-topbar">
     <a href="{% url 'climbs:climb-admin' %}?wall={{ wall }}{% if selected %}&set={{ selected.id }}{% endif %}" class="on">Climb edit</a>
     <a href="{% url 'climbs:board-admin' %}?wall={{ wall }}{% if selected %}&set={{ selected.id }}{% endif %}">Leaderboards</a>
     <a href="{% url 'spraywall:admin' %}">Spray boards</a>
 </div>
+<div class="admin-quickbar">
+    <form method="get" action="{% url 'climbs:climb-admin' %}" class="quick-wall">
+        {% for w in walls %}
+            <button type="submit" name="wall" value="{{ w.wall }}" class="{% if w.wall == wall %}on{% endif %}">{{ w.display }}</button>
+        {% endfor %}
+    </form>
+    <form method="get" action="{% url 'climbs:climb-admin' %}" class="quick-set">
+        <input type="hidden" name="wall" value="{{ wall }}">
+        <label class="sr-only" for="quick-set">Set</label>
+        <select id="quick-set" name="set" onchange="this.form.submit()">
+            {% for s in sets %}
+                <option value="{{ s.id }}"{% if selected and s.id == selected.id %} selected{% endif %}>{{ s.label }}{% if active and s.id == active.id %} · live{% endif %}</option>
+            {% endfor %}
+        </select>
+    </form>
+    {% if selected %}
+        <button class="btn btn-sm quick-add" data-add-climb="{{ selected.id }}" data-wall="{{ wall }}" type="button">+ Add climb</button>
+        <a class="btn btn-sm btn-secondary quick-climbs" href="#admin-sets">Climbs ({{ climbs|length }})</a>
+    {% endif %}
+</div>
 <div class="admin-layout">
-    <aside class="inspector">
+    <aside class="inspector" id="admin-sets">
+        <div class="inspector-head">
+            <span class="inspector-eyebrow">Wall library</span>
+            <h2>Sets</h2>
+        </div>
         <form method="get" action="{% url 'climbs:climb-admin' %}" class="insp-wall">
             {% for w in walls %}
                 <button type="submit" name="wall" value="{{ w.wall }}" class="{% if w.wall == wall %}on{% endif %}">{{ w.display }}</button>
@@ -86,41 +124,73 @@
         </div>
     </div>
 </div>
+</div>
 
-<div id="climb-edit-panel" class="auth-form" style="display:none; position:fixed; left:0; right:0; bottom:0; z-index:200; margin:0 auto; width:min(560px, 100vw); max-height:85vh; overflow-y:auto;">
+<div id="climb-edit-panel" class="admin-sheet" style="display:none; position:fixed; left:0; right:0; bottom:0; z-index:200; margin:0 auto; width:min(560px, 100vw); max-height:85vh; overflow-y:auto;">
     <div class="grabber" id="panel-grabber" title="Drag down to close">
         <span class="grab-pill"></span>
     </div>
-    <h2 id="panel-title">New climb</h2>
-    <label>Name (optional)</label>
-    <input type="text" id="f-name">
-    <label>Tag</label>
-    <select id="f-tag">
-        {% for slug, label in tag_choices %}
-            <option value="{{ slug }}">{{ label }}</option>
-        {% endfor %}
-    </select>
-    <label>Proposed grade</label>
-    <select id="f-grade">
-        {% for g in grade_choices %}
-            <option value="{{ g }}">{{ g }}</option>
-        {% endfor %}
-    </select>
-    <p id="f-tag-hint" class="muted" hidden></p>
-    <label>Hold colour</label>
-    <div id="f-swatches"></div>
-    <div class="colour-custom"><input type="color" id="f-picker" value="#ff0000" aria-label="Custom hold colour"><span>Custom</span></div>
-    <input type="hidden" id="f-colour">
-    <label>Wall</label>
-    <select id="f-wall">
-        {% for wall_value, display in wall_choices %}
-            <option value="{{ wall_value }}">{{ display }}</option>
-        {% endfor %}
-    </select>
-    <label><input type="checkbox" id="f-active" checked> Active (shows on the map)</label>
-    <button class="btn btn-md" id="f-save">Save</button>
-    <button class="btn btn-sm btn-secondary" id="f-delete" style="display:none;">Delete</button>
-    <button class="btn btn-sm btn-secondary" id="f-cancel">Cancel</button>
+    <header class="admin-sheet-head">
+        <div>
+            <span class="sheet-eyebrow">Climb</span>
+            <h2 id="panel-title">New climb</h2>
+        </div>
+    </header>
+    <div class="admin-sheet-body">
+        <section class="sheet-section">
+            <h3>Details</h3>
+            <label for="f-name">Name <span class="sheet-optional">(optional)</span></label>
+            <input type="text" id="f-name" autocomplete="off" placeholder="Crimp Ladder">
+            <div class="sheet-grid">
+                <div>
+                    <label for="f-tag">Tag</label>
+                    <select id="f-tag">
+                        {% for slug, label in tag_choices %}
+                            <option value="{{ slug }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="f-grade">Proposed grade</label>
+                    <select id="f-grade">
+                        {% for g in grade_choices %}
+                            <option value="{{ g }}">{{ g }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <p id="f-tag-hint" class="muted" hidden></p>
+        </section>
+        <section class="sheet-section">
+            <h3>Look</h3>
+            <span class="sheet-label">Hold colour</span>
+            <div id="f-swatches"></div>
+            <div class="colour-custom"><input type="color" id="f-picker" value="#ff0000" aria-label="Custom hold colour"><span>Custom</span></div>
+            <input type="hidden" id="f-colour">
+        </section>
+        <section class="sheet-section">
+            <h3>Placement</h3>
+            <div class="sheet-grid">
+                <div>
+                    <label for="f-wall">Wall</label>
+                    <select id="f-wall">
+                        {% for wall_value, display in wall_choices %}
+                            <option value="{{ wall_value }}">{{ display }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <label class="sheet-check" for="f-active">
+                    <input type="checkbox" id="f-active" checked>
+                    <span>Active on the map</span>
+                </label>
+            </div>
+        </section>
+    </div>
+    <div class="admin-sheet-actions">
+        <button class="btn btn-md" id="f-save" type="button">Save climb</button>
+        <button class="btn btn-sm btn-secondary" id="f-delete" type="button" style="display:none;">Delete</button>
+        <button class="btn btn-sm btn-secondary" id="f-cancel" type="button">Cancel</button>
+    </div>
 </div>
 {% endblock %}
 

@@ -107,7 +107,13 @@
   and the redundant "The chase / Ranks 4 and up" label is gone.
 - On phones the map's set/progress line floats over the board instead of
   taking its own bar, leaving more room for the wall.
-- Service worker cache v23.
+- Admin tools rebuilt without moving the controls: a shared staff
+  header and compact tabs, wall/set quick controls on phones, a cleaner
+  set library, a grouped climb editor sheet with fixed header/footer,
+  and phone-sized review cards for the leaderboard moderation table.
+  Scores, flags, set actions, placement and every API action keep their
+  existing hooks.
+- Service worker cache v24.
 
 ## 1.3.0
 
