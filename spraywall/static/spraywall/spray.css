@@ -153,15 +153,31 @@
     opacity: 1;
 }
 
-/* On paper themes a translucent hold stays bright and washes the wall
-   out. Darken the holds that are not part of the problem instead; the
-   lit ones keep their full colour and the wall stops glaring. */
+/* Paper themes are not a dark board. When a problem is lit, turn the
+   rest of the wall into a calm grey guide and let the lit holds carry
+   the colour. The selected holds keep a soft edge glow so they read at
+   any zoom without making the wall darker. */
 :root[data-theme="modern"] .spray-wall.is-lighting svg .hold:not(.is-lit),
 :root[data-theme="blueprint"] .spray-wall.is-lighting svg .hold:not(.is-lit),
 :root[data-theme="clay"] .spray-wall.is-lighting svg .hold:not(.is-lit),
 :root[data-theme="notebook"] .spray-wall.is-lighting svg .hold:not(.is-lit) {
-    opacity: 1;
-    filter: brightness(0.62) saturate(0.78);
+    opacity: 0.48;
+    filter: grayscale(1) brightness(0.70) contrast(0.95);
+}
+
+:root[data-theme="modern"] .spray-wall.is-lighting svg .hold.is-lit,
+:root[data-theme="blueprint"] .spray-wall.is-lighting svg .hold.is-lit,
+:root[data-theme="clay"] .spray-wall.is-lighting svg .hold.is-lit,
+:root[data-theme="notebook"] .spray-wall.is-lighting svg .hold.is-lit {
+    filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.95))
+            drop-shadow(0 0 5px rgba(14, 22, 32, 0.35));
+}
+
+:root[data-theme="modern"] .spray-ring-colour,
+:root[data-theme="blueprint"] .spray-ring-colour,
+:root[data-theme="clay"] .spray-ring-colour,
+:root[data-theme="notebook"] .spray-ring-colour {
+    stroke-width: calc(3.6px * var(--spray-ring-scale, 1));
 }
 
 .spray-layout.is-editing .spray-viewport {
@@ -3046,3 +3062,268 @@
         bottom: calc(var(--tabbar-h, 60px) + 10px + env(safe-area-inset-bottom, 0px));
     }
 }
+
+/* Fit and New belong to the deck, not the wall. */
+.spray-deck-actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+}
+
+.spray-deck-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--r-btn);
+    cursor: pointer;
+}
+
+.spray-deck-tool svg { width: 1.05rem; height: 1.05rem; }
+.spray-deck-tool:hover { color: var(--text); border-color: var(--border); }
+.spray-deck-tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.spray-deck-new {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 38px;
+    padding: 0 0.7rem;
+    color: var(--accent-ink);
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: var(--r-btn);
+    font: inherit;
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.spray-deck-new svg { width: 0.95rem; height: 0.95rem; }
+.spray-deck-new:hover { filter: brightness(1.06); }
+.spray-deck-new:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (max-width: 380px) {
+    .spray-deck-new span { display: none; }
+    .spray-deck-new { width: 38px; padding: 0; }
+}
+
+@media (max-width: 999px) {
+    /* Details are a step, not a squeeze: give the form the page once
+       the holds are placed. Back returns to the hold palette. */
+    #spray-app.is-form-open .spray-panel {
+        --deck-h: min(76dvh, 760px);
+    }
+    #spray-app.is-form-open .spray-deck-tabs,
+    #spray-app.is-form-open .spray-setter,
+    #spray-app.is-form-open .spray-editor-intro {
+        display: none;
+    }
+}
+
+/* Browse view: the list sits immediately under the section tabs. The
+   search and filters live in one drawer over the list. */
+.spray-panel-body { position: relative; }
+
+.spray-list-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 32px;
+    margin-bottom: 0.45rem;
+}
+
+.spray-list-bar .spray-muted {
+    font-size: 0.72rem;
+}
+
+.spray-list-bar .spray-filter-toggle {
+    min-height: 32px;
+    padding: 0 0.55rem;
+    font-size: 0.68rem;
+}
+
+.spray-filter-drawer {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.7rem 0.75rem 1rem;
+    overflow-y: auto;
+    background: var(--surface);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-6px);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+}
+
+.spray-filter-drawer.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+}
+
+.spray-filter-drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.spray-filter-drawer-head strong { font-size: 0.9rem; }
+
+.spray-filter-drawer .spray-filter-more {
+    display: flex;
+}
+
+.spray-filter-drawer .spray-search input {
+    background: var(--surface-2);
+}
+
+.spray-filter-drawer-actions {
+    position: sticky;
+    bottom: -1rem;
+    z-index: 2;
+    display: flex;
+    gap: 0.45rem;
+    margin-top: auto;
+    padding: 0.6rem 0 1rem;
+    background: var(--surface);
+}
+
+.spray-filter-drawer-actions .btn {
+    flex: 1;
+    margin: 0;
+}
+
+@media (min-width: 1000px) {
+    .spray-filter-drawer { padding: 0.9rem 1rem 1.1rem; }
+}
+
+/* Step arrows sit either side of the climb title, not on their own row. */
+.spray-detail-head {
+    align-items: center;
+    gap: 7px;
+}
+
+.spray-detail-head .spray-detail-step {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    border-color: var(--border-soft);
+    background: var(--surface-2);
+}
+
+.spray-detail-head .spray-detail-step svg {
+    width: 0.95rem;
+    height: 0.95rem;
+}
+
+.spray-detail-head .spray-grade-badge {
+    flex-shrink: 0;
+}
+
+.spray-detail-head .spray-detail-title {
+    flex: 1;
+    min-width: 0;
+}
+
+#spray-detail-position {
+    color: var(--muted);
+    font-family: ui-monospace, "Cascadia Mono", Menlo, monospace;
+    font-size: 0.68rem;
+    font-variant-numeric: tabular-nums;
+}
+
+#spray-detail-position:empty,
+#spray-detail-position:empty + .spray-detail-position-sep {
+    display: none;
+}
+
+/* Drag the handle to any height; a firm downward swipe hides the deck
+   entirely, leaving just a small Climbs button on the wall. */
+.spray-panel.is-hidden { display: none; }
+
+.spray-deck-reopen {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    z-index: 40;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 42px;
+    padding: 0 0.9rem;
+    color: var(--text);
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.spray-deck-reopen svg { width: 1rem; height: 1rem; }
+.spray-deck-reopen:hover { border-color: var(--accent); color: var(--accent); }
+.spray-deck-reopen:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.spray-panel.is-resizing { transition: none; }
+
+@media (max-width: 999px) {
+    .spray-panel-head { touch-action: none; }
+    .spray-panel.is-resizing { user-select: none; -webkit-user-select: none; }
+}
+
+/* Style labels are colour-coded, not grey. Chips get the full colour
+   and ink; unselected picker buttons get a tinted surface and normal
+   text so they read as options rather than disabled. */
+.spray-style-chip {
+    background: var(--style-color, var(--surface-2));
+    border-color: transparent;
+    color: var(--style-ink, var(--text));
+}
+
+.spray-style-chips button,
+.spray-style-pick {
+    color: var(--text);
+    background: color-mix(in srgb, var(--style-color, var(--accent)) 9%, var(--surface-2));
+    border-color: color-mix(in srgb, var(--style-color, var(--accent)) 32%, var(--border-soft));
+}
+
+.spray-style-chips button:hover,
+.spray-style-pick:hover {
+    color: var(--text);
+    border-color: var(--style-color, var(--accent));
+}
+
+.spray-style-chips button[aria-pressed="true"],
+.spray-style-pick[aria-pressed="true"] {
+    color: var(--style-ink);
+    background: var(--style-color);
+    border-color: var(--style-color);
+}
+
+/* Desktop uses the same drawer now, so the filter button must stay. */
+.spray-list-bar .spray-filter-toggle { display: inline-flex; }

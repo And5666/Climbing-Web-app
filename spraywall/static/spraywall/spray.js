@@ -360,16 +360,13 @@
     var logbookEl = $('spray-logbook');
     var leaderboardEl = $('spray-leaderboard');
     var boardNote = $('spray-board-note');
-    var detailNav = $('spray-detail-nav');
-    var detailPosition = $('spray-detail-position');
-    var prevProblemBtn = $('spray-prev-problem');
-    var nextProblemBtn = $('spray-next-problem');
     var filtersEl = $('spray-filters');
     var filterToggle = $('spray-filter-toggle');
     var filterMore = $('spray-filter-more');
     var filterCount = $('spray-filter-count');
     var roleCountEls = document.querySelectorAll('[data-role-count]');
     var publishBtn = document.querySelector('[data-save-status="published"]');
+    var deckReopen = $('spray-deck-reopen');
 
     var viewSections = Array.prototype.slice.call(
         document.querySelectorAll('.spray-view'));
@@ -583,13 +580,13 @@
             listScrollTop = panelBody.scrollTop;
         }
         viewName = name;
+        if (name !== 'list') setFilterOpen(false);
         viewSections.forEach(function (section) {
             section.hidden = section.getAttribute('data-view') !== name;
         });
         if (panelBack) panelBack.hidden = name === 'list';
         setPanelTitle();
         updateDeckTabs();
-        if (detailNav) detailNav.hidden = name !== 'detail';
         if (panelBody) {
             panelBody.scrollTop = name === 'list' ? listScrollTop : 0;
         }
@@ -632,18 +629,17 @@
     }
 
     function updateDetailNav() {
-        if (!detailNav) return;
+        if (!detailEl) return;
+        var prev = detailEl.querySelector('[data-step-problem="-1"]');
+        var next = detailEl.querySelector('[data-step-problem="1"]');
+        var position = detailEl.querySelector('#spray-detail-position');
         var index = detailIndex();
-        var show = viewName === 'detail' && index >= 0 && list.items.length > 1;
-        detailNav.hidden = !show;
-        if (!show) return;
-        if (detailPosition) {
-            detailPosition.textContent =
-                (index + 1) + ' of ' + list.items.length;
-        }
-        if (prevProblemBtn) prevProblemBtn.disabled = index === 0;
-        if (nextProblemBtn) {
-            nextProblemBtn.disabled = index === list.items.length - 1;
+        var total = list.items.length;
+        if (prev) prev.disabled = index <= 0;
+        if (next) next.disabled = index < 0 || index >= total - 1;
+        if (position) {
+            position.textContent = (index >= 0 && total > 1) ?
+                (index + 1) + ' of ' + total : '';
         }
     }
 
@@ -668,6 +664,9 @@
         if (!panel) return;
         if (opener) panelReturnFocus = opener;
         panelOpen = true;
+        panel.classList.remove('is-hidden');
+        panel.style.removeProperty('--deck-h');
+        if (deckReopen) deckReopen.hidden = true;
         setPanelHidden(false);
         panel.classList.add('open');
         if (scrim) scrim.hidden = true;
@@ -972,6 +971,7 @@
 
     function fitBoard() {
         if (view) {
+            if (view.refresh) view.refresh();
             var vw = viewport ? viewport.clientWidth : 0;
             var vh = viewport ? viewport.clientHeight : 0;
             if (!vw || !vh) {
@@ -1155,13 +1155,7 @@
                     window.requestAnimationFrame(function () {
                         fitBoard();
                         if (selectedDetail) {
-                            var entries = applyDetailVisuals(selectedDetail);
-                            if (detailFocusPending) {
-                                maybeFocusProblem(entries, true);
-                                detailFocusPending = false;
-                            } else if (deepLinkId && selectedId === deepLinkId) {
-                                maybeFocusProblem(entries, true);
-                            }
+                            applyDetailVisuals(selectedDetail);
                         }
                     });
                     return true;
@@ -1780,13 +1774,26 @@
         }
 
         var html = [];
+        var prevStep = '<button type="button" class="spray-detail-step" ' +
+            'data-step-problem="-1" aria-label="Previous climb">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+            'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" ' +
+            'aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>';
+        var nextStep = '<button type="button" class="spray-detail-step" ' +
+            'data-step-problem="1" aria-label="Next climb">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+            'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" ' +
+            'aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>';
 
         html.push('<div class="spray-detail-head">' +
+            prevStep +
             '<span class="spray-grade-badge grade-color grade-' +
                 esc(String(grade).toLowerCase()) + '">' + esc(grade) + '</span>' +
             '<div class="spray-detail-title">' +
             '<h3 tabindex="-1">' + esc(name) + '</h3>' +
-            '<p class="spray-detail-sub">set by <strong>' +
+            '<p class="spray-detail-sub"><span id="spray-detail-position"></span>' +
+            '<span class="spray-detail-position-sep"> · </span>' +
+            'set by <strong>' +
             esc(setter || 'unknown') + '</strong>' +
             (formatDate(detail.published_at || detail.created_at) ?
                 ' · ' + esc(formatDate(detail.published_at || detail.created_at)) : '') +
@@ -1799,7 +1806,7 @@
             (draft ? '<span class="spray-chip spray-chip-draft">Draft</span>' : '') +
             (retired ? '<span class="spray-chip spray-chip-retired">Retired</span>' : '') +
             (detail.can_edit ? '<span class="spray-chip">Editable</span>' : '') +
-            '</div></div></div>');
+            '</div></div>' + nextStep + '</div>');
 
         html.push('<div class="spray-detail-stars" role="img" aria-label="' +
             (rating !== null && starCount ?
@@ -1973,10 +1980,7 @@
         var wasFocused = detailEl && detailEl.contains(document.activeElement);
         var entries = applyDetailVisuals(detail);
         if (detailEl) detailEl.innerHTML = detailHtml(detail);
-        if (detailFocusPending) {
-            maybeFocusProblem(entries, true);
-            detailFocusPending = false;
-        }
+        updateDetailNav();
         if (detailEl) {
             var heading = detailEl.querySelector('h3');
             if (focusDetailHeading && heading && heading.focus) {
@@ -2470,6 +2474,7 @@
             formError.textContent = '';
         }
         APP.classList.add('is-editing');
+        if (panel) panel.style.removeProperty('--deck-h');
         if (options.openForm) APP.classList.add('is-form-open');
         else APP.classList.remove('is-form-open');
         window.setTimeout(fitBoard, 280);
@@ -2480,13 +2485,6 @@
         var openForm = !!options.openForm;
         if (isDesktop() || openForm) {
             showView('edit', {opener: options.opener});
-            if (openForm && !isDesktop()) {
-                window.setTimeout(function () {
-                    if (nameInput) {
-                        try { nameInput.focus({preventScroll: true}); } catch (e) { nameInput.focus(); }
-                    }
-                }, 120);
-            }
         } else {
             setView('edit');
             var active = roleButtons.filter(function (button) {
@@ -2511,6 +2509,7 @@
         }
         APP.classList.remove('is-editing');
         APP.classList.remove('is-form-open');
+        if (panel) panel.style.removeProperty('--deck-h');
         window.setTimeout(fitBoard, 280);
         if (setterDock) setterDock.hidden = true;
         undoStack = [];
@@ -2928,21 +2927,119 @@
         if (scrim) scrim.addEventListener('click', function () { closePanel(true); });
     }
 
+    function hideDeck() {
+        if (!panel) return;
+        panel.classList.remove('is-resizing', 'is-expanded');
+        panel.classList.add('is-hidden');
+        panel.style.removeProperty('--deck-h');
+        setPanelHidden(true);
+        panelOpen = false;
+        if (deckReopen) deckReopen.hidden = false;
+        window.setTimeout(fitBoard, 30);
+        window.setTimeout(fitBoard, 180);
+    }
+
+    function showDeck() {
+        if (!panel) return;
+        panel.classList.remove('is-hidden');
+        setPanelHidden(false);
+        panel.classList.add('open');
+        panelOpen = true;
+        if (deckReopen) deckReopen.hidden = true;
+        window.setTimeout(fitBoard, 30);
+        window.setTimeout(fitBoard, 180);
+    }
+
     function bindGrabber() {
         var grabber = $('spray-grabber');
         if (!grabber || !panel) return;
-        function toggleDeck() {
-            var expanded = panel.classList.toggle('is-expanded');
-            grabber.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        var startY = 0;
+        var startH = 0;
+        var dragging = false;
+        var moved = false;
+        var fromGrabber = false;
+
+        function setDeckHeight(height) {
+            var max = Math.max(240, window.innerHeight * 0.78);
+            var next = Math.max(56, Math.min(max, height));
+            panel.style.setProperty('--deck-h', next.toFixed(0) + 'px');
+        }
+
+        function startDrag(event, isGrabber) {
+            if (isDesktop()) return;
+            if (event.pointerType === 'mouse' && event.button !== 0) return;
+            if (!isGrabber && event.target.closest('button, a, input, select, textarea')) return;
+            dragging = true;
+            moved = false;
+            fromGrabber = !!isGrabber;
+            startY = event.clientY;
+            startH = panel.getBoundingClientRect().height;
+            panel.classList.add('is-resizing');
+            try { event.currentTarget.setPointerCapture(event.pointerId); } catch (e) { /* older */ }
+        }
+
+        function moveDrag(event) {
+            if (!dragging) return;
+            var dy = event.clientY - startY;
+            if (Math.abs(dy) > 4) moved = true;
+            setDeckHeight(startH - dy);
+            if (event.cancelable) event.preventDefault();
+        }
+
+        function endDrag(event) {
+            if (!dragging) return;
+            dragging = false;
+            panel.classList.remove('is-resizing');
+            try { event.currentTarget.releasePointerCapture(event.pointerId); } catch (e) { /* older */ }
+            var height = panel.getBoundingClientRect().height;
+            var swipedDown = event.clientY - startY > 80;
+            if (!moved) {
+                if (fromGrabber) {
+                    panel.style.removeProperty('--deck-h');
+                    var expanded = panel.classList.toggle('is-expanded');
+                    grabber.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+                    window.setTimeout(fitBoard, 280);
+                }
+                return;
+            }
+            if (height < 130 || (swipedDown && event.clientY - startY > startH * 0.45)) {
+                hideDeck();
+                return;
+            }
+            if (height < 170) setDeckHeight(170);
             window.setTimeout(fitBoard, 280);
         }
-        grabber.addEventListener('click', toggleDeck);
+
+        grabber.addEventListener('pointerdown', function (event) {
+            startDrag(event, true);
+        });
+        var head = panel.querySelector('.spray-panel-head');
+        if (head) {
+            head.addEventListener('pointerdown', function (event) {
+                startDrag(event, false);
+            });
+        }
+        [grabber, head].forEach(function (element) {
+            if (!element) return;
+            element.addEventListener('pointermove', moveDrag);
+            element.addEventListener('pointerup', endDrag);
+            element.addEventListener('pointercancel', function () {
+                dragging = false;
+                panel.classList.remove('is-resizing');
+            });
+        });
         grabber.addEventListener('keydown', function (event) {
             if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
-                toggleDeck();
+                panel.style.removeProperty('--deck-h');
+                var expanded = panel.classList.toggle('is-expanded');
+                grabber.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+                window.setTimeout(fitBoard, 280);
             }
         });
+        if (deckReopen) {
+            deckReopen.addEventListener('click', showDeck);
+        }
     }
 
     function bindPanelKeyboard() {
@@ -2976,7 +3073,12 @@
             // The deck stays put across breakpoints. Desktop docks it as
             // a sidebar; the phone keeps it at the bottom of the wall.
             panelOpen = true;
-            if (panel) panel.classList.add('open');
+            if (panel) {
+                panel.classList.remove('is-hidden');
+                panel.style.removeProperty('--deck-h');
+                panel.classList.add('open');
+            }
+            if (deckReopen) deckReopen.hidden = true;
             setPanelHidden(false);
             setPanelModal(false);
             if (stage) stage.inert = false;
@@ -3119,20 +3221,15 @@
         if (filterDone) {
             filterDone.addEventListener('click', function () {
                 setFilterOpen(false);
-                if (panelBody) panelBody.scrollTop = 0;
             });
         }
-        if (prevProblemBtn) {
-            prevProblemBtn.addEventListener('click', function () {
-                stepProblem(-1);
+        var filterClose = $('spray-filter-close');
+        if (filterClose) {
+            filterClose.addEventListener('click', function () {
+                setFilterOpen(false);
+                if (filterToggle) filterToggle.focus({preventScroll: true});
             });
         }
-        if (nextProblemBtn) {
-            nextProblemBtn.addEventListener('click', function () {
-                stepProblem(1);
-            });
-        }
-
         // Swipe the detail card left/right to step through the filtered
         // climbs. Vertical drags stay with the panel's own scroll.
         var swipe = null;
@@ -3177,11 +3274,6 @@
                 APP.classList.add('is-form-open');
                 showView('edit', {opener: detailsBtn});
                 window.setTimeout(fitBoard, 280);
-                window.setTimeout(function () {
-                    if (nameInput) {
-                        try { nameInput.focus({preventScroll: true}); } catch (e) { nameInput.focus(); }
-                    }
-                }, 120);
             });
         }
         if (form) form.addEventListener('submit', onFormSubmit);
@@ -3216,6 +3308,11 @@
         bindViewportTaps();
         if (detailEl) {
             detailEl.addEventListener('click', function (event) {
+                var step = event.target.closest('[data-step-problem]');
+                if (step) {
+                    stepProblem(intOr(step.getAttribute('data-step-problem'), 0));
+                    return;
+                }
                 if (event.target.closest('[data-action="attempts"]')) {
                     onDetailStepper(event);
                     return;
@@ -3265,8 +3362,7 @@
             boardPromise.then(function (ok) {
                 if (!ok) return;
                 if (deepLinkId && selectedId === deepLinkId && selectedDetail) {
-                    var entries = applyDetailVisuals(selectedDetail);
-                    maybeFocusProblem(entries, true);
+                    applyDetailVisuals(selectedDetail);
                 }
             });
         }

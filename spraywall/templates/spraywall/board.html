@@ -26,17 +26,6 @@
                     <select id="spray-wall-select" aria-label="Choose spray board"></select>
                 </label>
             </div>
-            <div class="spray-topbar-actions">
-                <button type="button" class="spray-pill" id="spray-fit" aria-label="Fit wall" title="Fit wall">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg>
-                </button>
-                <button type="button" class="spray-pill spray-pill-primary" id="spray-new" aria-label="Set a new problem">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                    <span>New</span>
-                </button>
-            </div>
         </div>
 
         <div id="spray-viewport" class="spray-viewport" role="region"
@@ -96,6 +85,17 @@
                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
             </button>
             <h2 id="spray-panel-title">Climbs</h2>
+            <div class="spray-deck-actions">
+                <button type="button" class="spray-deck-tool" id="spray-fit" aria-label="Fit wall" title="Fit wall">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg>
+                </button>
+                <button type="button" class="spray-deck-new" id="spray-new" aria-label="Set a new problem">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    <span>New</span>
+                </button>
+            </div>
         </header>
         <nav class="spray-deck-tabs" aria-label="Spray wall sections">
             <button type="button" id="spray-open-list" data-deck-view="list"
@@ -121,86 +121,15 @@
             <p id="spray-board-note" class="spray-board-old" hidden></p>
 
             <section class="spray-view" data-view="list" aria-label="Problem list">
-                <div class="spray-filters" id="spray-filters">
-                    <div class="spray-filter-head">
-                    <div class="spray-search">
-                        <label class="spray-sr-only" for="spray-q">Search problems</label>
-                        <input id="spray-q" type="search" inputmode="search" enterkeyhint="search"
-                               autocomplete="off" placeholder="Search name or setter">
-                        <button type="button" class="spray-search-clear" id="spray-q-clear"
-                                aria-label="Clear search" hidden>×</button>
-                    </div>
+                <div class="spray-list-bar">
+                    <span id="spray-list-summary" class="spray-muted">Loading problems…</span>
                     <button type="button" class="spray-filter-toggle" id="spray-filter-toggle"
-                            aria-expanded="false" aria-controls="spray-filter-more">
+                            aria-expanded="false" aria-controls="spray-filters">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                              stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
                         <span>Filters</span>
                         <span class="spray-filter-count" id="spray-filter-count" hidden>0</span>
                     </button>
-                    </div>
-                    <div class="spray-filter-more" id="spray-filter-more">
-                    <div class="spray-filter-row spray-filter-grades">
-                        <label class="spray-field">
-                            <span>Grade from</span>
-                            <select id="spray-grade-min"><option value="">Any</option></select>
-                        </label>
-                        <label class="spray-field">
-                            <span>Grade to</span>
-                            <select id="spray-grade-max"><option value="">Any</option></select>
-                        </label>
-                    </div>
-                    <div class="spray-filter-row">
-                        <label class="spray-field">
-                            <span>Sort</span>
-                            <select id="spray-sort">
-                                <option value="popular">Popular</option>
-                                <option value="newest">Newest</option>
-                                <option value="hardest">Hardest</option>
-                                <option value="easiest">Easiest</option>
-                            </select>
-                        </label>
-                        <label class="spray-field">
-                            <span>Stars</span>
-                            <select id="spray-stars">
-                                <option value="0">Any</option>
-                                <option value="3">3+ stars</option>
-                                <option value="4">4+ stars</option>
-                                <option value="5">5 stars</option>
-                            </select>
-                        </label>
-                    </div>
-                    <div class="spray-style-filter" id="spray-style-filter"
-                         role="group" aria-label="Filter by style">
-                        <span class="spray-field-label">Style</span>
-                        <div class="spray-style-chips">
-                            <button type="button" class="style-powerful" data-style-filter="powerful" aria-pressed="false">Powerful</button>
-                            <button type="button" class="style-technical" data-style-filter="technical" aria-pressed="false">Technical</button>
-                            <button type="button" class="style-crimpy" data-style-filter="crimpy" aria-pressed="false">Crimpy</button>
-                            <button type="button" class="style-slopey" data-style-filter="slopey" aria-pressed="false">Slopey</button>
-                            <button type="button" class="style-juggy" data-style-filter="juggy" aria-pressed="false">Juggy</button>
-                            <button type="button" class="style-pinchy" data-style-filter="pinchy" aria-pressed="false">Pinchy</button>
-                            <button type="button" class="style-dynamic" data-style-filter="dynamic" aria-pressed="false">Dynamic</button>
-                            <button type="button" class="style-endurance" data-style-filter="endurance" aria-pressed="false">Endurance</button>
-                        </div>
-                    </div>
-                    <div class="spray-status-filter" id="spray-status-filter" hidden
-                         role="group" aria-label="Show problems">
-                        <span class="spray-field-label">Show</span>
-                        <button type="button" data-status-filter="all" aria-pressed="true">All</button>
-                        <button type="button" data-status-filter="sent" aria-pressed="false">Sent</button>
-                        <button type="button" data-status-filter="unsent" aria-pressed="false">Unsent</button>
-                        <button type="button" data-status-filter="drafts" aria-pressed="false">Drafts</button>
-                    </div>
-                    <button type="button" class="btn btn-md spray-filter-done" id="spray-filter-done">
-                        Show climbs
-                    </button>
-                    </div>
-                </div>
-
-                <div class="spray-list-meta">
-                    <span id="spray-list-summary" class="spray-muted">Loading problems…</span>
-                    <button type="button" class="spray-link-btn" id="spray-filters-reset"
-                            aria-label="Clear all problem filters">Reset</button>
                 </div>
 
                 <div id="spray-list-skeleton" class="spray-list-skeleton" role="status"
@@ -235,22 +164,10 @@
                         Load more
                     </button>
                 </div>
+
             </section>
 
             <section class="spray-view" data-view="detail" aria-label="Problem detail" hidden>
-                <div class="spray-detail-nav" id="spray-detail-nav" hidden>
-                    <button type="button" class="spray-detail-step" id="spray-prev-problem"
-                            aria-label="Previous climb">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-                    </button>
-                    <span id="spray-detail-position" aria-live="polite">1 of 1</span>
-                    <button type="button" class="spray-detail-step" id="spray-next-problem"
-                            aria-label="Next climb">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-                    </button>
-                </div>
                 <div id="spray-detail"></div>
             </section>
 
@@ -390,8 +307,89 @@
                 </div>
             </section>
 
+                <div class="spray-filter-drawer" id="spray-filters">
+                    <div class="spray-filter-drawer-head">
+                        <strong>Filter climbs</strong>
+                        <button type="button" class="spray-icon-btn" id="spray-filter-close"
+                                aria-label="Close filters">×</button>
+                    </div>
+                    <div class="spray-search">
+                        <label class="spray-sr-only" for="spray-q">Search problems</label>
+                        <input id="spray-q" type="search" inputmode="search" enterkeyhint="search"
+                               autocomplete="off" placeholder="Search name or setter">
+                        <button type="button" class="spray-search-clear" id="spray-q-clear"
+                                aria-label="Clear search" hidden>×</button>
+                    </div>
+                    <div class="spray-filter-more" id="spray-filter-more">
+                        <div class="spray-filter-row spray-filter-grades">
+                            <label class="spray-field">
+                                <span>Grade from</span>
+                                <select id="spray-grade-min"><option value="">Any</option></select>
+                            </label>
+                            <label class="spray-field">
+                                <span>Grade to</span>
+                                <select id="spray-grade-max"><option value="">Any</option></select>
+                            </label>
+                        </div>
+                        <div class="spray-filter-row">
+                            <label class="spray-field">
+                                <span>Sort</span>
+                                <select id="spray-sort">
+                                    <option value="popular">Popular</option>
+                                    <option value="newest">Newest</option>
+                                    <option value="hardest">Hardest</option>
+                                    <option value="easiest">Easiest</option>
+                                </select>
+                            </label>
+                            <label class="spray-field">
+                                <span>Stars</span>
+                                <select id="spray-stars">
+                                    <option value="0">Any</option>
+                                    <option value="3">3+ stars</option>
+                                    <option value="4">4+ stars</option>
+                                    <option value="5">5 stars</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div class="spray-style-filter" id="spray-style-filter"
+                             role="group" aria-label="Filter by style">
+                            <span class="spray-field-label">Style</span>
+                            <div class="spray-style-chips">
+                                <button type="button" class="style-powerful" data-style-filter="powerful" aria-pressed="false">Powerful</button>
+                                <button type="button" class="style-technical" data-style-filter="technical" aria-pressed="false">Technical</button>
+                                <button type="button" class="style-crimpy" data-style-filter="crimpy" aria-pressed="false">Crimpy</button>
+                                <button type="button" class="style-slopey" data-style-filter="slopey" aria-pressed="false">Slopey</button>
+                                <button type="button" class="style-juggy" data-style-filter="juggy" aria-pressed="false">Juggy</button>
+                                <button type="button" class="style-pinchy" data-style-filter="pinchy" aria-pressed="false">Pinchy</button>
+                                <button type="button" class="style-dynamic" data-style-filter="dynamic" aria-pressed="false">Dynamic</button>
+                                <button type="button" class="style-endurance" data-style-filter="endurance" aria-pressed="false">Endurance</button>
+                            </div>
+                        </div>
+                        <div class="spray-status-filter" id="spray-status-filter" hidden
+                             role="group" aria-label="Show problems">
+                            <span class="spray-field-label">Show</span>
+                            <button type="button" data-status-filter="all" aria-pressed="true">All</button>
+                            <button type="button" data-status-filter="sent" aria-pressed="false">Sent</button>
+                            <button type="button" data-status-filter="unsent" aria-pressed="false">Unsent</button>
+                            <button type="button" data-status-filter="drafts" aria-pressed="false">Drafts</button>
+                        </div>
+                    </div>
+                    <div class="spray-filter-drawer-actions">
+                        <button type="button" class="btn btn-secondary" id="spray-filters-reset"
+                                aria-label="Clear all problem filters">Reset</button>
+                        <button type="button" class="btn" id="spray-filter-done">Show climbs</button>
+                    </div>
+                </div>
+
         </div>
     </aside>
+
+    <button type="button" class="spray-deck-reopen" id="spray-deck-reopen" hidden
+            aria-label="Show the climbs deck">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+        <span>Climbs</span>
+    </button>
 
     <div id="spray-toast" class="spray-toast" role="status" aria-live="polite" hidden></div>
     <p id="spray-live" class="spray-sr-only" aria-live="polite"></p>
