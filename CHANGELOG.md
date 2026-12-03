@@ -119,7 +119,13 @@
 - Spray wall backgrounds now use the theme's own page colour on every
   theme; the light hold outline alone keeps the holds readable, with no
   tint or brightness filter separating wall from stage.
-- Service worker cache v26.
+- The forum keeps its threads and composer, but the section is simply
+  called Chat now; the temporary flat chat page and its polling were
+  removed, and /chat/ redirects to the forum.
+- The Ranks podium adds a clearer step between first, second and third.
+  The phone map date and climb-count pills get a light accent and a
+  translucent backing where the wall runs beneath them.
+- Service worker cache v27.
 
 ## 1.3.0
 

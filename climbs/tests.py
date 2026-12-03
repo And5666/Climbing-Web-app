@@ -1013,67 +1013,6 @@ class LeaderboardTests(ClimbTestMixin, TestCase):
         self.assertNotContains(response, 'background:#e03131')
 
 
-class ChatTests(ClimbTestMixin, TestCase):
-    def test_chat_shows_messages_and_signin(self):
-        author = self.make_user("chatter")
-        posted = NewsPost.objects.create(
-            author=author, title="", body="Anyone at the wall tonight?")
-        response = self.client.get(reverse("climbs:chat"))
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Anyone at the wall tonight?")
-        self.assertContains(response, 'class="chat-msg')
-        self.assertContains(response, "Sign in to join the chat.")
-        self.assertNotContains(response, 'id="chat-input"')
-
-    def test_logged_in_chat_has_composer_and_nav(self):
-        user = self.make_user("chatty")
-        self.client.force_login(user)
-        response = self.client.get(reverse("climbs:chat"))
-        self.assertContains(response, 'id="chat-input"')
-        self.assertContains(response, 'id="chat-send"')
-        self.assertContains(response, ">Chat<")
-        content = response.content.decode()
-        self.assertEqual(content.count('aria-current="page"'), 2)
-        pos = content.index('class="appbar-link is-active"')
-        self.assertIn("Chat", content[pos:pos + 400])
-
-    def test_chat_send_creates_message_and_redirects(self):
-        user = self.make_user("sender")
-        self.client.force_login(user)
-        response = self.client.post(
-            reverse("climbs:chat-send"), {"body": "  Hello wall  "})
-        self.assertRedirects(response, reverse("climbs:chat"))
-        message = NewsPost.objects.get(author=user)
-        self.assertEqual(message.title, "")
-        self.assertEqual(message.body, "Hello wall")
-        before = NewsPost.objects.count()
-        self.client.post(reverse("climbs:chat-send"), {"body": "   "})
-        self.assertEqual(NewsPost.objects.count(), before)
-
-    def test_chat_send_requires_login(self):
-        response = self.client.post(
-            reverse("climbs:chat-send"), {"body": "Nope"})
-        self.assertEqual(response.status_code, 302)
-        self.assertIn("/accounts/login/", response.url)
-
-    def test_chat_messages_api_returns_only_newer(self):
-        author = self.make_user("pollster")
-        old = NewsPost.objects.create(author=author, title="", body="Old")
-        new = NewsPost.objects.create(author=author, title="", body="New")
-        response = self.client.get(
-            reverse("climbs:chat-messages") + f"?after={old.id}")
-        self.assertEqual(response.status_code, 200)
-        data = response.json()
-        self.assertEqual([m["id"] for m in data["messages"]], [new.id])
-        self.assertEqual(data["latest"], new.id)
-        self.assertEqual(data["messages"][0]["body"], "New")
-        self.assertEqual(data["messages"][0]["author"], "pollster")
-        self.assertFalse(data["messages"][0]["is_mine"])
-        self.assertEqual(
-            self.client.post(reverse("climbs:chat-messages")).status_code,
-            405)
-
-
 class AdminApiTests(ClimbTestMixin, TestCase):
     def test_create_on_empty_wall_shows_on_map_and_admin(self):
         # Regression: with no climbs on a wall, adding one through the

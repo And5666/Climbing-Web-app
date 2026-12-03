@@ -1,14 +1,14 @@
 {% extends "climbs/base.html" %}
 {% load humanize %}
 
-{% block title %}Forum{% endblock %}
+{% block title %}Chat{% endblock %}
 
 {% block content %}
 <div class="forum-page">
     <header class="forum-head">
         <div class="forum-head-copy">
             <span class="page-eyebrow">Community</span>
-            <h1 class="page-title">Forum</h1>
+            <h1 class="page-title">Chat</h1>
             <p class="page-sub">Set dates, beta and general wall talk.</p>
         </div>
         <div class="forum-head-actions">
@@ -114,7 +114,7 @@
     </div>
 
     {% if page.has_other_pages %}
-        <nav class="forum-pages" aria-label="Forum pages">
+        <nav class="forum-pages" aria-label="Chat pages">
             {% if page.has_previous %}
                 <a class="btn btn-sm btn-secondary" href="?sort={{ sort }}&page={{ page.previous_page_number }}">← Previous</a>
             {% else %}

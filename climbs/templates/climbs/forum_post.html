@@ -1,11 +1,11 @@
 {% extends "climbs/base.html" %}
 {% load humanize %}
 
-{% block title %}{% if post.title %}{{ post.title }}{% else %}Forum post{% endif %}{% endblock %}
+{% block title %}{% if post.title %}{{ post.title }}{% else %}Chat post{% endif %}{% endblock %}
 
 {% block content %}
 <div class="forum-page forum-thread-page">
-    <a class="forum-back btn btn-sm btn-secondary" href="{% url 'climbs:forum' %}?sort={{ back_sort }}">← Back to the forum</a>
+    <a class="forum-back btn btn-sm btn-secondary" href="{% url 'climbs:forum' %}?sort={{ back_sort }}">← Back to Chat</a>
 
     <article class="forum-thread-post{% if post.is_pinned %} is-pinned{% endif %}" data-post="{{ post.id }}">
         <header class="forum-thread-head">

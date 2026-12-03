@@ -1,4 +1,5 @@
 from django.urls import path
+from django.views.generic import RedirectView
 from . import views
 
 app_name = "climbs"
@@ -9,9 +10,8 @@ urlpatterns = [
     path("manifest.webmanifest", views.manifest_view, name="manifest"),
     path("sw.js", views.service_worker_view, name="sw"),
     path("leaderboard/", views.leaderboard_view, name="leaderboard"),
-    path("chat/", views.chat_view, name="chat"),
-    path("chat/messages/", views.chat_messages_api, name="chat-messages"),
-    path("chat/send/", views.chat_send_view, name="chat-send"),
+    path("chat/", RedirectView.as_view(
+        pattern_name="climbs:forum", permanent=False)),
     path("forum/", views.forum_view, name="forum"),
     path("forum/<int:post_id>/", views.forum_post_view, name="forum-post"),
     # old news links keep working
