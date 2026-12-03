@@ -4107,3 +4107,235 @@
 
     .spray-panel-head h2 { flex: 1; }
 }
+
+/* --- the climb deck --------------------------------------------------- */
+
+.spray-topbar-middle,
+.spray-topbtn,
+.spray-topbar-actions,
+.spray-topbar-left {
+    /* the bar itself stays click-through so the board can be dragged
+       under it; its controls take the taps */
+    pointer-events: auto;
+}
+
+.spray-detail-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.spray-detail-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.spray-detail-title h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    line-height: 1.2;
+}
+
+.spray-detail-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0.35rem 0 0;
+    color: var(--muted);
+    font-size: 0.76rem;
+}
+
+.spray-detail-sub strong { color: var(--text); }
+
+.spray-detail-grade {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 7px;
+    font-family: var(--font-display);
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.spray-detail-head-actions { display: flex; gap: 4px; }
+
+.spray-detail-share {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.spray-detail-share svg { width: 1.1rem; height: 1.1rem; }
+.spray-detail-share:hover { color: var(--text); background: var(--surface-2); }
+
+.spray-detail-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.65rem;
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+.spray-detail-meta strong { color: var(--text); }
+.spray-detail-dot { opacity: 0.45; }
+.spray-detail-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 0.5rem; }
+
+.spray-detail-log {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.8rem;
+    margin: 0.85rem 0 0;
+}
+
+.spray-log-cta {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 50px;
+    padding: 0 16px;
+    color: var(--accent-ink);
+    background: var(--accent);
+    border: 0;
+    border-radius: 14px;
+    font-family: var(--font-display);
+    font-size: 0.98rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.spray-log-cta svg { width: 1.2rem; height: 1.2rem; }
+.spray-detail-hint { flex-basis: 100%; color: var(--muted); font-size: 0.74rem; }
+
+.spray-logged-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    color: var(--text);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.spray-detail-rate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.7rem;
+}
+
+.spray-detail-label {
+    color: var(--muted);
+    font-size: 0.7rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.spray-detail-h4 {
+    margin: 1.15rem 0 0.5rem;
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.spray-vote-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.spray-vote-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0.55rem 0.25rem;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    font: inherit;
+    cursor: pointer;
+}
+
+.spray-vote-btn strong { font-family: var(--font-display); font-size: 0.92rem; }
+
+.spray-vote-btn span {
+    color: var(--muted);
+    font-size: 0.64rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.spray-vote-btn.is-mine {
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.spray-vote-btn:disabled { opacity: 0.4; cursor: default; }
+.spray-vote-counts { margin-top: 0.45rem; }
+.spray-vote-counts p { margin: 0.25rem 0 0; font-size: 0.74rem; }
+
+.spray-detail-more {
+    margin-top: 1.1rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--border-soft);
+}
+
+.spray-detail-more summary {
+    color: var(--muted);
+    font-size: 0.78rem;
+    cursor: pointer;
+}
+
+.spray-detail-more-body { padding-top: 0.4rem; }
+.spray-detail-more-body p { margin: 0.4rem 0 0.6rem; }
+
+.spray-detail-note {
+    margin: 0.9rem 0 0;
+    padding: 0.6rem 0.75rem;
+    color: var(--muted);
+    background: var(--surface-2);
+    border-radius: 10px;
+    font-size: 0.8rem;
+}
+
+.spray-detail-signin { margin: 1rem 0 0; }
+
+.spray-ascents-extra { margin-top: 0.25rem; }
+
+/* The install banner sits above sheets; park it while one is open. */
+body:has(#spray-panel.open) #install-nudge,
+body:has(#spray-attempts:not([hidden])) #install-nudge {
+    display: none !important;
+}
+
+/* Viewing a climb: the sheet header is back + close only. The climb's
+   own heading carries the name, so New and the logbook link step aside. */
+.spray-panel.is-detail #spray-new-sheet,
+.spray-panel.is-detail #spray-logbook-link {
+    display: none;
+}

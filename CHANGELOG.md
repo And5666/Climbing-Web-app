@@ -103,6 +103,21 @@
 
 ## Unreleased notes
 
+- Tries stop at 5+: the log sheet steps 1–5 and shows 5+ from there, so
+  nobody has to count to twenty at the wall. Logging a bare attempt is
+  gone with it — a climb is either sent or not.
+- The climb deck is rebuilt along the lines of the Main Wall and Cave
+  climb sheet: grade and name in one header with share beside it, a
+  single line of facts (rating, sends, flashes, holds), one Log a send
+  button, a compact rating row, a Softer / proposed / Harder grade vote,
+  the send list, and About and holds folded away. The duplicate title and
+  the stepper arrows are gone.
+- The floating buttons over the spray board were unclickable: the top bar
+  is click-through so the board can be dragged under it, and the new
+  buttons never opted back into pointer events. They do now.
+- The install banner steps out of the way while the climbs sheet or the
+  log sheet is open.
+- Service worker cache v38.
 - The spray wall is the page on a phone now. The board fills the screen
   between a slim top bar and one bottom bar that carries the grade, the
   climb name, its sends and a single check to log it, with arrows to

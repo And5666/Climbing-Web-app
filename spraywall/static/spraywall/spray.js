@@ -166,6 +166,21 @@
         return words[style] || 'Ascent';
     }
 
+    function ascentWord(style) {
+        if (style === 'flash') return 'Flashed';
+        if (style === 'attempt') return 'Tried';
+        if (style === 'repeat') return 'Repeated';
+        return 'Sent';
+    }
+
+    function triesLabel(attempts) {
+        var n = intOr(attempts, 0);
+        if (n <= 0) return '';
+        if (n >= 5) return '5+ tries';
+        if (n === 1) return 'flash';
+        return n + ' tries';
+    }
+
     function attemptsWord(count) {
         return count === 1 ? 'attempt' : 'attempts';
     }
@@ -386,7 +401,6 @@
     var attemptsMinus = $('spray-attempts-minus');
     var attemptsPlus = $('spray-attempts-plus');
     var attemptsConfirm = $('spray-attempts-confirm');
-    var attemptsTried = $('spray-attempts-tried');
     var attemptsClear = $('spray-attempts-clear');
 
     var viewSections = Array.prototype.slice.call(
@@ -575,9 +589,7 @@
     }
 
     function panelTitleFor(name) {
-        if (name === 'detail') {
-            return (selectedDetail && selectedDetail.name) || 'Problem';
-        }
+        if (name === 'detail') return 'Climb';
         if (name === 'edit') return editingId ? 'Edit problem' : 'New problem';
         if (name === 'logbook') return 'Logbook';
         if (name === 'leaderboard') return 'Spray leaderboard';
@@ -606,6 +618,12 @@
             section.hidden = section.getAttribute('data-view') !== name;
         });
         if (panelBack) panelBack.hidden = name === 'list';
+        if (panel) {
+            // Viewing or editing a climb: the header is just back and
+            // close, the climb's own heading carries the name.
+            panel.classList.toggle('is-detail',
+                name === 'detail' || name === 'edit');
+        }
         setPanelTitle();
         syncSheetTrigger();
         if (panelBody) {
@@ -1823,6 +1841,8 @@
         var myGrade = typeof detail.my_grade === 'string' ? detail.my_grade : '';
         var retired = status === 'retired';
         var draft = status === 'draft';
+        var sends = intOr(detail.send_count, intOr(detail.ascent_count, 0));
+        var flashes = intOr(detail.flash_count, 0);
         var styleKeys = asArray(detail.styles);
         var styleLabels = asArray(detail.style_labels);
         if (!styleKeys.length && detail.style) styleKeys = [detail.style];
@@ -1833,118 +1853,83 @@
         }
 
         var html = [];
-        var prevStep = '<button type="button" class="spray-detail-step" ' +
-            'data-step-problem="-1" aria-label="Previous climb">' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-            'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" ' +
-            'aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>';
-        var nextStep = '<button type="button" class="spray-detail-step" ' +
-            'data-step-problem="1" aria-label="Next climb">' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-            'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" ' +
-            'aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>';
 
+        // Header: grade, name, where it lives. No stepper arrows here —
+        // the bar under the wall is where you move between climbs.
         html.push('<div class="spray-detail-head">' +
-            prevStep +
-            '<span class="spray-grade-badge grade-color grade-' +
-                esc(String(grade).toLowerCase()) + '">' + esc(grade) + '</span>' +
             '<div class="spray-detail-title">' +
             '<h3 tabindex="-1">' + esc(name) + '</h3>' +
-            '<p class="spray-detail-sub"><span id="spray-detail-position"></span>' +
-            '<span class="spray-detail-position-sep"> · </span>' +
-            'set by <strong>' +
+            '<p class="spray-detail-sub">' +
+            '<span class="spray-detail-grade ' + gradeClass(grade) + '">' +
+            esc(grade) + '</span> set by <strong>' +
             esc(setter || 'unknown') + '</strong>' +
             (formatDate(detail.published_at || detail.created_at) ?
                 ' · ' + esc(formatDate(detail.published_at || detail.created_at)) : '') +
-            '</p><div class="spray-detail-badges">' +
-            (styleLabels.length ? styleLabels.map(function (label, index) {
-                var key = styleKeys[index] || '';
-                return '<span class="spray-style-chip spray-detail-style style-' +
-                    esc(key) + '">' + esc(label) + '</span>';
-            }).join('') : '') +
-            (draft ? '<span class="spray-chip spray-chip-draft">Draft</span>' : '') +
-            (retired ? '<span class="spray-chip spray-chip-retired">Retired</span>' : '') +
-            (detail.can_edit ? '<span class="spray-chip">Editable</span>' : '') +
-            '</div></div>' + nextStep + '</div>');
+            '</p></div>' +
+            '<div class="spray-detail-head-actions">' +
+            '<button type="button" class="spray-detail-share" data-action="share" ' +
+            'aria-label="Share this climb" title="Share">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+            'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' +
+            'aria-hidden="true"><circle cx="18" cy="5" r="2.6"/>' +
+            '<circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/>' +
+            '<path d="m8.4 13.4 7.2 4.2M15.6 6.4l-7.2 4.2"/></svg></button>' +
+            '</div></div>');
 
-        html.push('<div class="spray-detail-stars" role="img" aria-label="' +
-            (rating !== null && starCount ?
-                'Rated ' + rating.toFixed(1) + ' out of 5 from ' + starCount + ' ratings' :
-                'No ratings yet') + '">' + starRowHtml(rating) +
-            (rating !== null && starCount ?
-                ' <strong>' + rating.toFixed(1) + '</strong> <span class="spray-muted">(' +
-                starCount + ')</span>' :
-                ' <span class="spray-muted">No ratings yet</span>') +
-            '</div>');
+        // One quiet line of facts: rating, sends, style, holds.
+        var metaBits = [];
+        metaBits.push(starRowHtml(rating) + ' ' +
+            (rating !== null && starCount ? '<strong>' + rating.toFixed(1) +
+                '</strong> <span class="spray-muted">(' + starCount + ')</span>' :
+                '<span class="spray-muted">No ratings</span>'));
+        metaBits.push('<span>' + sends + (sends === 1 ? ' send' : ' sends') + '</span>');
+        if (flashes) metaBits.push('<span>' + flashes + ' flash' +
+            (flashes === 1 ? '' : 'es') + '</span>');
+        metaBits.push('<span>' + totalHolds + ' holds</span>');
+        html.push('<div class="spray-detail-meta">' +
+            metaBits.join('<span class="spray-detail-dot">·</span>') + '</div>');
 
-        html.push('<div class="spray-stats">' +
-            '<div class="spray-stat"><b>' + intOr(detail.send_count, 0) +
-            '</b><span>Sends</span></div>' +
-            '<div class="spray-stat"><b>' + intOr(detail.flash_count, 0) +
-            '</b><span>Flashes</span></div>' +
-            '<div class="spray-stat"><b>' + intOr(detail.ascent_count, 0) +
-            '</b><span>Ascents</span></div>' +
-            '<div class="spray-stat"><b>' + totalHolds +
-            '</b><span>Holds</span></div>' +
-            '</div>');
-
-        if (!draft && !retired) {
-            html.push('<div class="spray-detail-actions">' +
-                '<button type="button" class="btn btn-sm btn-secondary" ' +
-                'data-action="share" aria-label="Share this problem">' +
-                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-                'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ' +
-                'aria-hidden="true"><circle cx="18" cy="5" r="3"/>' +
-                '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>' +
-                '<path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg>' +
-                '<span>Share</span></button></div>');
-        }
-
-        if (description) {
-            html.push('<div class="spray-detail-section"><h4>About</h4>' +
-                '<p class="spray-description">' + esc(description) + '</p></div>');
-        }
-
-        var chips = ROLE_ORDER.filter(function (role) {
-            return counts[role] > 0;
-        }).map(function (role) {
-            return '<span class="spray-role-chip" data-role="' + esc(role) + '">' +
-                '<span class="spray-role-dot" aria-hidden="true"></span>' +
-                esc(roleLabel(role)) + ' ' + counts[role] + '</span>';
-        }).join('');
-        html.push('<div class="spray-detail-section"><h4>Holds</h4>' +
-            (chips ? '<div class="spray-role-chips">' + chips + '</div>' :
-                '<p class="spray-muted">No holds recorded.</p>') +
-            (draft ? '<p class="spray-muted">Drafts are visible only to you and staff.</p>' : '') +
-            '</div>');
-
-        if (retired) {
-            html.push('<div class="spray-detail-section">' +
-                '<p class="spray-retired-note">Retired — this problem stays in history ' +
-                'but can no longer be logged, rated or voted on.</p></div>');
-        } else if (!AUTHED) {
-            html.push('<div class="spray-detail-section">' +
-                '<p class="spray-muted">Sign in to log attempts and sends, rate this ' +
-                'problem, vote on its grade or set your own.</p>' +
-                '<a class="btn btn-md" href="' + esc(signInHref()) + '">Sign in</a>' +
+        if (styleLabels.length || draft || retired) {
+            html.push('<div class="spray-detail-chips">' +
+                styleLabels.map(function (label, index) {
+                    var key = styleKeys[index] || '';
+                    return '<span class="spray-style-chip style-' + esc(key) + '">' +
+                        esc(label) + '</span>';
+                }).join('') +
+                (draft ? '<span class="spray-chip spray-chip-draft">Draft</span>' : '') +
+                (retired ? '<span class="spray-chip spray-chip-retired">Retired</span>' : '') +
                 '</div>');
-        } else {
-            var logged = '';
-            if (myAscent) {
-                var loggedStyle = String(myAscent.style || 'send');
-                logged = '<div class="spray-logged">' +
-                    '<span>' + esc(styleWord(loggedStyle)) +
-                    (intOr(myAscent.attempts, 0) > 0 ?
-                        ' · ' + intOr(myAscent.attempts, 0) + ' ' +
-                        attemptsWord(intOr(myAscent.attempts, 0)) : '') +
-                    '</span></div>';
-            }
-            html.push('<div class="spray-detail-section spray-log-section"><h4>Log it</h4>' + logged +
-                '<button type="button" class="btn btn-md spray-log-open" data-action="log">' +
-                (myAscent ? 'Change my log' : 'Log a send') + '</button>' +
-                '<p class="spray-form-note">One tap logs it. Set the tries first and ' +
-                'try one counts as a flash.</p></div>');
+        }
 
+        // Log state or a single call to action. The wall bar has the same
+        // check; this is the second door to it.
+        if (retired) {
+            html.push('<p class="spray-detail-note">Retired — kept for history, ' +
+                'no longer logged or voted on.</p>');
+        } else if (draft) {
+            html.push('<p class="spray-detail-note">Draft — only you and staff can ' +
+                'see it until it is published.</p>');
+        } else if (myAscent) {
+            html.push('<div class="spray-detail-log is-logged">' +
+                '<span class="spray-logged-pill">✓ ' +
+                esc(ascentWord(String(myAscent.style || 'send'))) +
+                ' · ' + esc(triesLabel(intOr(myAscent.attempts, 0))) +
+                '</span>' +
+                '<button type="button" class="spray-link-btn" data-action="log">' +
+                'Change log</button></div>');
+        } else {
+            html.push('<div class="spray-detail-log">' +
+                '<button type="button" class="spray-log-cta" data-action="log">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+                'stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" ' +
+                'aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>' +
+                '<span>Log a send</span></button>' +
+                (AUTHED ? '<span class="spray-detail-hint">One tap — set the tries ' +
+                    'first for a flash or a send.</span>' : '') + '</div>');
+        }
+
+        // Rating, one row, no heading clutter.
+        if (AUTHED && !retired && !draft) {
             var stars = [1, 2, 3, 4, 5].map(function (value) {
                 var lit = myRating >= value;
                 return '<button type="button" class="spray-star-btn' +
@@ -1953,45 +1938,97 @@
                     'aria-pressed="' + (myRating === value) + '">' +
                     (lit ? '★' : '☆') + '</button>';
             }).join('');
-            html.push('<div class="spray-detail-section"><h4>Rate it</h4>' +
-                '<div class="spray-rate-row" role="group" aria-label="Your star rating">' +
-                stars + '</div>' +
+            html.push('<div class="spray-detail-rate"><span class="spray-detail-label">' +
+                'Your rating</span><div class="spray-rate-row" role="group" ' +
+                'aria-label="Your star rating">' + stars + '</div>' +
                 (myRating ? '<button type="button" class="spray-link-btn" ' +
-                    'data-action="rate" data-stars="0">Clear your rating</button>' :
-                    '<p class="spray-muted">Tap a star to rate.</p>') +
+                    'data-action="rate" data-stars="0">Clear</button>' : '') +
                 '</div>');
         }
 
-        html.push('<div class="spray-detail-section"><h4>Grade votes</h4>' +
-            voteChipsHtml(detail));
-        if (AUTHED && !retired) {
-            var options = '<option value="">Choose grade</option>' +
-                GRADES.map(function (option) {
-                    return '<option value="' + esc(option) + '"' +
-                        (option === myGrade ? ' selected' : '') + '>' +
-                        esc(option) + '</option>';
-                }).join('');
-            html.push('<div class="spray-grade-vote-row">' +
-                '<label class="spray-field" for="spray-grade-vote"><span>Your vote</span>' +
-                '<select id="spray-grade-vote">' + options + '</select></label>' +
-                '<button type="button" class="btn btn-sm" data-action="vote-grade">' +
-                'Vote</button></div>' +
+        // Grade vote as one proposal with softer / harder either side.
+        if (!draft) {
+            var gradeIndex = GRADES.indexOf(grade);
+            var myIndex = GRADES.indexOf(myGrade);
+            var myDir = myIndex < 0 ? '' :
+                (myIndex > gradeIndex ? 'harder' : (myIndex < gradeIndex ? 'softer' : 'at'));
+            var softer = gradeIndex > 0 ? GRADES[gradeIndex - 1] : '';
+            var harder = gradeIndex >= 0 && gradeIndex < GRADES.length - 1 ?
+                GRADES[gradeIndex + 1] : '';
+            var voteBtn = function (dir, label, sub) {
+                return '<button type="button" class="spray-vote-btn' +
+                    (myDir === dir ? ' is-mine' : '') + '" data-vote-dir="' + dir + '"' +
+                    (retired || !label ? ' disabled' : '') +
+                    ' aria-pressed="' + (myDir === dir) + '">' +
+                    '<strong>' + esc(label || '—') + '</strong>' +
+                    '<span>' + esc(sub) + '</span></button>';
+            };
+            html.push('<h4 class="spray-detail-h4">Grade</h4>' +
+                '<div class="spray-vote-row">' +
+                voteBtn('softer', softer, 'Softer') +
+                voteBtn('at', grade, 'Proposed') +
+                voteBtn('harder', harder, 'Harder') +
+                '</div>' +
                 (myGrade ? '<button type="button" class="spray-link-btn" ' +
-                    'data-action="clear-grade">Clear your vote</button>' : ''));
+                    'data-action="clear-grade">Clear my vote</button>' : '') +
+                '<div class="spray-vote-counts">' + voteChipsHtml(detail) + '</div>');
         }
-        html.push('</div>');
 
-        html.push('<div class="spray-detail-section"><h4>Recent ascents</h4>' +
-            recentAscentsHtml(detail) + '</div>');
+        // Sends: three, then show all.
+        var ascents = asArray(detail.recent_ascents);
+        if (ascents.length) {
+            var row = function (ascent) {
+                var style = String((ascent && ascent.style) || 'send');
+                var user = ascent && ascent.user;
+                if (user && typeof user === 'object') user = user.username || '';
+                user = user || 'climber';
+                var attempts = intOr(ascent && ascent.attempts, 0);
+                return '<li class="spray-ascent"><span><strong>' + esc(user) +
+                    '</strong> <span class="spray-ascent-sub">' +
+                    esc(triesLabel(attempts)) + '</span></span>' +
+                    '<span class="spray-ascent-style spray-style-' + esc(style) + '">' +
+                    esc(styleWord(style)) + '</span></li>';
+            };
+            var shown = ascents.slice(0, 3).map(row).join('');
+            var extra = ascents.slice(3).map(row).join('');
+            html.push('<h4 class="spray-detail-h4">Sends (' + ascents.length + ')</h4>' +
+                '<ul class="spray-ascents">' + shown + '</ul>' +
+                (extra ? '<ul class="spray-ascents spray-ascents-extra" hidden>' +
+                    extra + '</ul><button type="button" class="spray-link-btn" ' +
+                    'data-action="more-sends">Show all ' + ascents.length +
+                    ' sends</button>' : ''));
+        }
+
+        // Everything else folds away: description and the hold breakdown.
+        var roleChips = ROLE_ORDER.filter(function (role) {
+            return counts[role] > 0;
+        }).map(function (role) {
+            return '<span class="spray-role-chip" data-role="' + esc(role) + '">' +
+                '<span class="spray-role-dot" aria-hidden="true"></span>' +
+                esc(roleLabel(role)) + ' ' + counts[role] + '</span>';
+        }).join('');
+        if (description || roleChips) {
+            html.push('<details class="spray-detail-more"><summary>About and holds</summary>' +
+                '<div class="spray-detail-more-body">' +
+                (description ? '<p class="spray-description">' + esc(description) +
+                    '</p>' : '') +
+                (roleChips ? '<div class="spray-role-chips">' + roleChips + '</div>' : '') +
+                '</div></details>');
+        }
 
         if (detail.can_edit) {
             html.push('<div class="spray-owner-actions">' +
-                '<button type="button" class="btn btn-secondary" data-action="edit">' +
-                'Edit problem</button>' +
+                '<button type="button" class="btn btn-sm btn-secondary" ' +
+                'data-action="edit">Edit problem</button>' +
                 (retired ? '' :
-                    '<button type="button" class="btn btn-secondary spray-danger" ' +
-                    'data-action="retire">Retire</button>') +
+                    '<button type="button" class="btn btn-sm btn-secondary ' +
+                    'spray-danger" data-action="retire">Retire</button>') +
                 '</div>');
+        }
+
+        if (!AUTHED) {
+            html.push('<p class="spray-detail-signin"><a class="spray-link-btn" href="' +
+                esc(signInHref()) + '">Sign in to log, rate and vote</a></p>');
         }
 
         return html.join('');
@@ -2057,9 +2094,9 @@
 
     function stateFromDetail(detail) {
         if (detail.my_ascent && detail.my_ascent.attempts !== undefined) {
-            logAttempts = clampInt(detail.my_ascent.attempts, 1, 20);
+            logAttempts = clampInt(detail.my_ascent.attempts, 1, 5);
         } else if (!detail.my_ascent) {
-            logAttempts = clampInt(logAttempts, 1, 20);
+            logAttempts = clampInt(logAttempts, 1, 5);
         }
     }
 
@@ -2188,6 +2225,28 @@
         });
     }
 
+    function voteGradeDir(dir, button) {
+        if (!AUTHED) { showSignIn(); return; }
+        if (!selectedId || !selectedDetail) return;
+        var proposed = GRADES.indexOf(selectedDetail.grade || '');
+        var index = proposed;
+        if (dir === 'softer') index = Math.max(0, proposed - 1);
+        else if (dir === 'harder') index = Math.min(GRADES.length - 1, proposed + 1);
+        var grade = GRADES[index];
+        if (!grade) return;
+        var id = selectedId;
+        withWrite(button, function () {
+            return api('problems/' + id + '/grade/', {
+                method: 'POST',
+                body: {grade: grade},
+            }).then(function (payload) {
+                applyStats(payload, id);
+                toast('Grade vote saved.', 'ok');
+                loadDetail(id, {quiet: true});
+            });
+        });
+    }
+
     function rateProblem(stars, button) {
         if (!AUTHED || !selectedId) {
             showSignIn();
@@ -2255,6 +2314,12 @@
     }
 
     function onDetailClick(event) {
+        // Grade chips have no data-action: the direction is the payload.
+        var vote = event.target.closest('[data-vote-dir]');
+        if (vote && detailEl && detailEl.contains(vote) && !vote.disabled) {
+            voteGradeDir(vote.getAttribute('data-vote-dir'), vote);
+            return;
+        }
         var button = event.target.closest('[data-action]');
         if (!button || !detailEl || !detailEl.contains(button)) return;
         var action = button.getAttribute('data-action');
@@ -2277,6 +2342,13 @@
         } else if (action === 'share') {
             shareProblem(selectedDetail || (detailCache[selectedId] &&
                 detailCache[selectedId].data));
+        } else if (action === 'more-sends') {
+            var extra = detailEl.querySelector('.spray-ascents-extra');
+            if (!extra) return;
+            extra.hidden = !extra.hidden;
+            button.textContent = extra.hidden ?
+                'Show all ' + detailEl.querySelectorAll('.spray-ascent').length +
+                ' sends' : 'Show fewer';
         }
     }
 
@@ -2392,21 +2464,27 @@
     }
 
     function renderAttempts() {
-        var tries = clampInt(logAttempts, 1, 20);
+        // Tries top out at 5+: nobody counts past that on a spray wall.
+        var tries = clampInt(logAttempts, 1, 5);
         logAttempts = tries;
-        if (attemptsValueEl) attemptsValueEl.textContent = String(tries);
-        if (attemptsWordEl) attemptsWordEl.textContent = tries === 1 ? 'try' : 'tries';
+        if (attemptsValueEl) {
+            attemptsValueEl.textContent = tries >= 5 ? '5+' : String(tries);
+        }
+        if (attemptsWordEl) {
+            attemptsWordEl.textContent = tries === 1 ? 'try' : 'tries';
+        }
         if (attemptsHintEl) {
             attemptsHintEl.textContent = tries === 1 ?
                 'First go — this logs a flash.' :
-                ('Sent on try ' + tries + '. A flash is try one.');
+                (tries >= 5 ? 'Five or more — logged as 5+.' :
+                    ('Sent on try ' + tries + '. A flash is try one.'));
         }
         if (attemptsConfirm) {
             attemptsConfirm.textContent = tries === 1 ?
                 'Log the flash' : 'Log the send';
         }
         if (attemptsMinus) attemptsMinus.disabled = tries <= 1;
-        if (attemptsPlus) attemptsPlus.disabled = tries >= 20;
+        if (attemptsPlus) attemptsPlus.disabled = tries >= 5;
     }
 
     var logSheetReturn = null;
@@ -2421,7 +2499,7 @@
         }
         var ascent = item && item.my_ascent;
         if (ascent && ascent.attempts) {
-            logAttempts = clampInt(ascent.attempts, 1, 20);
+            logAttempts = clampInt(ascent.attempts, 1, 5);
         }
         if (attemptsSubEl) {
             var name = (item && item.name) || 'this climb';
@@ -2450,9 +2528,8 @@
     function confirmLog(style) {
         var id = selectedId;
         if (!id) return;
-        var attempts = clampInt(logAttempts, 1, 20);
-        var label = style === 'attempt' ? 'Attempt' :
-            (attempts === 1 ? 'Flash' : 'Send');
+        var attempts = clampInt(logAttempts, 1, 5);
+        var label = attempts === 1 ? 'Flash' : 'Send';
         if (attemptsConfirm) attemptsConfirm.disabled = true;
         api('problems/' + id + '/log/', {
             method: 'POST',
@@ -2955,24 +3032,19 @@
         }
         if (attemptsMinus) {
             attemptsMinus.addEventListener('click', function () {
-                logAttempts = clampInt(logAttempts - 1, 1, 20);
+                logAttempts = clampInt(logAttempts - 1, 1, 5);
                 renderAttempts();
             });
         }
         if (attemptsPlus) {
             attemptsPlus.addEventListener('click', function () {
-                logAttempts = clampInt(logAttempts + 1, 1, 20);
+                logAttempts = clampInt(logAttempts + 1, 1, 5);
                 renderAttempts();
             });
         }
         if (attemptsConfirm) {
             attemptsConfirm.addEventListener('click', function () {
                 confirmLog(logAttempts === 1 ? 'flash' : 'send');
-            });
-        }
-        if (attemptsTried) {
-            attemptsTried.addEventListener('click', function () {
-                confirmLog('attempt');
             });
         }
         if (attemptsClear) {
