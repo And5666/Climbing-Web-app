@@ -25,12 +25,8 @@
 - Spray problems can wear several styles at once. The editor uses
   toggle chips, cards and detail show every label, and the existing
   style filter matches any of them.
-- Light themes give the spray wall a dark tinted wall so the pastel
-  holds stay readable. The loading skeleton follows the theme and the
-  board vignette only appears once the wall is ready.
-- The spray topbar is a small header: board name, secondary Logbook and
-  Ranks, and New as the one primary action. On phones Problems stays in
-  reach and the spray sheet hides the tab bar.
+- The spray loading skeleton follows the theme and the board vignette
+  only appears once the wall is ready; the sheet hides the tab bar.
 - The spray leaderboard opens with a podium for first, second and
   third, then a fitted table. Nothing clips on a 390px phone.
 - New Summit mark: one summit line and a summit dot. Every app icon,
