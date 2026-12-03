@@ -557,6 +557,9 @@ class LeaderboardTests(ClimbTestMixin, TestCase):
         walls = {r["wall"]: r for r in data["ranks"]}
         self.assertEqual(walls["Main Wall"]["position"], 1)
         self.assertEqual(walls["Main Wall"]["of"], 1)
+        self.assertIn("profile-card", data["card_html"])
+        self.assertIn("card-tier-chalk", data["card_html"])
+        self.assertEqual(data["tier"]["key"], "chalk")
         self.assertEqual(
             self.client.get(
                 reverse("climbs:climber-detail", args=["ghost"])).status_code,

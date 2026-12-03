@@ -7,6 +7,7 @@ from django.db import IntegrityError
 from django.db.models import Avg, Count, Exists, OuterRef, Sum
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse, reverse_lazy
 from django.utils.timezone import now
 from django.views.decorators.http import require_http_methods
@@ -516,48 +517,36 @@ def set_user_sends_api(request, set_id, username):
 
 
 def climber_api(request, username):
-    """small profile for the popup when you tap a name"""
+    """small profile for the popup when you tap a name. It carries the
+    same rendered climber card as settings, so the card tier and shine
+    are part of the popup rather than a separate plain header."""
+    # Local import: accounts.views imports climbs.views for the rank
+    # helpers, so the shared card builder must not run at module load.
+    from accounts.views import _profile_card_context
+
     user = get_object_or_404(get_user_model(), username=username)
-    totals = user.ascents.filter(is_voided=False).aggregate(
-        sends=Count("id"), points=Sum("points"))
-    best = None
-    # no mystery climbs here, the hidden grade would leak. voided sends
-    # dont count either
-    for grade in user.ascents.exclude(
-            climb__tag="mystery").filter(
-            is_voided=False).values_list("climb__grade", flat=True):
-        number = grade_number(grade)
-        if number is not None and (best is None or number > best):
-            best = number
-    ranks = []
-    for wall, display in WALL_CHOICES:
-        climb_set = ClimbSet.active(wall)
-        if climb_set is None:
-            continue
-        board = _deal_positions(_leaderboard_rows(climb_set))
-        position = next(
-            (r["position"] for r in board
-             if r["user__username"] == user.username),
-            None,
-        )
-        mine = next(
-            (r for r in board if r["user__username"] == user.username), None)
-        ranks.append({
-            "wall": display,
-            "position": position,
-            "of": len(board),
-            "points": mine["total_points"] if mine else 0,
-        })
+    data = _profile_card_context(request, user)
+    data["is_owner"] = False
+    data["card_html"] = render_to_string(
+        "accounts/_profile_card.html", data, request=request)
+    ranks = [{
+        "wall": display,
+        "position": rank["position"],
+        "of": rank["of"],
+        "points": rank["points"],
+    } for display, rank in data["rank_lines"]]
     return JsonResponse({
         "username": user.username,
         "avatar": user.avatar.url if user.avatar else None,
         "since": user.date_joined.date().strftime("%d/%m/%Y"),
-        "sends": totals["sends"] or 0,
-        "points": totals["points"] or 0,
-        "best_grade": f"V{best}" if best is not None else None,
+        "sends": data["total_sends"],
+        "points": data["total_points"],
+        "best_grade": (
+            None if data["best_grade"] == "—" else data["best_grade"]),
+        "tier": data["card_tier"],
         "ranks": ranks,
+        "card_html": data["card_html"],
     })
-
 
 def _login_required_json(request):
     if not request.user.is_authenticated:
@@ -1689,7 +1678,7 @@ def manifest_view(request):
 
 
 SERVICE_WORKER_JS = """\
-const CACHE = "summit-map-v30";
+const CACHE = "summit-map-v31";
 // only cache static files from our own site. never cache html because
 // it might have someones private data. skip non get and other origins
 self.addEventListener("install", (event) => {

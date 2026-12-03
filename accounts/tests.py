@@ -106,10 +106,11 @@ class ProfilePageTests(TestCase):
         self.assertContains(response, "Delete account")
         self.assertContains(response, '<span class="stat-num">0</span>')
         self.assertContains(response, "Leaderboard")
-        # One solid sheet, not a stack of cards.
+        # The sheet plus the read-only card collection.
         self.assertContains(response, "profile-sheet")
+        self.assertContains(response, "card-collection")
         self.assertEqual(
-            response.content.decode().count('<section class="card'), 1)
+            response.content.decode().count('<section class="card'), 2)
 
     def test_profile_hides_progress_graph(self):
         # The Progress graph lives on Full stats only; the profile
@@ -307,10 +308,27 @@ class ProfilePageTests(TestCase):
         self.assertContains(response, "profile-card-avatar-media")
         self.assertContains(response, "profile-card-shine")
         self.assertContains(response, "data-card-download")
+        self.assertContains(response, 'data-card-tier="chalk"')
+        self.assertContains(response, "Card collection")
+        self.assertContains(response, "Aurora")
         self.assertNotContains(response, "profile-share-card")
         self.assertContains(response, "data-avatar-jump")
         self.assertContains(response, 'id="profile-photo"')
         self.assertContains(response, "scrollIntoView")
+
+    def test_card_tiers_follow_all_time_points(self):
+        from .card_tiers import tier_for_points, tiers_for_points
+
+        self.assertEqual(tier_for_points(0)["key"], "chalk")
+        self.assertEqual(tier_for_points(999)["key"], "chalk")
+        self.assertEqual(tier_for_points(1000)["key"], "tape")
+        self.assertEqual(tier_for_points(200000)["key"], "aurora")
+        self.assertEqual(tier_for_points(10 ** 9)["key"], "aurora")
+
+        rows = tiers_for_points(35000)
+        self.assertTrue(rows[5]["current"])
+        self.assertTrue(all(row["unlocked"] for row in rows[:6]))
+        self.assertFalse(rows[6]["unlocked"])
 
     def test_public_climber_card_is_shareable(self):
         user = self.make_user("shareme")
@@ -321,6 +339,7 @@ class ProfilePageTests(TestCase):
         self.assertContains(response, "Climber card")
         self.assertContains(response, "data-card-download")
         self.assertContains(response, 'data-card-user="shareme"')
+        self.assertContains(response, 'data-card-tier="chalk"')
         self.assertContains(response, 'property="og:title"')
 
     def test_hidden_climber_card_stays_private(self):

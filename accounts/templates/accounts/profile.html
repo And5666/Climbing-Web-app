@@ -1,5 +1,5 @@
 {% extends "climbs/base.html" %}
-{% load static %}
+{% load static humanize %}
 
 {% block title %}Settings{% endblock %}
 
@@ -16,7 +16,34 @@
         </div>
     </header>
 
-    {% include "accounts/_profile_card.html" with card_user=user total_sends=total_sends total_points=total_points best_grade=best_grade rank_lines=rank_lines is_owner=True %}
+    {% include "accounts/_profile_card.html" with card_user=user total_sends=total_sends total_points=total_points best_grade=best_grade rank_lines=rank_lines card_tier=card_tier is_owner=True %}
+    <p class="profile-card-hint">Tilt your phone — or drag the card — to catch the light.</p>
+
+    <section class="card card-collection" aria-labelledby="card-collection-title">
+        <div class="card-collection-head">
+            <div>
+                <span class="page-eyebrow">All-time points</span>
+                <h2 id="card-collection-title">Card collection</h2>
+                <p>You’re on <strong>{{ card_tier.name }}</strong>{% if card_next %} — {{ card_points_to_next|intcomma }} points to {{ card_next.name }}{% else %} — the top card{% endif %}.</p>
+            </div>
+            <span class="card-collection-badge card-tier-{{ card_tier.key }}">{{ card_tier.name }}</span>
+        </div>
+        <div class="card-tier-grid" role="list" aria-label="Climber cards by all-time points">
+            {% for tier in card_tiers %}
+                <article class="card-tier-tile card-tier-{{ tier.key }}{% if tier.current %} is-current{% endif %}{% if not tier.unlocked %} is-locked{% endif %}" role="listitem">
+                    <span class="card-tier-tile-shine" aria-hidden="true"></span>
+                    <span class="card-tier-tile-top">
+                        <span class="card-tier-tile-brand">summit_map</span>
+                        <span class="card-tier-tile-state">{% if tier.current %}You{% elif tier.unlocked %}Earned{% else %}Locked{% endif %}</span>
+                    </span>
+                    <strong class="card-tier-tile-name">{{ tier.name }}</strong>
+                    <span class="card-tier-tile-points">{% if tier.min_points %}{{ tier.min_points|intcomma }} pts{% else %}Start{% endif %}</span>
+                    <span class="card-tier-tile-blurb">{{ tier.blurb }}</span>
+                </article>
+            {% endfor %}
+        </div>
+        <p class="card-collection-note">Aurora is the year card — about three quarters of every set for twelve months.</p>
+    </section>
 
     <section class="card profile-sheet">
         {% if user.is_staff %}
@@ -393,5 +420,4 @@
         });
     })();
 </script>
-<script src="{% static 'accounts/card.js' %}" defer></script>
 {% endblock %}

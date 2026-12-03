@@ -9,15 +9,12 @@
 (function () {
     'use strict';
 
-    var card = document.querySelector('.profile-card');
-    if (!card) return;
-
     var reduceMotion = window.matchMedia &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     /* --- Sheen ------------------------------------------------------- */
 
-    function initSheen() {
+    function initSheen(card) {
         var shine = card.querySelector('.profile-card-shine');
         if (!shine) return;
         card.classList.add('is-shiny');
@@ -75,14 +72,19 @@
             listenForTilt();
         }
 
-        card.addEventListener('pointermove', function (event) {
-            if (event.pointerType === 'touch') return;
+        function pointAt(event) {
             var box = card.getBoundingClientRect();
             move(((event.clientX - box.left) / box.width) * 100,
                  ((event.clientY - box.top) / box.height) * 100,
                  ((event.clientX - box.left) / box.width - 0.5) * 24);
-        });
-        card.addEventListener('pointerleave', function () {
+        }
+
+        // Touch uses the same path as the mouse: a finger dragged across
+        // the card is the fallback when the browser has no motion sensor.
+        card.addEventListener('pointerdown', pointAt);
+        card.addEventListener('pointermove', pointAt);
+        card.addEventListener('pointerleave', function (event) {
+            if (event.pointerType === 'touch') return;
             move(58, 28, 0);
         });
     }
@@ -138,7 +140,8 @@
         return true;
     }
 
-    function renderCard() {
+    function renderCard(cardEl) {
+        var card = cardEl;
         var width = 1080;
         var height = 720;
         var canvas = document.createElement('canvas');
@@ -151,8 +154,14 @@
         var muted = cssVar('--muted', '#94a3b3');
         var border = cssVar('--border-soft', 'rgba(255,255,255,.12)');
         var accent = cssVar('--accent', '#6ee7b7');
-        var accentInk = cssVar('--accent-ink', '#061018');
         var star = cssVar('--star', '#f5c451');
+        var tagEl = card.querySelector('.profile-card-tag');
+        var tierName = bodyText(tagEl, 'Climber card').toUpperCase();
+        var tierColor = tagEl ? window.getComputedStyle(tagEl).color : accent;
+        var shineEl = card.querySelector('.profile-card-shine');
+        var tierShine = shineEl
+            ? (parseFloat(window.getComputedStyle(shineEl).opacity) || 0)
+            : 0;
 
         var identity = card.querySelector('.profile-card-identity h2');
         var display = window.getComputedStyle(identity).fontFamily;
@@ -186,7 +195,25 @@
         }
         ctx.globalAlpha = 1;
 
-        ctx.strokeStyle = accent;
+        // Tier foil: the higher the card, the more it catches the light.
+        var tierGlow = ctx.createRadialGradient(950, 30, 0, 950, 30, 460);
+        tierGlow.addColorStop(0, tierColor);
+        tierGlow.addColorStop(1, 'transparent');
+        ctx.globalAlpha = Math.min(0.16, tierShine * 0.2);
+        ctx.fillStyle = tierGlow;
+        ctx.fillRect(0, 0, width, height);
+        ctx.globalAlpha = 1;
+
+        var foil = ctx.createLinearGradient(0, height, width, 0);
+        foil.addColorStop(0.3, 'transparent');
+        foil.addColorStop(0.46, tierColor);
+        foil.addColorStop(0.54, 'transparent');
+        ctx.globalAlpha = Math.min(0.11, tierShine * 0.16);
+        ctx.fillStyle = foil;
+        ctx.fillRect(0, 0, width, height);
+        ctx.globalAlpha = 1;
+
+        ctx.strokeStyle = tierColor;
         ctx.globalAlpha = 0.20;
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -206,16 +233,16 @@
         ctx.fillText('_map', pad + summitWidth, 78);
 
         ctx.font = '700 17px ' + display;
-        var tag = 'CLIMBER CARD';
+        var tag = tierName;
         var tagWidth = ctx.measureText(tag).width + 34;
         var tagX = width - pad - tagWidth;
         roundRect(ctx, tagX, 52, tagWidth, 36, 18);
-        ctx.strokeStyle = accent;
+        ctx.strokeStyle = tierColor;
         ctx.globalAlpha = 0.55;
         ctx.lineWidth = 1.5;
         ctx.stroke();
         ctx.globalAlpha = 1;
-        ctx.fillStyle = accent;
+        ctx.fillStyle = tierColor;
         ctx.fillText(tag, tagX + 17, 76);
 
         // Avatar.
@@ -366,7 +393,7 @@
         ctx.font = '400 19px ' + mono;
         ctx.fillText('summit.andw.net', pad, 664);
 
-        ctx.fillStyle = accent;
+        ctx.fillStyle = tierColor;
         ctx.beginPath();
         ctx.arc(width - pad - 7, 657, 7, 0, Math.PI * 2);
         ctx.fill();
@@ -375,10 +402,13 @@
     }
 
     function downloadCard(button) {
+        var cardEl = button.closest('.profile-card') ||
+            document.querySelector('.profile-card');
+        if (!cardEl) return;
         var username = (button.dataset.cardUser || 'climber')
             .replace(/[^a-z0-9_-]+/gi, '-');
         try {
-            var canvas = renderCard();
+            var canvas = renderCard(cardEl);
             var link = document.createElement('a');
             link.href = canvas.toDataURL('image/png');
             link.download = 'summit-map-' + username + '.png';
@@ -393,12 +423,31 @@
         }
     }
 
-    initSheen();
+    function initCard(cardEl) {
+        if (cardEl.dataset.cardReady) return;
+        cardEl.dataset.cardReady = '1';
+        initSheen(cardEl);
+    }
 
-    var buttons = document.querySelectorAll('[data-card-download]');
-    Array.prototype.forEach.call(buttons, function (button) {
-        button.addEventListener('click', function () {
-            downloadCard(button);
-        });
+    function initCards(root) {
+        var scope = root || document;
+        if (scope.nodeType === 1 && scope.matches('.profile-card')) {
+            initCard(scope);
+        }
+        if (!scope.querySelectorAll) return;
+        Array.prototype.forEach.call(
+            scope.querySelectorAll('.profile-card'), initCard);
+    }
+
+    // The popup inserts its card after a fetch, so expose the init for
+    // base.html and use one delegated handler for every download.
+    window.summitCardsInit = initCards;
+    document.addEventListener('click', function (event) {
+        var button = event.target.closest('[data-card-download]');
+        if (!button) return;
+        event.preventDefault();
+        downloadCard(button);
     });
+
+    initCards(document);
 })();

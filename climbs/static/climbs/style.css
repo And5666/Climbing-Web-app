@@ -4536,6 +4536,15 @@ button.user-chip:hover {
     margin-top: 0.8rem;
 }
 
+#user-card .profile-card { margin-top: 18px; margin-bottom: 10px; }
+#user-card .profile-card-foot { flex-wrap: wrap; }
+#user-card .profile-card-actions { width: 100%; }
+#user-card .profile-card-actions .btn {
+    width: 100%;
+    margin-top: 0;
+    justify-content: center;
+}
+
 /* --- Admin --- */
 .admin-bar {
     position: fixed;
@@ -7930,10 +7939,12 @@ body:has(#spray-panel.open) .tabbar { transform: translateY(110%); }
 #user-card .user-x {
     top: 10px;
     right: 10px;
+    z-index: 3;
     width: 36px;
     height: 36px;
     border: 1px solid var(--border-soft);
     border-radius: 50%;
+    background: var(--surface);
     font-size: 1.1rem;
     line-height: 1;
 }
@@ -9294,20 +9305,31 @@ body:has(#spray-panel.open) .tabbar { transform: translateY(110%); }
     --shine-x: 58%;
     --shine-y: 28%;
     --shine-tilt: 0deg;
+    --shine-opacity: 0.6;
+    --shine-base: rgba(255, 255, 255, 0.26);
+    --shine-a: rgba(94, 203, 255, 0.17);
+    --shine-b: rgba(255, 117, 214, 0.14);
+    --shine-c: rgba(255, 229, 137, 0.17);
+    --tier-color: var(--accent);
+    --tier-border: var(--border-soft);
+    --tier-glow: transparent;
     position: relative;
     isolation: isolate;
     overflow: hidden;
     margin: 0 0 14px;
     padding: 18px 20px 15px;
-    border: 1px solid var(--border-soft);
+    border: 1px solid var(--tier-border);
+    /* Vertical scroll stays native; a sideways drag lands on the
+       sheen instead of fighting the page. */
+    touch-action: pan-y;
     border-radius: 18px;
     background:
         radial-gradient(120% 120% at 88% -10%,
-            color-mix(in srgb, var(--accent) 24%, transparent),
+            color-mix(in srgb, var(--tier-color) 24%, transparent),
             transparent 56%),
         linear-gradient(135deg,
             var(--surface) 0%,
-            color-mix(in srgb, var(--surface-2) 84%, var(--accent) 16%) 100%);
+            color-mix(in srgb, var(--surface-2) 84%, var(--tier-color) 16%) 100%);
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
 }
 
@@ -9334,9 +9356,9 @@ body:has(#spray-panel.open) .tabbar { transform: translateY(110%); }
     z-index: -1;
     width: 230px;
     height: 230px;
-    border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+    border: 1px solid color-mix(in srgb, var(--tier-color) 32%, transparent);
     border-radius: 50%;
-    box-shadow: 0 0 0 22px color-mix(in srgb, var(--accent) 5%, transparent);
+    box-shadow: 0 0 0 22px color-mix(in srgb, var(--tier-color) 5%, transparent);
     pointer-events: none;
 }
 
@@ -9351,21 +9373,121 @@ body:has(#spray-panel.open) .tabbar { transform: translateY(110%); }
     border-radius: inherit;
     background:
         radial-gradient(150px 96px at var(--shine-x) var(--shine-y),
-            rgba(255, 255, 255, 0.26), transparent 72%),
+            var(--shine-base), transparent 72%),
         linear-gradient(calc(112deg + var(--shine-tilt)),
             transparent 24%,
-            rgba(94, 203, 255, 0.17) 37%,
-            rgba(255, 117, 214, 0.14) 49%,
-            rgba(255, 229, 137, 0.17) 61%,
+            var(--shine-a) 37%,
+            var(--shine-b) 49%,
+            var(--shine-c) 61%,
             transparent 75%);
     background-size: 100% 100%, 210% 210%;
     background-position: center, var(--shine-x) var(--shine-y);
-    opacity: 0.72;
+    opacity: var(--shine-opacity);
     pointer-events: none;
     transition: opacity 0.5s ease;
 }
 
-.profile-card.is-shiny .profile-card-shine { opacity: 0.88; }
+/* Card tiers: all-time points buy foil, a warmer border and a glow.
+   Chalk is deliberately plain; Aurora is the moving iridescent card. */
+.card-tier-chalk {
+    --shine-opacity: 0;
+}
+.card-tier-tape {
+    --tier-color: #b6c0ca;
+    --shine-opacity: 0.2;
+    --shine-base: rgba(255, 255, 255, 0.24);
+    --shine-a: rgba(255, 255, 255, 0.12);
+    --shine-b: rgba(255, 255, 255, 0.10);
+    --shine-c: rgba(255, 255, 255, 0.12);
+}
+.card-tier-granite {
+    --tier-color: #93a1ae;
+    --tier-border: color-mix(in srgb, #93a1ae 45%, var(--border-soft));
+    --shine-opacity: 0.32;
+    --shine-base: rgba(220, 235, 245, 0.26);
+    --shine-a: rgba(142, 185, 210, 0.16);
+    --shine-b: rgba(200, 220, 235, 0.13);
+    --shine-c: rgba(120, 150, 175, 0.16);
+}
+.card-tier-bronze {
+    --tier-color: #d09462;
+    --tier-border: color-mix(in srgb, #d09462 48%, var(--border-soft));
+    --tier-glow: color-mix(in srgb, #d09462 18%, transparent);
+    --shine-opacity: 0.42;
+    --shine-base: rgba(255, 236, 214, 0.26);
+    --shine-a: rgba(232, 164, 104, 0.20);
+    --shine-b: rgba(255, 206, 154, 0.16);
+    --shine-c: rgba(176, 108, 58, 0.16);
+}
+.card-tier-silver {
+    --tier-color: #cfd8e1;
+    --tier-border: color-mix(in srgb, #cfd8e1 52%, var(--border-soft));
+    --tier-glow: color-mix(in srgb, #cfd8e1 20%, transparent);
+    --shine-opacity: 0.52;
+    --shine-base: rgba(255, 255, 255, 0.32);
+    --shine-a: rgba(205, 225, 245, 0.20);
+    --shine-b: rgba(235, 245, 255, 0.17);
+    --shine-c: rgba(160, 185, 205, 0.18);
+}
+.card-tier-gold {
+    --tier-color: #e7b94b;
+    --tier-border: color-mix(in srgb, #e7b94b 55%, var(--border-soft));
+    --tier-glow: color-mix(in srgb, #e7b94b 24%, transparent);
+    --shine-opacity: 0.62;
+    --shine-base: rgba(255, 246, 210, 0.32);
+    --shine-a: rgba(246, 198, 88, 0.22);
+    --shine-b: rgba(255, 229, 145, 0.19);
+    --shine-c: rgba(201, 143, 48, 0.18);
+}
+.card-tier-diamond {
+    --tier-color: #8fdcf5;
+    --tier-border: color-mix(in srgb, #8fdcf5 52%, var(--border-soft));
+    --tier-glow: color-mix(in srgb, #8fdcf5 25%, transparent);
+    --shine-opacity: 0.7;
+    --shine-base: rgba(235, 253, 255, 0.36);
+    --shine-a: rgba(126, 224, 255, 0.24);
+    --shine-b: rgba(216, 246, 255, 0.19);
+    --shine-c: rgba(150, 195, 235, 0.20);
+}
+.card-tier-aurora {
+    --tier-color: #c7a4ff;
+    --tier-border: color-mix(in srgb, #a9d6ff 48%, #d8a7ff 34%);
+    --tier-glow: color-mix(in srgb, #b48cff 26%, transparent);
+    --shine-opacity: 0.78;
+    --shine-base: rgba(240, 250, 255, 0.34);
+    --shine-a: rgba(102, 220, 255, 0.24);
+    --shine-b: rgba(244, 126, 236, 0.20);
+    --shine-c: rgba(255, 232, 128, 0.22);
+}
+
+.profile-card[data-card-tier="bronze"],
+.profile-card[data-card-tier="silver"],
+.profile-card[data-card-tier="gold"],
+.profile-card[data-card-tier="diamond"],
+.profile-card[data-card-tier="aurora"] {
+    box-shadow:
+        0 16px 40px rgba(0, 0, 0, 0.16),
+        0 0 30px var(--tier-glow);
+}
+
+.profile-card[data-card-tier="diamond"] .profile-card-tag,
+.profile-card[data-card-tier="aurora"] .profile-card-tag {
+    box-shadow: inset 0 0 12px color-mix(in srgb, var(--tier-color) 12%, transparent);
+}
+
+.profile-card[data-card-tier="aurora"] .profile-card-shine {
+    animation: card-aurora 16s linear infinite;
+}
+
+@keyframes card-aurora {
+    to { filter: hue-rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .profile-card[data-card-tier="aurora"] .profile-card-shine {
+        animation: none;
+    }
+}
 
 .profile-card-top,
 .profile-card-body {
@@ -9392,9 +9514,9 @@ body:has(#spray-panel.open) .tabbar { transform: translateY(110%); }
 
 .profile-card-tag {
     padding: 2px 7px;
-    border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border-soft));
+    border: 1px solid color-mix(in srgb, var(--tier-color) 42%, var(--border-soft));
     border-radius: 999px;
-    color: var(--accent);
+    color: color-mix(in srgb, var(--tier-color) 74%, var(--text));
     font-family: var(--font-display);
     font-size: 0.52rem;
     font-weight: 700;
@@ -9594,6 +9716,136 @@ button.profile-card-avatar:focus-visible { outline: 2px solid var(--accent); out
 }
 
 .profile-card-actions .btn svg { flex-shrink: 0; }
+
+/* Settings card collection: every tier visible, current one marked. */
+.card-collection { padding: 18px 20px 16px; }
+.card-collection-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+.card-collection-head h2 {
+    margin: 2px 0 4px;
+    font-size: 1.05rem;
+}
+.card-collection-head p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.76rem;
+    line-height: 1.45;
+}
+.card-collection-head strong { color: var(--text); }
+.card-collection-badge {
+    flex-shrink: 0;
+    padding: 4px 9px;
+    border: 1px solid var(--tier-border, var(--border-soft));
+    border-radius: 999px;
+    color: color-mix(in srgb, var(--tier-color, var(--accent)) 74%, var(--text));
+    font-family: var(--font-display);
+    font-size: 0.56rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.card-tier-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 14px;
+}
+.card-tier-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-height: 118px;
+    padding: 10px 11px 11px;
+    overflow: hidden;
+    border: 1px solid var(--tier-border, var(--border-soft));
+    border-radius: 12px;
+    background: var(--surface-2);
+}
+.card-tier-tile-shine {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(110px 75px at 72% 18%,
+            var(--shine-base, rgba(255, 255, 255, 0.24)),
+            transparent 72%),
+        linear-gradient(116deg,
+            transparent 26%,
+            var(--shine-a, rgba(94, 203, 255, 0.16)) 40%,
+            var(--shine-b, rgba(255, 117, 214, 0.13)) 50%,
+            var(--shine-c, rgba(255, 229, 137, 0.16)) 60%,
+            transparent 74%);
+    opacity: var(--shine-opacity, 0);
+}
+.card-tier-tile-top,
+.card-tier-tile-name,
+.card-tier-tile-points,
+.card-tier-tile-blurb { position: relative; z-index: 1; }
+.card-tier-tile-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px;
+}
+.card-tier-tile-brand {
+    color: var(--muted);
+    font-family: ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, monospace;
+    font-size: 0.48rem;
+    font-weight: 700;
+}
+.card-tier-tile-state {
+    color: var(--tier-color, var(--accent));
+    font-size: 0.48rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+.card-tier-tile-name {
+    margin-top: 8px;
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+.card-tier-tile-points {
+    color: var(--muted);
+    font-family: ui-monospace, "Cascadia Mono", Menlo, monospace;
+    font-size: 0.55rem;
+}
+.card-tier-tile-blurb {
+    margin-top: auto;
+    color: var(--muted);
+    font-size: 0.56rem;
+    line-height: 1.35;
+}
+.card-tier-tile.is-locked { opacity: 0.62; }
+.card-tier-tile.is-current {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.card-tier-tile.is-current .card-tier-tile-state { color: var(--accent); }
+.card-collection-note {
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: 0.62rem;
+    line-height: 1.4;
+}
+.profile-card-hint {
+    margin: -5px 2px 14px;
+    color: var(--muted);
+    font-size: 0.64rem;
+    line-height: 1.4;
+}
+
+@media (min-width: 700px) {
+    .card-tier-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 
 /* The public card gets a little more air and no edit affordance. */
 .climber-card-page {

@@ -13,6 +13,7 @@ from django.views.decorators.http import require_POST
 
 from climbs.models import GRADE_CHOICES, WALL_CHOICES, ClimbSet, grade_number
 
+from .card_tiers import next_tier, tier_for_points, tiers_for_points
 from .forms import DeleteAccountForm, ProfileForm
 
 STAT_METRICS = (
@@ -671,12 +672,14 @@ def _profile_card_context(request, profile_user):
     ranks = _wall_ranks(profile_user)
     rank_lines = [(display, ranks[wall])
                   for wall, display in WALL_CHOICES if wall in ranks]
+    points = totals["points"] or 0
     return {
         "card_user": profile_user,
         "total_sends": totals["sends"] or 0,
-        "total_points": totals["points"] or 0,
+        "total_points": points,
         "best_grade": f"V{best}" if best else "—",
         "rank_lines": rank_lines,
+        "card_tier": tier_for_points(points),
         "card_url": request.build_absolute_uri(reverse(
             "accounts:climber-card", args=[profile_user.username])),
     }
@@ -690,8 +693,14 @@ def profile_view(request):
     # down every time you open profile
     password_form.fields["old_password"].widget.attrs.pop(
         "autofocus", None)
+    next_card = next_tier(card["total_points"])
     return render(request, "accounts/profile.html", {
         **card,
+        "card_tiers": tiers_for_points(card["total_points"]),
+        "card_next": next_card,
+        "card_points_to_next": (
+            max(0, next_card["min_points"] - card["total_points"])
+            if next_card else 0),
         "profile_form": ProfileForm(instance=request.user),
         "password_form": password_form,
         "delete_form": DeleteAccountForm(request.user),

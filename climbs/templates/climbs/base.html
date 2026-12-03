@@ -303,29 +303,33 @@
                         '/climbers/' + encodeURIComponent(username) + '/');
                     if (!res.ok) throw new Error('missing');
                     const u = await res.json();
-                    const pic = u.avatar
-                        ? '<img src="' + esc(u.avatar) + '" alt="" class="climber-avatar">'
-                        : '<span class="climber-avatar avatar-fallback" aria-hidden="true">' +
-                          esc((u.username || '?').charAt(0).toUpperCase()) + '</span>';
-                    const ranks = (u.ranks || []).map(r =>
-                        '<span class="climber-rank"><span>' + esc(r.wall) + '</span>' +
-                        (r.position
-                            ? '<strong>#' + r.position + ' of ' + r.of + '</strong>'
-                            : '<strong class="muted">unranked</strong>') + '</span>'
-                    ).join('');
-                    let html =
-                        '<header class="climber-head">' + pic +
-                        '<div class="climber-identity">' +
-                        '<span class="climber-eyebrow">Climber</span>' +
-                        '<h3 class="climber-name">' + esc(u.username) + '</h3>' +
-                        '<p class="climber-since">Climbing since ' + esc(u.since) + '</p>' +
-                        '</div></header>' +
-                        '<div class="climber-stats">' +
-                        '<div><strong>' + u.sends + '</strong><span>sends</span></div>' +
-                        '<div><strong>' + u.points + '</strong><span>points</span></div>' +
-                        '<div><strong>' + esc(u.best_grade || '—') + '</strong><span>best grade</span></div>' +
-                        '</div>' +
-                        (ranks ? '<div class="climber-ranks">' + ranks + '</div>' : '');
+                    let html = u.card_html || '';
+                    if (!html) {
+                        // Older server: keep the simple header as a fallback.
+                        const pic = u.avatar
+                            ? '<img src="' + esc(u.avatar) + '" alt="" class="climber-avatar">'
+                            : '<span class="climber-avatar avatar-fallback" aria-hidden="true">' +
+                              esc((u.username || '?').charAt(0).toUpperCase()) + '</span>';
+                        const ranks = (u.ranks || []).map(r =>
+                            '<span class="climber-rank"><span>' + esc(r.wall) + '</span>' +
+                            (r.position
+                                ? '<strong>#' + r.position + ' of ' + r.of + '</strong>'
+                                : '<strong class="muted">unranked</strong>') + '</span>'
+                        ).join('');
+                        html =
+                            '<header class="climber-head">' + pic +
+                            '<div class="climber-identity">' +
+                            '<span class="climber-eyebrow">Climber</span>' +
+                            '<h3 class="climber-name">' + esc(u.username) + '</h3>' +
+                            '<p class="climber-since">Climbing since ' + esc(u.since) + '</p>' +
+                            '</div></header>' +
+                            '<div class="climber-stats">' +
+                            '<div><strong>' + u.sends + '</strong><span>sends</span></div>' +
+                            '<div><strong>' + u.points + '</strong><span>points</span></div>' +
+                            '<div><strong>' + esc(u.best_grade || '—') + '</strong><span>best grade</span></div>' +
+                            '</div>' +
+                            (ranks ? '<div class="climber-ranks">' + ranks + '</div>' : '');
+                    }
                     if (setId) {
                         try {
                             const r2 = await fetch(
@@ -373,6 +377,7 @@
                         } catch (e2) { /* profile still stands without the log */ }
                     }
                     body.innerHTML = html;
+                    if (window.summitCardsInit) window.summitCardsInit(body);
                     const closeBtn = card.querySelector('.user-x');
                     if (closeBtn) closeBtn.focus({preventScroll: true});
                     const sendToggle = body.querySelector('#send-log-toggle');
@@ -628,6 +633,7 @@
     </script>
 
     <script src="{% static 'climbs/share.js' %}" defer></script>
+    <script src="{% static 'accounts/card.js' %}" defer></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

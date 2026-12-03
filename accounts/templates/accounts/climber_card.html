@@ -11,11 +11,10 @@
         </a>
         <span class="page-eyebrow">Climber card</span>
     </header>
-    {% include "accounts/_profile_card.html" with card_user=card_user total_sends=total_sends total_points=total_points best_grade=best_grade rank_lines=rank_lines is_owner=False %}
+    {% include "accounts/_profile_card.html" with card_user=card_user total_sends=total_sends total_points=total_points best_grade=best_grade rank_lines=rank_lines card_tier=card_tier is_owner=False %}
     <p class="climber-card-note">Shared from Summit Map · the wall map and logbook.</p>
 </div>
 {% endblock %}
 
 {% block scripts %}
-<script src="{% static 'accounts/card.js' %}" defer></script>
 {% endblock %}
