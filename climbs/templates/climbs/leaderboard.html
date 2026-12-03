@@ -47,7 +47,9 @@
                 {% if wall.rows %}
                     <div class="ranks-podium" style="--podium-count: {{ wall.podium|length }};" aria-label="Top three climbers">
                         {% for row in wall.podium %}
-                            <article class="podium-card place-{{ row.place }} rank-{{ row.position }}{% if row.user__username == user.username %} is-you{% endif %}">
+                            <article class="podium-card place-{{ row.place }} rank-{{ row.position }}{% if row.user__username == user.username %} is-you{% endif %}"
+                                     role="button" tabindex="0" data-username="{{ row.user__username }}"{% if wall.selected_set %} data-set-id="{{ wall.selected_set.id }}"{% endif %}
+                                     aria-label="View {{ row.user__username }} — {{ row.total_points }} points, number {{ row.position }}">
                                 <div class="podium-rank">
                                     <span class="podium-medal" aria-hidden="true">{{ row.position }}</span>
                                     {% if row.position == 1 %}
@@ -59,7 +61,7 @@
                                 {% else %}
                                     <span class="avatar-xs avatar-fallback podium-avatar" aria-hidden="true">{{ row.user__username|first|upper }}</span>
                                 {% endif %}
-                                <button class="podium-name" type="button" data-username="{{ row.user__username }}"{% if wall.selected_set %} data-set-id="{{ wall.selected_set.id }}"{% endif %}>{{ row.user__username }}</button>
+                                <span class="podium-name">{{ row.user__username }}</span>
                                 <div class="podium-points">{{ row.total_points }}<span>pts</span></div>
                                 <div class="podium-meta">{{ row.climb_count }} climb{{ row.climb_count|pluralize }}</div>
                                 <div class="podium-bar" aria-hidden="true"><i style="width:{{ row.podium_pct }}%"></i></div>
@@ -80,9 +82,13 @@
                                 </thead>
                                 <tbody>
                                     {% for row in wall.rows|slice:"3:" %}
-                                        <tr class="{% if row.user__username == user.username %}me {% endif %}{% if forloop.counter > 7 %}extra-row{% endif %}"{% if forloop.counter > 7 %} hidden{% endif %}>
+                                        <tr class="{% if row.user__username == user.username %}me {% endif %}{% if forloop.counter > 7 %}extra-row{% endif %}"
+                                            data-username="{{ row.user__username }}"{% if wall.selected_set %} data-set-id="{{ wall.selected_set.id }}"{% endif %}
+                                            role="button" tabindex="0"
+                                            aria-label="View {{ row.user__username }} — {{ row.total_points }} points, number {{ row.position }}"
+                                            {% if forloop.counter > 7 %}hidden{% endif %}>
                                             <td>{{ row.position }}</td>
-                                            <td><button class="user-chip row-user" data-username="{{ row.user__username }}"{% if wall.selected_set %} data-set-id="{{ wall.selected_set.id }}"{% endif %} type="button">{% if row.user__avatar %}<img src="{% get_media_prefix %}{{ row.user__avatar }}" alt="" class="avatar-xs">{% else %}<span class="avatar-xs avatar-fallback" aria-hidden="true">{{ row.user__username|first|upper }}</span>{% endif %}<span class="user-chip-name">{{ row.user__username }}</span></button></td>
+                                            <td><span class="row-user">{% if row.user__avatar %}<img src="{% get_media_prefix %}{{ row.user__avatar }}" alt="" class="avatar-xs">{% else %}<span class="avatar-xs avatar-fallback" aria-hidden="true">{{ row.user__username|first|upper }}</span>{% endif %}<span class="user-chip-name">{{ row.user__username }}</span></span></td>
                                             <td>{{ row.climb_count }}</td>
                                             <td>{{ row.total_points }}</td>
                                         </tr>

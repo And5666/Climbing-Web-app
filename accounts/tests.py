@@ -299,17 +299,18 @@ class ProfilePageTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("login", response["Location"])
 
-    def test_profile_has_share_card_and_avatar_jump(self):
+    def test_profile_has_download_card_and_avatar_jump(self):
         user = self.make_user("cardy")
         self.client.force_login(user)
         response = self.client.get(reverse("accounts:profile"))
         self.assertContains(response, "profile-card")
-        self.assertContains(response, 'id="profile-share-card"')
+        self.assertContains(response, "profile-card-avatar-media")
+        self.assertContains(response, "profile-card-shine")
+        self.assertContains(response, "data-card-download")
+        self.assertNotContains(response, "profile-share-card")
         self.assertContains(response, "data-avatar-jump")
         self.assertContains(response, 'id="profile-photo"')
         self.assertContains(response, "scrollIntoView")
-        self.assertContains(
-            response, reverse("accounts:climber-card", args=["cardy"]))
 
     def test_public_climber_card_is_shareable(self):
         user = self.make_user("shareme")
@@ -318,7 +319,8 @@ class ProfilePageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "shareme")
         self.assertContains(response, "Climber card")
-        self.assertContains(response, 'data-card-url="http://testserver' + url + '"')
+        self.assertContains(response, "data-card-download")
+        self.assertContains(response, 'data-card-user="shareme"')
         self.assertContains(response, 'property="og:title"')
 
     def test_hidden_climber_card_stays_private(self):

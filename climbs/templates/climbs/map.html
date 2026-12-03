@@ -52,10 +52,13 @@
     <div class="map-stage">
         <div class="map-canvas-head">
             <div class="map-canvas-title">
-                <span class="map-canvas-eyebrow">{{ wall_summary }}</span>
                 <span class="map-canvas-set">{{ set_summary }}</span>
+                <span class="map-canvas-meta">
+                    <span class="map-canvas-eyebrow">{{ wall_summary }}</span>
+                    <span class="map-canvas-meta-sep" aria-hidden="true">·</span>
+                    <span class="map-progress" id="map-progress" aria-live="polite"></span>
+                </span>
             </div>
-            <div class="map-progress" id="map-progress" aria-live="polite"></div>
         </div>
         {% if has_sets %}
         <button type="button" class="map-filter-btn" id="filter-open" aria-label="Filters" aria-haspopup="dialog" aria-controls="filter-panel" aria-expanded="false">
@@ -688,11 +691,13 @@
         function paintMapProgress() {
             const el = document.getElementById('map-progress');
             if (!el) return;
+            const head = document.querySelector('.map-canvas-head');
             const markers = document.querySelectorAll('.climb-marker');
             const total = markers.length;
             if (!AUTHED) {
                 el.innerHTML = '<span><strong>' + total + '</strong> climbs</span>';
                 el.setAttribute('aria-label', total + ' climbs on this wall');
+                if (head) head.style.setProperty('--map-progress', '0%');
                 return;
             }
             let sent = 0;
@@ -701,9 +706,10 @@
             });
             const pct = total ? Math.round((sent / total) * 100) : 0;
             el.innerHTML = '<span><strong>' + sent + '</strong> / ' + total +
-                ' sent</span><i style="--p:' + pct + '%"></i>';
+                ' sent</span>';
             el.setAttribute('aria-label',
                 sent + ' of ' + total + ' climbs sent');
+            if (head) head.style.setProperty('--map-progress', pct + '%');
         }
 
         document.querySelectorAll('[data-marker-filter]').forEach(b => {

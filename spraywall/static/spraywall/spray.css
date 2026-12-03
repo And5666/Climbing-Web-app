@@ -142,7 +142,7 @@
    the rest and lets the role rings do the work. */
 .spray-wall svg .hold {
     opacity: 1;
-    transition: opacity 0.18s ease;
+    transition: opacity 0.18s ease, filter 0.18s ease;
 }
 
 .spray-wall.is-lighting svg .hold {
@@ -153,13 +153,15 @@
     opacity: 1;
 }
 
-/* Light themes need a gentler dim: 0.35 on paper leaves the unlit holds
-   nearly invisible. */
+/* On paper themes a translucent hold stays bright and washes the wall
+   out. Darken the holds that are not part of the problem instead; the
+   lit ones keep their full colour and the wall stops glaring. */
 :root[data-theme="modern"] .spray-wall.is-lighting svg .hold:not(.is-lit),
 :root[data-theme="blueprint"] .spray-wall.is-lighting svg .hold:not(.is-lit),
 :root[data-theme="clay"] .spray-wall.is-lighting svg .hold:not(.is-lit),
 :root[data-theme="notebook"] .spray-wall.is-lighting svg .hold:not(.is-lit) {
-    opacity: 0.52;
+    opacity: 1;
+    filter: brightness(0.62) saturate(0.78);
 }
 
 .spray-layout.is-editing .spray-viewport {

@@ -705,6 +705,8 @@ class LeaderboardTests(ClimbTestMixin, TestCase):
         self.assertIn('rank-1', content)
         self.assertIn('rank-2', content)
         self.assertIn('rank-3', content)
+        # The whole podium step and whole table row are the button.
+        self.assertGreaterEqual(content.count('role="button" tabindex="0"'), 4)
         css_path = finders.find("climbs/style.css")
         with open(css_path) as f:
             css = f.read()

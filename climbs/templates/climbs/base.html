@@ -405,7 +405,15 @@
                 if (e.target.closest('[data-close-user]')) closeCard();
             });
             document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && card.classList.contains('open')) closeCard();
+                if (e.key === 'Escape' && card.classList.contains('open')) {
+                    closeCard();
+                    return;
+                }
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                const person = e.target.closest('[data-username][role="button"]');
+                if (!person) return;
+                e.preventDefault();
+                openCard(person.dataset.username, person.dataset.setId);
             });
         })();
     </script>
