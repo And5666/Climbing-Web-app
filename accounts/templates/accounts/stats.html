@@ -1,180 +1,290 @@
 {% extends "climbs/base.html" %}
 
-{% block title %}My stats{% endblock %}
+{% block title %}Your stats{% endblock %}
 
 {% block content %}
-<div class="narrow">
-    <section class="card">
-        <div class="profile-head">
-            {% if user.avatar %}
-                <img src="{{ user.avatar.url }}" alt="Your profile picture" class="avatar-lg">
+<div class="stats-page" data-range="{{ span }}" data-wall="{{ wall }}" data-metric="{{ metric }}">
+    <header class="stats-head">
+        <div>
+            <span class="page-eyebrow">Your logbook</span>
+            <h1 class="page-title">Stats</h1>
+            <p class="page-sub">Every send, every grade, every week — from your own log.</p>
+        </div>
+        <div class="stats-head-actions">
+            <a class="btn btn-sm btn-secondary" href="{% url 'accounts:profile' %}">Profile &amp; settings</a>
+        </div>
+    </header>
+
+    <form class="stats-filters" method="get" action="{% url 'accounts:stats' %}">
+        <input type="hidden" name="metric" value="{{ metric }}">
+        <label>Wall
+            <select name="wall" onchange="this.form.submit()">
+                {% for value, label in wall_choices %}
+                    <option value="{{ value }}"{% if value == wall %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>Range
+            <select name="range" onchange="this.form.submit()">
+                {% for value, label in range_choices %}
+                    <option value="{{ value }}"{% if value == span %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <noscript><button class="btn btn-sm" type="submit">Apply</button></noscript>
+    </form>
+
+    {% if empty %}
+        <section class="stats-empty">
+            <h2>No sends in this view yet</h2>
+            <p>Log a climb on the wall and your numbers start here. Try a wider range or both walls.</p>
+            <a class="btn btn-md" href="{% url 'climbs:map' %}">Open the wall map</a>
+        </section>
+    {% else %}
+        <section class="stats-hero">
+            <div class="stats-hero-main">
+                <span class="page-eyebrow">{{ period_label }} · {{ wall_label }}</span>
+                <div class="stats-big">
+                    <strong>{{ total_sends }}</strong>
+                    <span>send{{ total_sends|pluralize }}</span>
+                </div>
+                <p class="stats-delta">
+                    {{ recent_30 }} in the last 30 days
+                    {% if delta_sends %}
+                        <span class="{% if delta_sends > 0 %}up{% else %}down{% endif %}">
+                            {% if delta_sends > 0 %}+{% endif %}{{ delta_sends }} vs previous
+                        </span>
+                    {% else %}
+                        <span class="flat">flat vs previous</span>
+                    {% endif %}
+                </p>
+            </div>
+            <div class="stats-hero-grid">
+                <div><strong>{{ total_points }}</strong><span>points</span></div>
+                <div><strong>{{ best_grade }}</strong><span>best grade</span></div>
+                <div><strong>{{ flashes }}</strong><span>flashes</span></div>
+                <div><strong>{{ points_per_send }}</strong><span>pts / send</span></div>
+            </div>
+        </section>
+
+        <section class="stats-card stats-progress">
+            <header class="stats-card-head">
+                <div>
+                    <h2>Progress</h2>
+                    <p>{{ chart.metric_label }} across {{ period_label|lower }}.</p>
+                </div>
+                <form class="stats-metric" method="get" action="{% url 'accounts:stats' %}">
+                    <input type="hidden" name="wall" value="{{ wall }}">
+                    <input type="hidden" name="range" value="{{ span }}">
+                    <label class="sr-only" for="stats-metric-select">Progress metric</label>
+                    <select id="stats-metric-select" name="metric" onchange="this.form.submit()">
+                        {% for value, label in metric_choices %}
+                            <option value="{{ value }}"{% if value == metric %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </header>
+            {% if chart.points %}
+                <div class="stats-chart progress-graph" data-points="{{ chart.points|length }}" role="img"
+                     aria-label="{{ chart.metric_label }} by month">
+                    <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+                        <path class="stats-area" d="{{ chart.area }}"></path>
+                        <path class="stats-line" d="{{ chart.path }}"></path>
+                        {% for point in chart.points %}
+                            <circle class="stats-dot" cx="{{ point.x }}" cy="{{ point.y }}" r="0.9">
+                                <title>{{ point.label }} · {{ point.display }}</title>
+                            </circle>
+                        {% endfor %}
+                    </svg>
+                    <div class="stats-chart-axis">
+                        {% for label in chart.labels %}
+                            <span style="left:{{ label.x }}%">{{ label.text }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                <p class="stats-note">
+                    {{ total_sends }} sends · {{ total_points }} points ·
+                    {{ distinct_climbs }} different climb{{ distinct_climbs|pluralize }}
+                    {% if active_days %} · {{ active_days }} active day{{ active_days|pluralize }}{% endif %}
+                </p>
             {% else %}
-                <span class="avatar-lg avatar-fallback" aria-hidden="true">{{ user.username|first|upper }}</span>
+                <p class="muted">No monthly points yet.</p>
             {% endif %}
-            <div>
-                <h2>{{ user.username }}</h2>
-                <p class="muted">{{ user.email }} · since {{ user.date_joined|date:"d/m/Y" }}</p>
+        </section>
+
+        <section class="stats-card">
+            <header class="stats-card-head">
+                <div><h2>Highlights</h2><p>The shape of your climbing.</p></div>
+            </header>
+            <div class="stats-highlights">
+                {% for item in highlights %}
+                    <div class="stats-highlight">
+                        <strong>{{ item.value }}</strong>
+                        <span>{{ item.label }}</span>
+                    </div>
+                {% endfor %}
             </div>
+        </section>
+
+        <div class="stats-grid">
+            <section class="stats-card">
+                <header class="stats-card-head">
+                    <div><h2>Sends by grade</h2><p>Where your climbing actually lives.</p></div>
+                </header>
+                <div class="stats-bars">
+                    {% for row in distribution %}
+                        <div class="stats-bar-row{% if not row.sends %} is-empty{% endif %}{% if row.is_best %} is-best{% endif %}">
+                            <span class="stats-bar-label">{{ row.grade }}</span>
+                            <span class="stats-bar-track"><span class="stats-bar-fill" style="width:{{ row.pct }}%"></span></span>
+                            <span class="stats-bar-count">{{ row.sends }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="stats-card">
+                <header class="stats-card-head">
+                    <div><h2>Tries</h2><p>How much fight each send took.</p></div>
+                </header>
+                <div class="stats-bars">
+                    {% for row in tries_rows %}
+                        <div class="stats-bar-row{% if not row.sends %} is-empty{% endif %}">
+                            <span class="stats-bar-label stats-bar-label-wide">{{ row.label }}</span>
+                            <span class="stats-bar-track"><span class="stats-bar-fill" style="width:{{ row.pct }}%"></span></span>
+                            <span class="stats-bar-count">{{ row.sends }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
         </div>
-        <div class="profile-stats">
-            <div><span class="stat-num">{{ total_sends }}</span><span class="stat-label">sends</span></div>
-            <div><span class="stat-num">{{ total_points }}</span><span class="stat-label">pts</span></div>
-            <div><span class="stat-num">{{ best_grade }}</span><span class="stat-label">best</span></div>
+
+        <section class="stats-card stats-consistency">
+            <header class="stats-card-head">
+                <div><h2>Consistency</h2><p>Last 12 weeks · darker means more sends.</p></div>
+                <span class="stats-pill">{{ heatmap.total }} sends</span>
+            </header>
+            <div class="stats-heatmap-wrap">
+                <div class="stats-heat-days" aria-hidden="true">
+                    <span>Mon</span><span>Wed</span><span>Fri</span>
+                </div>
+                <div class="stats-heatmap" role="img" aria-label="Daily sends for the last twelve weeks">
+                    {% for week in heatmap.weeks %}
+                        {% for day in week %}
+                            <span class="stats-heat-cell level-{{ day.level }}{% if day.future %} is-future{% endif %}"
+                                  title="{{ day.label }}{% if day.count %} · {{ day.count }} send{{ day.count|pluralize }}{% endif %}"></span>
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="stats-heat-legend">
+                <span>{{ heatmap.active_days }} active days</span>
+                <span>{{ streak }}-week streak</span>
+                <span>Best week {{ heatmap.best_week }}{% if heatmap.best_week_label %} · from {{ heatmap.best_week_label }}{% endif %}</span>
+                <span class="stats-heat-key">Less <i class="level-0"></i><i class="level-1"></i><i class="level-2"></i><i class="level-3"></i><i class="level-4"></i> More</span>
+            </div>
+        </section>
+
+        <div class="stats-grid">
+            <section class="stats-card">
+                <header class="stats-card-head">
+                    <div><h2>Climbing week</h2><p>When you tend to be on the wall.</p></div>
+                </header>
+                <div class="stats-week">
+                    {% for day in weekday_rows %}
+                        <div class="stats-week-col{% if not day.sends %} is-empty{% endif %}">
+                            <span class="stats-week-value">{{ day.sends }}</span>
+                            <span class="stats-week-track"><span class="stats-week-bar" style="height:{{ day.pct }}%"></span></span>
+                            <span class="stats-week-label">{{ day.label }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            {% if board_split %}
+                <section class="stats-card">
+                    <header class="stats-card-head">
+                        <div><h2>Board split</h2><p>Main Wall vs The Cave.</p></div>
+                    </header>
+                    <div class="stats-split">
+                        {% for row in board_split %}
+                            <div class="stats-split-row">
+                                <span>{{ row.label }}</span>
+                                <strong>{{ row.sends }}</strong>
+                                <span class="muted">{{ row.points }} pts</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
         </div>
-    </section>
 
-    <section class="card">
-        <h3>Highlights</h3>
-        {% if highlights %}
-            <div class="profile-stats highlights">
-                <div><span class="stat-num">{{ highlights.flashes }}</span><span class="stat-label">flashes</span></div>
-                <div><span class="stat-num">{{ highlights.avg_tries }}</span><span class="stat-label">avg tries</span></div>
-                <div><span class="stat-num">{{ highlights.hardest_flash }}</span><span class="stat-label">top flash</span></div>
-                <div><span class="stat-num">{{ highlights.fav_grade }}</span><span class="stat-label">favourite</span></div>
-            </div>
-        {% else %}
-            <p class="muted">No sends on this wall yet.</p>
-        {% endif %}
-    </section>
+        <div class="stats-grid">
+            <section class="stats-card">
+                <header class="stats-card-head">
+                    <div><h2>Leaderboard</h2><p>Your all-time place on each wall.</p></div>
+                </header>
+                {% if rank_lines %}
+                    <div class="stats-ranks">
+                        {% for row in rank_lines %}
+                            <div class="stats-rank">
+                                <div class="stats-rank-place">
+                                    {% if row.position %}#{{ row.position }}{% else %}—{% endif %}
+                                    {% if row.of %}<span>of {{ row.of }}</span>{% endif %}
+                                </div>
+                                <div class="stats-rank-body">
+                                    <strong>{{ row.wall }}</strong>
+                                    <span>{{ row.points }} pts{% if row.percentile %} · top {{ row.percentile }}%{% endif %}</span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="muted">No ranked boards yet — log a send to join.</p>
+                {% endif %}
+            </section>
 
-    <section class="card">
-        <h3>Progress</h3>
-        <form method="get" action="{% url 'accounts:stats' %}" class="stats-controls">
-            <label>Graph
-                <select name="metric" onchange="this.form.submit()">
-                    {% for value, label in metric_choices %}
-                        <option value="{{ value }}"{% if value == metric %} selected{% endif %}>{{ label }}</option>
+            <section class="stats-card">
+                <header class="stats-card-head">
+                    <div><h2>Milestones</h2><p>Your first send at every grade.</p></div>
+                </header>
+                {% if milestones %}
+                    <ol class="stats-milestones">
+                        {% for m in milestones %}
+                            <li>
+                                <span class="grade-pill {{ m.tag_class }}">{{ m.grade }}</span>
+                                <span class="stats-milestone-name">{{ m.name }}</span>
+                                <time datetime="{{ m.date|date:'c' }}">{{ m.date|date:"d/m/Y" }}</time>
+                            </li>
+                        {% endfor %}
+                    </ol>
+                {% else %}
+                    <p class="muted">No sends yet.</p>
+                {% endif %}
+            </section>
+        </div>
+
+        <section class="stats-card">
+            <header class="stats-card-head">
+                <div><h2>Recent sends</h2><p>Your last eight.</p></div>
+                <a class="btn btn-sm btn-secondary" href="{% url 'climbs:map' %}">Find another</a>
+            </header>
+            {% if recent %}
+                <div class="stats-recent">
+                    {% for ascent in recent %}
+                        <div class="stats-recent-row">
+                            <time datetime="{{ ascent.logged_at|date:'c' }}">{{ ascent.logged_at|date:"d/m/Y" }}</time>
+                            <span class="grade-pill {{ ascent.climb.tag_class }}">{{ ascent.climb.grade }}</span>
+                            <span class="stats-recent-name">{{ ascent.climb.name|default:ascent.climb.colour_name }}</span>
+                            <span class="stats-recent-wall">{{ ascent.climb.get_wall_display }}</span>
+                            <span class="stats-recent-tries">{% if ascent.tries >= 5 %}5+ tries{% else %}{{ ascent.tries }} try{{ ascent.tries|pluralize:"es" }}{% endif %}</span>
+                            <span class="stats-recent-points">{{ ascent.points }} pts</span>
+                        </div>
                     {% endfor %}
-                </select>
-            </label>
-            <label>Wall
-                <select name="wall" onchange="this.form.submit()">
-                    {% for value, label in wall_choices %}
-                        <option value="{{ value }}"{% if value == wall %} selected{% endif %}>{{ label }}</option>
-                    {% endfor %}
-                </select>
-            </label>
-            <label>Range
-                <select name="range" onchange="this.form.submit()">
-                    {% for value, label in range_choices %}
-                        <option value="{{ value }}"{% if value == span %} selected{% endif %}>{{ label }}</option>
-                    {% endfor %}
-                </select>
-            </label>
-        </form>
-        {% if months %}
-            <div class="progress-graph{% if months|length > 12 %} dense{% endif %}" role="img" aria-label="Monthly training stats">
-                {% for month in months %}
-                    <div class="progress-col" title="{{ month.label }} · {{ month.display }} · {{ month.sends }} send{{ month.sends|pluralize }}">
-                        <span class="progress-grade">{{ month.display }}</span>
-                        <span class="progress-track"><span class="progress-bar" style="height:{{ month.pct }}%"></span></span>
-                        <span class="progress-month">{{ month.axis_label }}</span>
-                    </div>
-                {% endfor %}
-            </div>
-        {% else %}
-            <p class="muted">Nothing here for these filters — log a send and it shows up.</p>
-        {% endif %}
-    </section>
-
-    <section class="card">
-        <h3>Sends by grade</h3>
-        {% if distribution %}
-            <div class="graph">
-                {% for row in distribution %}
-                    <div class="graph-row">
-                        <span class="graph-grade">{{ row.grade }}</span>
-                        <span class="graph-track"><span class="gbar" style="width:{{ row.pct }}%;background:var(--accent)"></span></span>
-                        <span class="graph-count">{{ row.sends }}</span>
-                    </div>
-                {% endfor %}
-            </div>
-        {% else %}
-            <p class="muted">No sends on this wall yet.</p>
-        {% endif %}
-    </section>
-
-    <section class="card">
-        <h3>Tries</h3>
-        {% if tries_breakdown %}
-            <div class="graph graph-labels-wide">
-                {% for row in tries_breakdown %}
-                    <div class="graph-row{% if not row.sends %} graph-empty{% endif %}">
-                        <span class="graph-grade">{{ row.label }}</span>
-                        <span class="graph-track"><span class="gbar" style="width:{{ row.pct }}%;background:var(--accent)"></span></span>
-                        <span class="graph-count">{{ row.sends }}</span>
-                    </div>
-                {% endfor %}
-            </div>
-        {% else %}
-            <p class="muted">No sends on this wall yet.</p>
-        {% endif %}
-    </section>
-
-    <section class="card">
-        <h3>Climbing week</h3>
-        {% if weekdays %}
-            <div class="graph graph-labels-wide">
-                {% for day in weekdays %}
-                    <div class="graph-row{% if not day.sends %} graph-empty{% endif %}">
-                        <span class="graph-grade">{{ day.label }}</span>
-                        <span class="graph-track"><span class="gbar" style="width:{{ day.pct }}%;background:var(--accent)"></span></span>
-                        <span class="graph-count">{{ day.sends }}</span>
-                    </div>
-                {% endfor %}
-            </div>
-        {% else %}
-            <p class="muted">No sends on this wall yet.</p>
-        {% endif %}
-    </section>
-
-    <section class="card">
-        <h3>Milestones</h3>
-        {% if milestones %}
-            <ul class="plain rank-list">
-                {% for m in milestones %}
-                    <li><span><span class="grade-pill {{ m.tag_class }}">{{ m.grade }}</span>
-                        {{ m.name }}</span>
-                        <span class="muted">{{ m.date|date:"d/m/Y" }}</span></li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            <p class="muted">No sends on this wall yet.</p>
-        {% endif %}
-    </section>
-
-    <section class="card">
-        <h3>Leaderboard</h3>
-        {% if rank_lines %}
-            <ul class="plain rank-list">
-                {% for display, rank in rank_lines %}
-                    <li><span>{{ display }}</span>
-                        {% if rank.position %}
-                            <span class="rank-score">#{{ rank.position }} of {{ rank.of }} · {{ rank.points }} pts</span>
-                        {% else %}
-                            <span class="muted">unranked</span>
-                        {% endif %}
-                    </li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            <p class="muted">No boards yet — log a send to join.</p>
-        {% endif %}
-    </section>
-
-    <section class="card">
-        <h3>Recent sends</h3>
-        {% if recent %}
-            <ul class="plain rank-list">
-                {% for ascent in recent %}
-                    <li><span><span class="grade-pill {{ ascent.climb.tag_class }}">{{ ascent.climb.grade }}</span>
-                        {{ ascent.climb.name|default:ascent.climb.colour_name }} · {{ ascent.climb.get_wall_display }}</span>
-                        <span class="muted">{{ ascent.logged_at|date:"d/m/Y" }}</span></li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            <p class="muted">Nothing logged yet.</p>
-        {% endif %}
-    </section>
+                </div>
+            {% else %}
+                <p class="muted">Nothing logged yet.</p>
+            {% endif %}
+        </section>
+    {% endif %}
 </div>
 {% endblock %}

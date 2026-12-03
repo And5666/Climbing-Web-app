@@ -1,9 +1,20 @@
 {% extends "climbs/base.html" %}
 
-{% block title %}Profile{% endblock %}
+{% block title %}Settings{% endblock %}
 
 {% block content %}
-<div class="narrow">
+<div class="settings-page">
+    <header class="settings-head">
+        <div>
+            <span class="page-eyebrow">Your account</span>
+            <h1 class="page-title">Settings</h1>
+            <p class="page-sub">Profile, appearance and account — all in one place.</p>
+        </div>
+        <div class="settings-head-actions">
+            <a class="btn btn-sm" href="{% url 'accounts:stats' %}">Full stats</a>
+        </div>
+    </header>
+
     <section class="card profile-sheet">
         <div class="profile-head">
             {% if user.avatar %}
@@ -20,7 +31,6 @@
             <div><span class="stat-num">{{ total_sends }}</span><span class="stat-label">sends</span></div>
             <div><span class="stat-num">{{ total_points }}</span><span class="stat-label">pts</span></div>
         </div>
-        <p class="stats-link"><a class="btn btn-md btn-secondary" href="{% url 'accounts:stats' %}">Full stats</a></p>
         {% if user.is_staff %}
             <p class="stats-link"><a class="btn btn-md btn-secondary" href="{% url 'climbs:climb-admin' %}">Admin tools</a></p>
         {% endif %}

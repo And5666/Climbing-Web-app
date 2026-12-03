@@ -48,6 +48,23 @@
   phone, with a character count, cancel, and inline error state.
 - Relative times use Django's humanize app, so old posts read "2 months
   ago" rather than a long timestamp; the exact time stays in the title.
+- The spray wall's phone actions now live in a bottom dock above the
+  tab bar (Problems, Logbook, Ranks, Fit, New) instead of a row at the
+  top of the board.
+- Ring strokes are thinner at fit and no longer recomputed on every
+  zoom frame. Phones load a 334 KB wall-lite SVG (the desktop keeps the
+  detailed 1.3 MB board), layout reads are cached and the board gets its
+  own composited layer; a throttled 4× CPU run held 60 fps.
+- Light themes keep a light paper wall. Holds are filtered slightly
+  darker and outlined instead of turning the whole wall into a dark slab.
+- Stats is rebuilt phone-first: a cumulative progress chart, highlights,
+  an all-grade pyramid, tries, a 12-week heatmap, weekday rhythm, board
+  split, all-time rank percentile, milestones and recent sends, with
+  wall/range/metric filters that apply to every section.
+- Settings becomes a proper page with a header and theme swatches; the
+  profile, appearance, install and account sections use the shared
+  card, field and button system.
+- Service worker cache v15.
 
 ## 1.3.0
 

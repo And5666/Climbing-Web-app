@@ -145,8 +145,8 @@ class ProfilePageTests(TestCase):
         self.assertContains(response, 'autocomplete="username"')
 
     def test_stats_page_full_set(self):
-        # The stats page: totals plus best, a customizable monthly
-        # graph, sends by grade, current ranks and recent sends.
+        # The stats page: totals plus best, a cumulative progress
+        # chart, grade/tries shapes, ranks and recent sends.
         from datetime import timedelta
 
         from django.utils.timezone import now
@@ -175,35 +175,37 @@ class ProfilePageTests(TestCase):
         self.assertContains(response, "Sends by grade")
         self.assertContains(response, "Recent sends")
         self.assertContains(response, "Hard")
+        self.assertContains(response, "Highlights")
+        self.assertContains(response, "Tries")
+        self.assertContains(response, "Leaderboard")
+        self.assertContains(response, "Milestones")
         self.assertContains(response, "progress-graph")
+        self.assertContains(response, "stats-chart")
         self.assertContains(response, 'name="metric"')
         self.assertContains(response, 'name="wall"')
         self.assertContains(response, 'name="range"')
         # Dates read day/month/year.
         self.assertContains(
             response, (now() - timedelta(days=40)).strftime("%d/%m/%Y"))
-        # Sends metric shows counts, not grades.
-        counted = self.client.get(
-            reverse("accounts:stats") + "?metric=sends")
-        self.assertContains(counted, 'progress-grade">1<')
-        # Wall and range filters narrow the graph; junk falls back.
+        # The wall and range filters narrow the page; junk falls back.
         walled = self.client.get(
             reverse("accounts:stats") + "?wall=cave")
-        self.assertContains(walled, "Nothing here for these filters")
+        self.assertContains(walled, "No sends in this view yet")
         six = self.client.get(
-            reverse("accounts:stats") + "?range=6").content.decode().count(
-                "progress-col")
+            reverse("accounts:stats") + "?range=6")
+        self.assertContains(six, 'data-range="6"')
+        self.assertEqual(six.content.decode().count('class="stats-dot"'), 6)
         twelve = self.client.get(
-            reverse("accounts:stats") + "?range=12").content.decode().count(
-                "progress-col")
-        self.assertEqual(six, 6)
-        self.assertEqual(twelve, 12)
+            reverse("accounts:stats") + "?range=12")
+        self.assertContains(twelve, 'data-range="12"')
+        self.assertEqual(twelve.content.decode().count('class="stats-dot"'), 12)
         fallback = self.client.get(
             reverse("accounts:stats") + "?metric=bogus&range=bogus")
+        self.assertContains(fallback, 'data-range="12"')
         self.assertContains(fallback, "progress-graph")
 
     def test_stats_new_sections(self):
-        # Highlights tiles, tries buckets, weekday graph and grade
+        # Highlights, tries buckets, weekday columns and grade
         # milestones all render from the same sends.
         from datetime import timedelta
 
@@ -234,34 +236,30 @@ class ProfilePageTests(TestCase):
         self.assertContains(response, "top flash")
         self.assertContains(response, "favourite")
         self.assertContains(response, "Tries")
-        self.assertContains(response, "10+ tries")
+        self.assertContains(response, "5+ tries")
         self.assertContains(response, "Climbing week")
         self.assertContains(response, "Milestones")
+        self.assertContains(response, "Consistency")
         html = response.content.decode()
-        # Climbing week: one horizontal row per weekday, quiet days
-        # receding. Two sends land on different weekdays, so five of
-        # the seven rows are empty.
         week = html.split("Climbing week")[1].split("Milestones")[0]
         for label in ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"):
             self.assertIn(f">{label}<", week)
-        self.assertEqual(week.count("graph-row"), 7)
-        self.assertEqual(week.count("graph-empty"), 5)
-        # Two grades climbed: two milestone rows with day/month dates.
-        milestones = html.split("Milestones")[1].split("Leaderboard")[0]
+        self.assertEqual(week.count("stats-week-col"), 7)
+        self.assertEqual(week.count("is-empty"), 5)
+        milestones = html.split("Milestones")[1].split("Recent sends")[0]
         self.assertIn("V1", milestones)
         self.assertIn("V4", milestones)
         self.assertIn((now() - timedelta(days=40)).strftime("%d/%m/%Y"),
                       milestones)
-        # Wall filter empties every new section together.
+        # Wall filter empties every section together.
         walled = self.client.get(
             reverse("accounts:stats") + "?wall=cave").content.decode()
-        self.assertNotIn("graph-row", walled)
-        self.assertNotIn("graph-labels-wide", walled)
+        self.assertNotIn("stats-bar-row", walled)
+        self.assertNotIn("stats-week-col", walled)
 
     def test_stats_long_range_fits_without_sideways_scroll(self):
-        # Twelve columns and the all-time span share the card width:
-        # the template marks dense ranges so the axis can go vertical
-        # instead of pushing the graph off the page.
+        # The chart carries one dot per month and the all-time view
+        # keeps them inside the chart, not off the side of the page.
         from datetime import timedelta
 
         from django.utils.timezone import now
@@ -286,14 +284,14 @@ class ProfilePageTests(TestCase):
         self.client.force_login(user)
         twelve = self.client.get(
             reverse("accounts:stats") + "?range=12")
-        self.assertContains(twelve, 'class="progress-graph"')
+        self.assertContains(twelve, 'class="stats-chart progress-graph"')
         self.assertEqual(
-            twelve.content.decode().count("progress-col"), 12)
+            twelve.content.decode().count('class="stats-dot"'), 12)
         all_time = self.client.get(
             reverse("accounts:stats") + "?range=all")
-        self.assertContains(all_time, 'class="progress-graph dense"')
+        self.assertContains(all_time, 'data-range="all"')
         self.assertGreater(
-            all_time.content.decode().count("progress-col"), 12)
+            all_time.content.decode().count('class="stats-dot"'), 12)
         self.assertNotContains(all_time, "overflow-x")
 
     def test_stats_requires_login(self):
