@@ -9,7 +9,6 @@
 
 {% block content %}
 <div id="spray-app" class="spray-layout"
-     data-wall-lite="{% static 'spraywall/wall-lite.svg' %}"
      data-authed="{{ user.is_authenticated|yesno:'1,0' }}"
      data-login-url="{% url 'login' %}"
      data-wall="{{ wall_slug }}"

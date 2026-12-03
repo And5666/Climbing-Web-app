@@ -1034,12 +1034,7 @@
             boardData = normaliseBoard(data);
             var wall = boardData.wall || {};
             var svgUrl = firstString(wall.svg_url, WALL_FALLBACK);
-            var liteUrl = APP.getAttribute('data-wall-lite');
-            var smallScreen = window.matchMedia &&
-                window.matchMedia('(max-width: 900px)').matches;
-            if (liteUrl && smallScreen && /spraywall\/wall[.-]/.test(svgUrl)) {
-                svgUrl = liteUrl;
-            }
+            // Always the full, shaded wall: the detail is the board.
             return fetch(svgUrl, {credentials: 'same-origin'})
                 .then(function (response) {
                     if (!response.ok) {

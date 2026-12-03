@@ -48,9 +48,11 @@
   tab bar (Problems, Logbook, Ranks, Fit, New) instead of a row at the
   top of the board.
 - Ring strokes are thinner at fit and no longer recomputed on every
-  zoom frame. Phones load a 334 KB wall-lite SVG (the desktop keeps the
-  detailed 1.3 MB board), layout reads are cached and the board gets its
-  own composited layer; a throttled 4× CPU run held 60 fps.
+  zoom frame. The full 1.3 MB shaded wall is served on every device;
+  merging its shading paths would have to flatten the per-hold lit/dim
+  effect, so the detail stays. Layout reads are cached and the board
+  gets its own composited layer; a throttled 4× CPU run held 60 fps
+  with the full wall.
 - Light themes keep a light paper wall. Holds are filtered slightly
   darker and outlined instead of turning the whole wall into a dark slab.
 - Stats is rebuilt phone-first: a cumulative progress chart, highlights,
