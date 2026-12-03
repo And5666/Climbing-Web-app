@@ -103,6 +103,23 @@
 
 ## Unreleased notes
 
+- The spray top bar loses its cast shadow: the floating buttons sat in a
+  dark rectangle on the lighter themes.
+- Cards, second pass: gold and diamond lose the ray and facet lines and
+  become smooth foils and prismatic washes; granite is mottled stone
+  instead of confetti; slate is smoothed out. Every tier has its own
+  shine pattern — its own glare size, colours and bounce — and the light
+  is noticeably stronger.
+- The shine is driven by the card's tilt angle now, not the finger. Drag
+  or tip the card and the glare moves to where that angle would catch
+  the light.
+- Only your own card shows the download icon; other climbers' cards are
+  for looking at.
+- The recent sends in Stats paint their grade pill in the climb's tape
+  colour rather than the grade ladder.
+- The level-up card and the card collection no longer describe how a
+  metal looks; they just name the rank and the points.
+- Service worker cache v44.
 - Levelling up has a moment: when a send carries your all-time points
   into the next card tier, a metal card drops on screen in that tier's
   finish with a sweep of light and a few sparks, shows the new rank, the

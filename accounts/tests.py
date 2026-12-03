@@ -339,8 +339,8 @@ class ProfilePageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "shareme")
         self.assertContains(response, "Climber card")
-        self.assertContains(response, "data-card-download")
-        self.assertContains(response, 'data-card-user="shareme"')
+        # Only your own card can be downloaded; a public card cannot.
+        self.assertNotContains(response, "data-card-download")
         self.assertContains(response, 'data-card-tier="chalk"')
         self.assertContains(response, 'property="og:title"')
 

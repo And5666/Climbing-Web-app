@@ -273,7 +273,7 @@
                     {% for ascent in recent %}
                         <div class="stats-recent-row">
                             <time datetime="{{ ascent.logged_at|date:'c' }}">{{ ascent.logged_at|date:"d/m/Y" }}</time>
-                            <span class="grade-pill {{ ascent.climb.tag_class }} grade-color grade-{{ ascent.climb.grade|lower }}">{{ ascent.climb.grade }}</span>
+                            <span class="grade-pill is-tape" style="background:{{ ascent.climb.colour_hex }};border-color:transparent;color:{{ ascent.climb.colour_ink }}">{{ ascent.climb.grade }}</span>
                             <span class="stats-recent-name">{{ ascent.climb.name|default:ascent.climb.colour_name }}</span>
                             <span class="stats-recent-wall">{{ ascent.climb.get_wall_display }}</span>
                             <span class="stats-recent-tries">{% if ascent.tries >= 5 %}5+ tries{% else %}{{ ascent.tries }} try{{ ascent.tries|pluralize:"es" }}{% endif %}</span>

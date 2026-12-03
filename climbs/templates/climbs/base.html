@@ -199,7 +199,6 @@
             <span class="levelup-spark" aria-hidden="true"></span>
             <p class="levelup-eyebrow" id="levelup-eyebrow">New card</p>
             <h2 class="levelup-title" id="levelup-title">Gold</h2>
-            <p class="levelup-blurb"></p>
             <p class="levelup-points"></p>
             <button type="button" class="levelup-close" data-levelup-close>
                 Keep climbing
@@ -691,7 +690,6 @@
             const card = overlay.querySelector('.levelup-card');
             const eyebrow = document.getElementById('levelup-eyebrow');
             const title = document.getElementById('levelup-title');
-            const blurb = overlay.querySelector('.levelup-blurb');
             const points = overlay.querySelector('.levelup-points');
             const closeBtn = overlay.querySelector('.levelup-close');
             let timer = 0;
@@ -714,7 +712,6 @@
                         'New card · from ' + info.previous : 'New card';
                 }
                 title.textContent = info.name || 'New card';
-                blurb.textContent = info.blurb || '';
                 const reach = Number(info.points || 0);
                 points.innerHTML = '<strong>' +
                     reach.toLocaleString('en-GB') + '</strong> all-time points';

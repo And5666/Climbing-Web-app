@@ -9399,8 +9399,10 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     pointer-events: none;
 }
 
-/* The moving light: a soft spot where you point or tilt, plus a band
-   that sweeps across the face as the card turns. */
+/* The light on the card. Every tier brings its own pattern: a soft
+   spot, a wide or narrow glare, coloured bounce. Position is driven by
+   the card's tilt angle, never the finger position, so the highlight
+   sits where the metal would catch the light. */
 .profile-card-shine {
     position: absolute;
     inset: 0;
@@ -9408,18 +9410,20 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     overflow: hidden;
     border-radius: inherit;
     background:
-        radial-gradient(140px 100px at var(--shine-x) var(--shine-y),
-            rgba(255, 255, 255, 0.92), transparent 68%),
-        linear-gradient(calc(112deg + var(--shine-tilt)),
-            transparent 18%,
-            var(--shine-a) 36%,
-            var(--shine-b) 50%,
-            var(--shine-c) 64%,
-            transparent 82%);
-    background-size: 100% 100%, 220% 220%;
-    background-position: center, var(--shine-x) var(--shine-y);
-    mix-blend-mode: var(--shine-blend);
-    opacity: var(--shine-opacity);
+        radial-gradient(var(--shine-size, 160px) at var(--shine-x, 50%) var(--shine-y, 50%),
+            rgba(255, 255, 255, var(--shine-white, 0.9)), transparent 68%),
+        radial-gradient(calc(var(--shine-size, 160px) * 1.7) at
+            calc(var(--shine-x, 50%) + 14%) calc(var(--shine-y, 50%) + 10%),
+            var(--shine-a), transparent 72%),
+        linear-gradient(calc(112deg + var(--shine-tilt, 0deg)),
+            transparent 30%,
+            var(--shine-b) 46%,
+            var(--shine-c) 58%,
+            transparent 70%);
+    background-size: 100% 100%, 100% 100%, 190% 190%;
+    background-position: center, center, var(--shine-x, 50%) var(--shine-y, 50%);
+    mix-blend-mode: var(--shine-blend, soft-light);
+    opacity: var(--shine-opacity, 0.5);
     pointer-events: none;
 }
 
@@ -9431,200 +9435,251 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
 
 /* --- the eight metals ------------------------------------------------ */
 
-/* Chalk: matte paper, dust grain, no glare at all. */
+/* Chalk: matte paper with a fine dust grain and one quiet gleam. */
 .card-tier-chalk {
     --canvas-a: #f8f5ee;
     --canvas-b: #e7e1d4;
-    --card-bg: linear-gradient(158deg, #f8f5ee 0%, #ece7db 100%);
+    --card-bg:
+        radial-gradient(120% 100% at 20% 0%,
+            rgba(255, 255, 255, 0.7), transparent 62%),
+        linear-gradient(158deg, #f8f5ee 0%, #ece7db 100%);
     --tier-color: #b9b2a2;
     --tier-border: rgba(80, 72, 58, 0.18);
     --card-ink: #2a2a24;
     --card-ink-soft: rgba(42, 42, 36, 0.64);
     --card-line: rgba(80, 72, 58, 0.16);
     --card-surface: rgba(255, 255, 255, 0.42);
+    --card-texture: radial-gradient(rgba(96, 88, 70, 0.16) 1px, transparent 1.3px);
+    --card-texture-size: 7px 7px;
+    --card-texture-opacity: 0.5;
     --tag-ink: #6b6350;
-    --shine-opacity: 0.12;
+    --shine-size: 150px;
+    --shine-white: 0.5;
+    --shine-a: rgba(255, 255, 255, 0.18);
+    --shine-b: rgba(255, 255, 255, 0.16);
+    --shine-c: rgba(255, 255, 255, 0.1);
+    --shine-opacity: 0.32;
     --shine-blend: soft-light;
 }
 
-/* Slate: dark stone with fine diagonal tooling marks. */
+/* Slate: dark stone, mottled rather than stripy. */
 .card-tier-slate {
-    --canvas-a: #48545f;
-    --canvas-b: #1c242b;
-    --tier-color: #9fb4c4;
-    --tier-border: rgba(168, 194, 214, 0.3);
-    --card-bg: linear-gradient(155deg, #48545f 0%, #2d3842 48%, #1c242b 100%);
+    --canvas-a: #4b5863;
+    --canvas-b: #1a232a;
+    --card-bg:
+        radial-gradient(80% 60% at 16% 6%,
+            rgba(150, 180, 200, 0.18), transparent 60%),
+        radial-gradient(70% 70% at 88% 88%,
+            rgba(120, 150, 175, 0.14), transparent 60%),
+        linear-gradient(158deg, #4b5863 0%, #2c3741 52%, #1a232a 100%);
+    --tier-color: #a7bccb;
+    --tier-border: rgba(168, 194, 214, 0.34);
     --card-ink: #f0f5f9;
-    --card-ink-soft: rgba(226, 238, 246, 0.68);
+    --card-ink-soft: rgba(226, 238, 246, 0.7);
     --card-line: rgba(200, 222, 236, 0.18);
-    --card-surface: rgba(255, 255, 255, 0.08);
-    --card-texture: repeating-linear-gradient(102deg,
-        rgba(255, 255, 255, 0.055) 0 2px, transparent 2px 9px);
-    --card-texture-opacity: 0.7;
-    --shine-opacity: 0.34;
-    --shine-blend: screen;
-    --card-shadow: 0 18px 40px rgba(8, 14, 20, 0.4);
-    --tag-bg: rgba(255, 255, 255, 0.1);
-    --tag-border: rgba(190, 214, 230, 0.34);
+    --card-surface: rgba(255, 255, 255, 0.09);
+    --card-texture: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1.4px);
+    --card-texture-size: 11px 13px;
+    --card-texture-opacity: 0.6;
     --tag-ink: #d5e6f2;
+    --shine-size: 190px;
+    --shine-white: 0.85;
+    --shine-a: rgba(160, 210, 255, 0.4);
+    --shine-b: rgba(200, 230, 255, 0.3);
+    --shine-c: rgba(120, 170, 220, 0.18);
+    --shine-opacity: 0.5;
+    --shine-blend: screen;
 }
 
-/* Granite: light speckled stone, two sizes of fleck. */
+/* Granite: mottled stone. Big soft blotches, a barely-there grain. */
 .card-tier-granite {
-    --canvas-a: #eceae4;
-    --canvas-b: #c3c5c0;
+    --canvas-a: #e9e7e1;
+    --canvas-b: #c2c4bf;
+    --card-bg:
+        radial-gradient(60% 45% at 22% 14%,
+            rgba(120, 122, 118, 0.2), transparent 62%),
+        radial-gradient(55% 50% at 78% 72%,
+            rgba(96, 100, 98, 0.18), transparent 62%),
+        radial-gradient(40% 40% at 62% 26%,
+            rgba(255, 255, 255, 0.55), transparent 60%),
+        linear-gradient(160deg, #e9e7e1 0%, #d5d5cf 55%, #c2c4bf 100%);
     --tier-color: #7e858b;
     --tier-border: rgba(60, 64, 68, 0.24);
-    --card-bg: linear-gradient(160deg, #eceae4 0%, #d3d3cd 55%, #bfc1bc 100%);
     --card-ink: #22262a;
     --card-ink-soft: rgba(34, 38, 42, 0.66);
     --card-line: rgba(52, 56, 60, 0.2);
     --card-surface: rgba(255, 255, 255, 0.4);
-    --card-texture:
-        radial-gradient(rgba(48, 52, 55, 0.5) 1.3px, transparent 1.6px),
-        radial-gradient(rgba(255, 255, 255, 0.85) 1.1px, transparent 1.4px),
-        radial-gradient(rgba(96, 100, 104, 0.32) 0.9px, transparent 1.2px);
-    --card-texture-size: 19px 17px, 27px 23px, 11px 13px;
-    --card-texture-opacity: 0.9;
-    --shine-opacity: 0.2;
-    --shine-blend: soft-light;
-    --card-shadow: 0 16px 34px rgba(28, 30, 32, 0.22);
-    --tag-bg: rgba(255, 255, 255, 0.55);
-    --tag-border: rgba(52, 56, 60, 0.28);
+    --card-texture: radial-gradient(rgba(60, 64, 66, 0.22) 0.8px, transparent 1.1px);
+    --card-texture-size: 5px 6px;
+    --card-texture-opacity: 0.45;
     --tag-ink: #4a4e52;
+    --shine-size: 210px;
+    --shine-white: 0.7;
+    --shine-a: rgba(255, 255, 255, 0.32);
+    --shine-b: rgba(230, 236, 240, 0.24);
+    --shine-c: rgba(255, 255, 255, 0.18);
+    --shine-opacity: 0.42;
+    --shine-blend: soft-light;
 }
 
-/* Bronze: brushed copper with visible directional striping. */
+/* Bronze: warm brushed copper without the direction lines. */
 .card-tier-bronze {
     --canvas-a: #d9a06c;
     --canvas-b: #8d5024;
+    --card-bg:
+        radial-gradient(70% 60% at 20% 8%,
+            rgba(255, 226, 190, 0.4), transparent 62%),
+        radial-gradient(70% 70% at 84% 84%,
+            rgba(90, 44, 12, 0.35), transparent 60%),
+        linear-gradient(133deg, #d9a06c 0%, #b3763f 42%, #8d5024 74%, #b87b4b 100%);
     --tier-color: #f0c69a;
-    --tier-border: rgba(255, 214, 170, 0.4);
-    --card-bg: linear-gradient(133deg, #d9a06c 0%, #a5672f 30%,
-        #e2b183 50%, #8d5024 72%, #c98a52 100%);
+    --tier-border: rgba(255, 214, 170, 0.44);
     --card-ink: #fff6ea;
-    --card-ink-soft: rgba(255, 246, 234, 0.74);
+    --card-ink-soft: rgba(255, 246, 234, 0.76);
     --card-line: rgba(255, 235, 214, 0.24);
-    --card-surface: rgba(48, 22, 6, 0.22);
-    --card-texture: repeating-linear-gradient(90deg,
-        rgba(255, 255, 255, 0.09) 0 1px, transparent 1px 4px);
-    --card-texture-opacity: 0.8;
-    --shine-opacity: 0.42;
-    --shine-blend: overlay;
-    --card-shadow: 0 18px 40px rgba(70, 38, 12, 0.34);
-    --tag-bg: rgba(48, 22, 6, 0.28);
-    --tag-border: rgba(255, 224, 190, 0.44);
+    --card-surface: rgba(48, 22, 6, 0.24);
+    --card-texture: none;
+    --card-texture-opacity: 0;
     --tag-ink: #ffe9d2;
+    --shine-size: 175px;
+    --shine-white: 0.95;
+    --shine-a: rgba(255, 226, 190, 0.55);
+    --shine-b: rgba(255, 200, 150, 0.36);
+    --shine-c: rgba(140, 70, 24, 0.22);
+    --shine-opacity: 0.62;
+    --shine-blend: overlay;
 }
 
-/* Silver: hard chrome with a bright specular band. */
+/* Silver: chrome with one hard highlight and a cool bounce. */
 .card-tier-silver {
     --canvas-a: #f7fafc;
     --canvas-b: #b6c2cd;
+    --card-bg:
+        radial-gradient(55% 45% at 72% 16%,
+            rgba(255, 255, 255, 0.85), transparent 58%),
+        radial-gradient(70% 70% at 22% 86%,
+            rgba(120, 140, 158, 0.3), transparent 62%),
+        linear-gradient(125deg, #f7fafc 0%, #ccd6de 34%, #eef3f7 52%,
+            #aebbc7 74%, #d9e2e9 100%);
     --tier-color: #7f8f9e;
-    --tier-border: rgba(120, 136, 150, 0.4);
-    --card-bg: linear-gradient(125deg, #f7fafc 0%, #c6d1db 24%,
-        #ffffff 41%, #aebbc7 61%, #e8eff4 81%, #bcc8d3 100%);
+    --tier-border: rgba(120, 136, 150, 0.44);
     --card-ink: #182028;
     --card-ink-soft: rgba(24, 32, 40, 0.66);
     --card-line: rgba(40, 54, 66, 0.18);
     --card-surface: rgba(255, 255, 255, 0.5);
-    --card-texture: repeating-linear-gradient(115deg,
-        rgba(255, 255, 255, 0.3) 0 2px, transparent 2px 7px);
-    --card-texture-opacity: 0.7;
-    --shine-opacity: 0.5;
-    --shine-blend: overlay;
-    --card-shadow: 0 18px 40px rgba(40, 52, 62, 0.24);
-    --tag-bg: rgba(255, 255, 255, 0.6);
-    --tag-border: rgba(40, 54, 66, 0.24);
+    --card-texture: none;
+    --card-texture-opacity: 0;
     --tag-ink: #3d4a56;
+    --shine-size: 175px;
+    --shine-white: 1;
+    --shine-a: rgba(220, 240, 255, 0.6);
+    --shine-b: rgba(255, 255, 255, 0.5);
+    --shine-c: rgba(150, 175, 200, 0.3);
+    --shine-opacity: 0.68;
+    --shine-blend: overlay;
 }
 
-/* Gold: radial foil with a radiant burst and a warm glow. */
+/* Gold: smooth radial foil — no rays, just depth and a warm glare. */
 .card-tier-gold {
     --canvas-a: #f4cd63;
     --canvas-b: #a9741a;
-    --tier-color: #7a5510;
-    --tier-border: rgba(255, 226, 150, 0.6);
     --card-bg:
-        radial-gradient(150% 130% at 22% -12%, #fff3bd 0%, #f4cd63 26%,
-            #dfa93a 52%, #b07a1c 78%, #7d530f 100%);
+        radial-gradient(120% 130% at 30% -6%,
+            #fff4c2 0%, #f6d873 22%, #e5b344 46%,
+            #bd8524 74%, #936116 100%),
+        linear-gradient(112deg,
+            rgba(255, 255, 255, 0.22) 0%,
+            transparent 42%,
+            rgba(120, 70, 8, 0.18) 100%);
+    --tier-color: #7a5510;
+    --tier-border: rgba(255, 226, 150, 0.62);
     --card-ink: #3b2603;
     --card-ink-soft: rgba(59, 38, 3, 0.68);
     --card-line: rgba(90, 58, 6, 0.22);
     --card-surface: rgba(255, 255, 255, 0.34);
-    --card-texture: repeating-conic-gradient(from 0deg at 82% 10%,
-        rgba(255, 255, 255, 0.18) 0deg 4deg, transparent 4deg 13deg);
-    --card-texture-size: 100% 100%;
-    --card-texture-opacity: 0.85;
-    --shine-opacity: 0.55;
+    --card-texture: radial-gradient(rgba(255, 255, 255, 0.16) 0.8px, transparent 1.1px);
+    --card-texture-size: 6px 6px;
+    --card-texture-opacity: 0.28;
+    --tag-ink: #5a3a06;
+    --shine-size: 200px;
+    --shine-white: 1;
+    --shine-a: rgba(255, 240, 170, 0.7);
+    --shine-b: rgba(255, 236, 160, 0.5);
+    --shine-c: rgba(255, 200, 90, 0.34);
+    --shine-opacity: 0.72;
     --shine-blend: overlay;
     --card-shadow: 0 20px 44px rgba(96, 62, 8, 0.36),
-                   0 0 34px rgba(231, 185, 75, 0.28);
-    --tag-bg: rgba(255, 255, 255, 0.42);
-    --tag-border: rgba(90, 58, 6, 0.3);
-    --tag-ink: #5a3a06;
+                   0 0 34px rgba(231, 185, 75, 0.3);
 }
 
-/* Platinum: pale brushed precious metal with an iridescent edge. */
+/* Platinum: pale metal with an iridescent bounce. */
 .card-tier-platinum {
     --canvas-a: #f8fafb;
     --canvas-b: #b9c5ce;
-    --tier-color: #5c6f7d;
-    --tier-border: rgba(160, 186, 202, 0.6);
     --card-bg:
-        linear-gradient(115deg, rgba(120, 220, 255, 0.22) 0%,
-            transparent 22%, rgba(255, 160, 235, 0.16) 46%,
-            transparent 64%, rgba(160, 255, 220, 0.18) 88%),
-        linear-gradient(140deg, #f8fafb 0%, #d4dce2 22%, #fdfefe 41%,
-            #b9c5ce 58%, #eaf0f4 76%, #c9d3da 100%);
+        radial-gradient(80% 70% at 76% 12%,
+            rgba(200, 245, 255, 0.5), transparent 60%),
+        radial-gradient(80% 80% at 18% 82%,
+            rgba(255, 205, 245, 0.4), transparent 62%),
+        radial-gradient(70% 60% at 52% 48%,
+            rgba(190, 255, 230, 0.28), transparent 64%),
+        linear-gradient(140deg, #f8fafb 0%, #d8dfe5 32%, #f4f8fa 52%,
+            #bcc8d1 76%, #e2e9ee 100%);
+    --tier-color: #5c6f7d;
+    --tier-border: rgba(160, 186, 202, 0.62);
     --card-ink: #14202a;
     --card-ink-soft: rgba(20, 32, 42, 0.68);
     --card-line: rgba(34, 52, 64, 0.2);
     --card-surface: rgba(255, 255, 255, 0.55);
-    --card-texture: repeating-linear-gradient(90deg,
-        rgba(255, 255, 255, 0.22) 0 1px, transparent 1px 3px);
-    --card-texture-opacity: 0.6;
-    --shine-opacity: 0.62;
+    --card-texture: none;
+    --card-texture-opacity: 0;
+    --tag-ink: #33454f;
+    --shine-size: 195px;
+    --shine-white: 0.95;
+    --shine-a: rgba(200, 245, 255, 0.55);
+    --shine-b: rgba(255, 210, 250, 0.4);
+    --shine-c: rgba(180, 255, 225, 0.42);
+    --shine-opacity: 0.7;
     --shine-blend: overlay;
     --card-shadow: 0 20px 44px rgba(42, 56, 68, 0.28),
-                   0 0 30px rgba(150, 210, 235, 0.22);
-    --tag-bg: rgba(255, 255, 255, 0.6);
-    --tag-border: rgba(34, 52, 64, 0.26);
-    --tag-ink: #33454f;
+                   0 0 30px rgba(150, 210, 235, 0.24);
 }
 
-/* Diamond: faceted, prismatic, with a slow living holo. */
+/* Diamond: icy prismatic wash with a living holo and sparkle. */
 .card-tier-diamond {
     --canvas-a: #c6eef9;
     --canvas-b: #ded5ff;
-    --tier-color: #2f8fa8;
-    --tier-border: rgba(190, 240, 255, 0.75);
     --card-bg:
-        repeating-conic-gradient(from 210deg at 74% 6%,
-            rgba(255, 255, 255, 0.34) 0deg 6deg,
-            rgba(126, 224, 255, 0.2) 6deg 12deg,
-            rgba(255, 150, 240, 0.17) 12deg 18deg,
-            transparent 18deg 27deg),
-        linear-gradient(150deg, #edfcff 0%, #c6eef9 32%, #ded5ff 56%,
-            #ffe9f7 74%, #c9f0ff 100%);
+        radial-gradient(85% 75% at 16% 6%,
+            rgba(130, 235, 255, 0.6), transparent 60%),
+        radial-gradient(80% 80% at 86% 18%,
+            rgba(255, 165, 245, 0.5), transparent 62%),
+        radial-gradient(90% 80% at 46% 96%,
+            rgba(150, 255, 220, 0.42), transparent 60%),
+        linear-gradient(150deg, #eefcff 0%, #cdf1fb 30%, #e2d9ff 58%,
+            #ffeafb 78%, #d4f6ff 100%);
+    --tier-color: #2f8fa8;
+    --tier-border: rgba(190, 240, 255, 0.8);
     --card-ink: #0f2a33;
     --card-ink-soft: rgba(15, 42, 51, 0.68);
     --card-line: rgba(28, 72, 86, 0.2);
     --card-surface: rgba(255, 255, 255, 0.55);
     --card-texture:
-        radial-gradient(rgba(255, 255, 255, 0.95) 1.2px, transparent 1.5px),
-        radial-gradient(rgba(150, 230, 255, 0.7) 0.9px, transparent 1.2px);
-    --card-texture-size: 37px 41px, 19px 23px;
-    --card-texture-opacity: 0.85;
-    --shine-opacity: 0.72;
+        radial-gradient(rgba(255, 255, 255, 0.9) 0.9px, transparent 1.2px),
+        radial-gradient(rgba(150, 230, 255, 0.55) 0.7px, transparent 1px);
+    --card-texture-size: 29px 31px, 17px 19px;
+    --card-texture-opacity: 0.7;
+    --tag-ink: #17505f;
+    --shine-size: 230px;
+    --shine-white: 1;
+    --shine-a: rgba(150, 240, 255, 0.75);
+    --shine-b: rgba(255, 180, 245, 0.55);
+    --shine-c: rgba(255, 240, 160, 0.5);
+    --shine-opacity: 0.82;
     --shine-blend: overlay;
     --card-shadow: 0 22px 50px rgba(20, 70, 90, 0.3),
-                   0 0 38px rgba(120, 225, 255, 0.34),
-                   0 0 60px rgba(255, 170, 245, 0.18);
-    --tag-bg: rgba(255, 255, 255, 0.62);
-    --tag-border: rgba(28, 72, 86, 0.28);
-    --tag-ink: #17505f;
+                   0 0 38px rgba(120, 225, 255, 0.36),
+                   0 0 64px rgba(255, 170, 245, 0.22);
 }
 
 .card-tier-diamond .profile-card-shine {

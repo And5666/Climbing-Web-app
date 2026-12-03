@@ -310,6 +310,11 @@ class Climb(models.Model):
         return TAPE_COLOUR_HEX.get(
             str(self.colour).strip().lower(), self.colour)
 
+    @property
+    def colour_ink(self):
+        """black or white text for that tape colour"""
+        return colour_text_on(self.colour)
+
 
 class Ascent(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='ascents')

@@ -58,13 +58,18 @@
             </div>
         </div>
     </section>
-    {# The download lives beside the card, never on it. #}
-    <button class="card-download-mini" type="button"
-            data-card-download data-card-user="{{ card_user.username }}"
-            aria-label="Download {{ card_user.username }}'s card" title="Download card">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M5 20h14"/>
-        </svg>
-    </button>
+    {% if is_owner %}
+        {% comment %}
+            Download is for your own card; other climbers' cards are for
+            looking at only. It sits beside the card, never on it.
+        {% endcomment %}
+        <button class="card-download-mini" type="button"
+                data-card-download data-card-user="{{ card_user.username }}"
+                aria-label="Download your card" title="Download card">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M5 20h14"/>
+            </svg>
+        </button>
+    {% endif %}
 </div>

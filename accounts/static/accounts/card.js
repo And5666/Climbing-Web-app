@@ -23,9 +23,8 @@
         // The card turns like a physical object: a finger drag, the mouse,
         // or the phone's own tilt all feed the same rotation and light.
         var MAX_TILT = 13;          // degrees, each way
-        var HOME = { x: 58, y: 28 };
-        var current = { rx: 0, ry: 0, sx: HOME.x, sy: HOME.y };
-        var target = { rx: 0, ry: 0, sx: HOME.x, sy: HOME.y };
+        var current = { rx: 0, ry: 0, sx: 50, sy: 50 };
+        var target = { rx: 0, ry: 0, sx: 50, sy: 50 };
         var frame = null;
         var pointerActive = false;
         var sensorSeen = false;
@@ -74,29 +73,29 @@
             frame = window.requestAnimationFrame(tick);
         }
 
-        function aim(xPct, yPct) {
-            // yPct runs top to bottom; tipping the top away is negative
-            // rotateX, which is what the eye expects from a held card.
-            target.ry = (xPct - 50) / 50 * MAX_TILT;
-            target.rx = -(yPct - 50) / 50 * MAX_TILT;
-            target.sx = clamp(xPct, 6, 94);
-            target.sy = clamp(yPct, 8, 92);
+        // The highlight sits where the light would land for that angle,
+        // not under the finger. Tilt right and the glare runs left.
+        function aim(rx, ry) {
+            target.rx = clamp(rx, -MAX_TILT, MAX_TILT);
+            target.ry = clamp(ry, -MAX_TILT, MAX_TILT);
+            target.sx = 50 + (target.ry / MAX_TILT) * 42;
+            target.sy = 50 - (target.rx / MAX_TILT) * 42;
             schedule();
         }
 
         function rest() {
-            target.rx = 0;
-            target.ry = 0;
-            target.sx = HOME.x;
-            target.sy = HOME.y;
-            schedule();
+            aim(0, 0);
         }
 
         function fromPointer(event) {
             var box = card.getBoundingClientRect();
             if (!box.width || !box.height) return;
-            aim(((event.clientX - box.left) / box.width) * 100,
-                ((event.clientY - box.top) / box.height) * 100);
+            var xPct = ((event.clientX - box.left) / box.width) * 100;
+            var yPct = ((event.clientY - box.top) / box.height) * 100;
+            // dragging the top of the card away tips it back and turns
+            // it towards the pointer; the light follows the angle only
+            aim(-(yPct - 50) / 50 * MAX_TILT,
+                (xPct - 50) / 50 * MAX_TILT);
         }
 
         card.addEventListener('pointerdown', function (event) {
@@ -137,11 +136,7 @@
             var gamma = clamp(event.gamma || 0, -30, 30);   // left/right
             var beta = event.beta == null ? 55 : event.beta; // front/back
             var betaOffset = clamp((beta - 55) * 0.75, -30, 30);
-            target.ry = gamma / 30 * MAX_TILT;
-            target.rx = -betaOffset / 30 * MAX_TILT;
-            target.sx = clamp(50 + gamma * 1.4, 6, 94);
-            target.sy = clamp(30 + betaOffset * 0.9, 8, 92);
-            schedule();
+            aim(-betaOffset / 30 * MAX_TILT, gamma / 30 * MAX_TILT);
         }
 
         var sensorListening = false;
