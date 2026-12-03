@@ -104,6 +104,13 @@
             schedule();
         }
 
+        function remeasure() {
+            // A container changed size without wanting the view to move:
+            // update the cached box so gestures clamp to the right area,
+            // but leave the pan and zoom exactly where they are.
+            sizeCache = null;
+        }
+
         function zoomAt(clientX, clientY, factor) {
             var rect = viewport.getBoundingClientRect();
             var px = clientX - rect.left;
@@ -258,6 +265,7 @@
             getScale: function () { return state.scale; },
             getMinScale: minScale,
             refresh: refresh,
+            remeasure: remeasure,
             centerOn: centerOn,
             zoomAt: zoomAt,
             reset: reset,

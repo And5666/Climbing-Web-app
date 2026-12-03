@@ -213,7 +213,7 @@
     pointer-events: none;
 }
 
-/* r + 8 in canonical board units; the JS updates --spray-ring-scale so the
+/* r + 15 in canonical board units; the JS updates --spray-ring-scale so the
    neon stays readable at fit-to-phone zooms without turning into a blob. */
 .spray-ring {
     fill: none;

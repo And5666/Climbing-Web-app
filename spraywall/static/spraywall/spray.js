@@ -46,7 +46,7 @@
     };
     var HALO_COLOUR = '#070C13';
     var LIST_LIMIT = 40;
-    var RING_GAP = 8;          // radius r + 8, canonical board units
+    var RING_GAP = 15;         // radius r + 15, canonical board units
     var HALO_WIDTH = 5.5;      // canonical px, scaled by --spray-ring-scale
     var RING_WIDTH = 3;
     var TAP_RADIUS = 24;       // screen px, converted to board units per zoom
@@ -719,7 +719,7 @@
             if (!isDesktop() && APP.classList.contains('is-form-open')) {
                 APP.classList.remove('is-form-open');
                 showView('edit');
-                window.setTimeout(fitBoard, 280);
+                window.setTimeout(remeasureBoard, 30);
                 return;
             }
             cancelEdit();
@@ -952,7 +952,7 @@
 
     function paintRingScale() {
         if (!ringsEl) return;
-        // Rings are r + 8 canonical units. Counter-scale the stroke so it
+        // Rings are r + 15 canonical units. Counter-scale the stroke so it
         // reads as a few CSS px at any zoom: thin at fit-on-a-phone, not a
         // slab when deep in. The clamp is deliberately low now.
         var factor = Math.max(0.25, Math.min(2.0, 1 / currentScale));
@@ -996,6 +996,11 @@
         content.style.transform =
             'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
         onZoom(scale);
+    }
+
+    function remeasureBoard() {
+        // Deck moves change the visible box, not the wall's place on it.
+        if (view && view.remeasure) view.remeasure();
     }
 
     function maybeFocusProblem(entries, force) {
@@ -2477,7 +2482,7 @@
         if (panel) panel.style.removeProperty('--deck-h');
         if (options.openForm) APP.classList.add('is-form-open');
         else APP.classList.remove('is-form-open');
-        window.setTimeout(fitBoard, 280);
+        window.setTimeout(remeasureBoard, 30);
         if (setterDock) setterDock.hidden = false;
         renderEditState();
         initialSnapshot = captureDraft();
@@ -2510,7 +2515,7 @@
         APP.classList.remove('is-editing');
         APP.classList.remove('is-form-open');
         if (panel) panel.style.removeProperty('--deck-h');
-        window.setTimeout(fitBoard, 280);
+        window.setTimeout(remeasureBoard, 30);
         if (setterDock) setterDock.hidden = true;
         undoStack = [];
         if (!options.keepRings) {
@@ -2935,8 +2940,7 @@
         setPanelHidden(true);
         panelOpen = false;
         if (deckReopen) deckReopen.hidden = false;
-        window.setTimeout(fitBoard, 30);
-        window.setTimeout(fitBoard, 180);
+        window.setTimeout(remeasureBoard, 30);
     }
 
     function showDeck() {
@@ -2946,8 +2950,7 @@
         panel.classList.add('open');
         panelOpen = true;
         if (deckReopen) deckReopen.hidden = true;
-        window.setTimeout(fitBoard, 30);
-        window.setTimeout(fitBoard, 180);
+        window.setTimeout(remeasureBoard, 30);
     }
 
     function bindGrabber() {
@@ -2998,7 +3001,7 @@
                     panel.style.removeProperty('--deck-h');
                     var expanded = panel.classList.toggle('is-expanded');
                     grabber.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-                    window.setTimeout(fitBoard, 280);
+                    window.setTimeout(remeasureBoard, 30);
                 }
                 return;
             }
@@ -3007,7 +3010,7 @@
                 return;
             }
             if (height < 170) setDeckHeight(170);
-            window.setTimeout(fitBoard, 280);
+            window.setTimeout(remeasureBoard, 30);
         }
 
         grabber.addEventListener('pointerdown', function (event) {
@@ -3034,7 +3037,7 @@
                 panel.style.removeProperty('--deck-h');
                 var expanded = panel.classList.toggle('is-expanded');
                 grabber.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-                window.setTimeout(fitBoard, 280);
+                window.setTimeout(remeasureBoard, 30);
             }
         });
         if (deckReopen) {
@@ -3273,7 +3276,7 @@
                 if (mode !== 'edit') return;
                 APP.classList.add('is-form-open');
                 showView('edit', {opener: detailsBtn});
-                window.setTimeout(fitBoard, 280);
+                window.setTimeout(remeasureBoard, 30);
             });
         }
         if (form) form.addEventListener('submit', onFormSubmit);
