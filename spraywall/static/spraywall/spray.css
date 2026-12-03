@@ -2552,3 +2552,12 @@
 .spray-style-pick[aria-pressed="true"]::before {
     background: var(--style-ink);
 }
+
+/* Leave the phone dock its own strip of the screen: fitting the wall
+   into the remaining viewport lifts it clear of the bottom bar instead
+   of ending flush underneath it. */
+@media (max-width: 999px) {
+    .spray-viewport {
+        bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    }
+}

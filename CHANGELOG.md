@@ -113,7 +113,10 @@
   and phone-sized review cards for the leaderboard moderation table.
   Scores, flags, set actions, placement and every API action keep their
   existing hooks.
-- Service worker cache v24.
+- Spray fit keeps a small clear strip above the phone dock, so the
+  centred wall sits slightly higher instead of finishing flush under
+  the bottom bar.
+- Service worker cache v25.
 
 ## 1.3.0
 
