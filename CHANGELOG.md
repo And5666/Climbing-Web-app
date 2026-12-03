@@ -103,6 +103,18 @@
 
 ## Unreleased notes
 
+- Paper themes: the wall no longer paints a lighter panel behind the
+  holds, so dimming a climb no longer leaves a ghost rectangle showing
+  its edges, and the saturation boost that made the holds pastel is
+  gone. Dimming on paper greys the board down instead of fading the
+  whole layer, so the unlit holds read as guides and the selected ones
+  keep their colour.
+- The climb list shows one selection border instead of two.
+- The spray leaderboard lives in the spray page again: the trophy opens
+  a Ranks sheet over the wall with the podium, the table and the points
+  rule, and its back arrow or a swipe down closes it. The link to the
+  main leaderboard page is gone.
+- Service worker cache v40.
 - The lit holds get a slightly larger ring that sits further off the
   hold, and the stroke is thinner at fit: at the fully zoomed-out size
   the rings read as outlines rather than fat bands.

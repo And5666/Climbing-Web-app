@@ -402,6 +402,8 @@
     var attemptsPlus = $('spray-attempts-plus');
     var attemptsConfirm = $('spray-attempts-confirm');
     var attemptsClear = $('spray-attempts-clear');
+    var leaderboardEl = $('spray-leaderboard');
+    var ranksLink = $('spray-ranks-link');
 
     var viewSections = Array.prototype.slice.call(
         document.querySelectorAll('.spray-view'));
@@ -594,6 +596,7 @@
         if (name === 'logbook') return 'Logbook';
         if (name === 'leaderboard') return 'Spray leaderboard';
         if (name === 'signin') return 'Sign in';
+        if (name === 'ranks') return 'Ranks';
         if (name === 'list') return 'Climbs';
         return 'Spray wall';
     }
@@ -622,7 +625,7 @@
             // Viewing or editing a climb: the header is just back and
             // close, the climb's own heading carries the name.
             panel.classList.toggle('is-detail',
-                name === 'detail' || name === 'edit');
+                name === 'detail' || name === 'edit' || name === 'ranks');
         }
         setPanelTitle();
         syncSheetTrigger();
@@ -2369,6 +2372,108 @@
         if (plus) plus.disabled = logAttempts >= 20;
     }
 
+    /* --- spray ranks ----------------------------------------------------- */
+
+    function leaderboardSkeletonHtml() {
+        return '<div class="spray-detail-skeleton" role="status" ' +
+            'aria-label="Loading leaderboard">' +
+            '<div class="spray-skel-block"></div>' +
+            '<div class="spray-skel-line is-title"></div>' +
+            '<div class="spray-skel-line"></div>' +
+            '<div class="spray-skel-line"></div>' +
+            '</div>';
+    }
+
+    function leaderboardHtml(data) {
+        var rows = asArray(data && data.rows);
+        var wall = (data && data.wall) || {};
+        var wallName = wall.name || 'Spray wall';
+        var total = intOr(data && data.total_climbers, rows.length);
+        var head = '<div class="spray-leaderboard-head">' +
+            '<h3>' + esc(wallName) + '</h3>' +
+            '<span class="spray-muted">' + total +
+            ' climber' + (total === 1 ? '' : 's') + '</span></div>';
+        if (!rows.length) {
+            return '<div class="spray-leaderboard">' + head +
+                '<p class="spray-muted spray-rank-empty">No sends on this board ' +
+                'yet. Log one and take the first place.</p></div>';
+        }
+
+        function avatarFor(row) {
+            return row.avatar ?
+                '<img src="' + esc(row.avatar) + '" alt="" class="avatar-sm">' :
+                '<span class="avatar-sm avatar-fallback" aria-hidden="true">' +
+                esc((row.user || '?').charAt(0).toUpperCase()) + '</span>';
+        }
+
+        var top = rows.slice(0, 3);
+        var order = top.length === 1 ? [0] : (top.length === 2 ? [1, 0] : [1, 0, 2]);
+        var podium = '<div class="spray-podium' +
+            (top.length === 1 ? ' is-solo' : '') + '">' +
+            order.map(function (index) {
+                var row = top[index];
+                var place = intOr(row.rank, index + 1);
+                var flashes = intOr(row.flashes, 0);
+                return '<article class="spray-podium-card place-' + place + '" ' +
+                    'aria-label="' + place + ' place, ' +
+                    esc(row.user || 'climber') + '">' +
+                    '<span class="spray-podium-rank" aria-hidden="true">' +
+                    place + '</span>' +
+                    '<span class="spray-podium-avatar">' + avatarFor(row) + '</span>' +
+                    '<strong class="spray-podium-name">' +
+                    esc(row.user || 'climber') + '</strong>' +
+                    '<span class="spray-podium-points">' + intOr(row.points, 0) +
+                    ' <small>pts</small></span>' +
+                    '<span class="spray-podium-meta">' + intOr(row.sends, 0) +
+                    ' sends · ' + flashes + ' flash' +
+                    (flashes === 1 ? '' : 'es') + '</span>' +
+                    '<span class="spray-podium-best">Best ' +
+                    esc(row.best_grade || '—') + '</span></article>';
+            }).join('') + '</div>';
+
+        var rest = rows.slice(3);
+        var table = '';
+        if (rest.length) {
+            var body = rest.map(function (row) {
+                return '<tr>' +
+                    '<td class="is-rank">' + intOr(row.rank, 0) + '</td>' +
+                    '<td><span class="spray-rank-climber">' + avatarFor(row) +
+                    '<strong>' + esc(row.user || 'climber') + '</strong></span></td>' +
+                    '<td>' + intOr(row.sends, 0) + '</td>' +
+                    '<td>' + esc(row.best_grade || '—') + '</td>' +
+                    '<td class="is-points">' + intOr(row.points, 0) + '</td>' +
+                    '</tr>';
+            }).join('');
+            table = '<div class="spray-rank-rest">' +
+                '<h4>Everyone else</h4>' +
+                '<table class="spray-rank-table"><thead><tr>' +
+                '<th scope="col">#</th><th scope="col">Climber</th>' +
+                '<th scope="col">Sends</th><th scope="col">Best</th>' +
+                '<th scope="col">Points</th>' +
+                '</tr></thead><tbody>' + body + '</tbody></table></div>';
+        }
+
+        return '<div class="spray-leaderboard">' + head + podium + table +
+            '<p class="spray-muted spray-rank-note">10 + 5 × grade points a send, ' +
+            'plus 5 for a flash.</p></div>';
+    }
+
+    function loadLeaderboard() {
+        if (!leaderboardEl) return;
+        leaderboardEl.innerHTML = leaderboardSkeletonHtml();
+        leaderboardEl.setAttribute('aria-busy', 'true');
+        api('leaderboard/' + wallQuery()).then(function (data) {
+            leaderboardEl.innerHTML = leaderboardHtml(data);
+            leaderboardEl.setAttribute('aria-busy', 'false');
+        }).catch(function (error) {
+            leaderboardEl.setAttribute('aria-busy', 'false');
+            leaderboardEl.innerHTML = '<div class="spray-detail-error" role="alert">' +
+                '<p>' + esc(errorLines(error)[0]) + '</p>' +
+                '<button type="button" class="btn btn-sm btn-secondary" ' +
+                'data-ranks-retry>Try again</button></div>';
+        });
+    }
+
     /* --- the climb bar and the log sheet ---------------------------------- */
 
     function selectedSummary() {
@@ -3017,6 +3122,19 @@
             sheetClose.addEventListener('click', function () { closePanel(); });
         }
         if (scrim) scrim.addEventListener('click', function () { closePanel(); });
+        if (ranksLink) {
+            ranksLink.addEventListener('click', function (event) {
+                event.preventDefault();
+                if (!leaveEditIfNeeded()) return;
+                openSheetFor('ranks');
+                loadLeaderboard();
+            });
+        }
+        if (leaderboardEl) {
+            leaderboardEl.addEventListener('click', function (event) {
+                if (event.target.closest('[data-ranks-retry]')) loadLeaderboard();
+            });
+        }
         if (climbPrev) {
             climbPrev.addEventListener('click', function () { stepProblem(-1); });
         }
