@@ -102,14 +102,21 @@ class SprayWallAPITests(TestCase):
         self.assertEqual(colours["foot"], "#FFF700")
         self.assertEqual(colours["finish"], "#FF00FF")
 
-    def test_board_page_has_persistent_climbs_deck(self):
+    def test_board_page_is_the_wall_with_one_action_bar(self):
         response = self.client.get(reverse("spraywall:spray"))
-        self.assertContains(response, 'class="spray-deck-tabs"')
+        # The wall is the page; browsing lives behind a sheet.
+        self.assertContains(response, 'id="spray-open-list"')
         self.assertContains(response, 'class="spray-list-bar"')
-        self.assertContains(response, 'id="spray-deck-reopen"')
-        self.assertContains(response, 'id="spray-filter-toggle"')
         self.assertContains(response, 'id="spray-filters"')
-        self.assertContains(response, "Leaderboard")
+        self.assertContains(response, 'id="spray-bar"')
+        # One log action, with the try count beside it.
+        self.assertContains(response, 'id="spray-log"')
+        self.assertContains(response, 'id="spray-attempts"')
+        # Leaderboard and logbook moved out of the spray page.
+        self.assertNotContains(response, 'data-deck-view="leaderboard"')
+        self.assertNotContains(response, 'data-deck-view="logbook"')
+        self.assertContains(response, 'id="spray-ranks-link"')
+        self.assertContains(response, 'id="spray-logbook-link"')
 
     def test_board_without_wall_is_empty_not_an_error(self):
         Hold.objects.all().delete()

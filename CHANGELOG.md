@@ -103,6 +103,24 @@
 
 ## Unreleased notes
 
+- The spray wall is the page on a phone now. The board fills the screen
+  between a slim top bar and one bottom bar that carries the grade, the
+  climb name, its sends and a single check to log it, with arrows to
+  step through climbs. The climbs sheet slides over the wall only when
+  opened; search and filters live inside it. It no longer sits under the
+  board taking half the screen.
+- Logging is one action with the try count beside it. The old Attempt /
+  Send / Flash trio is gone: set the tries with − / + and the single
+  button reads Log the flash on try one and Log the send after that.
+  Tried it — no send records a bare attempt, Remove my log clears it.
+- Setting reads as two steps: pick a role and tap holds with a dock
+  that leaves the wall clear, then name, grade, style and publish in
+  the sheet. Saving drops back to the wall with the new problem lit.
+- The leaderboard and logbook no longer live in the spray page: the
+  trophy in the top bar opens Ranks and the book in the climbs sheet
+  opens your logbook in Stats.
+- The board reopens on the climb you last had selected, per wall, so
+  locking the phone mid-session no longer loses your place.
 - Forum becomes Chat: /chat/ is a flat community stream with message
   bubbles, author cards, reply links for older threads, a composer and
   a quiet 12-second poll. The `/forum/` views remain for old permalinks.

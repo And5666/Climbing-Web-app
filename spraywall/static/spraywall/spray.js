@@ -318,12 +318,9 @@
     var panelBody = panel ? panel.querySelector('.spray-panel-body') : null;
     var panelTitle = $('spray-panel-title');
     var panelBack = $('spray-panel-back');
-    var panelClose = $('spray-panel-close');
     var scrim = $('spray-scrim');
     var openListBtn = $('spray-open-list');
     var newBtn = $('spray-new');
-    var logbookBtn = $('spray-logbook-open');
-    var ranksBtn = $('spray-ranks');
     var wallSelect = $('spray-wall-select');
     var boardTitleEl = $('spray-board-title');
     var setterDock = $('spray-setter');
@@ -359,16 +356,38 @@
     var styleFilter = $('spray-style-filter');
     var statusFilter = $('spray-status-filter');
     var resetBtn = $('spray-filters-reset');
-    var logbookEl = $('spray-logbook');
-    var leaderboardEl = $('spray-leaderboard');
     var boardNote = $('spray-board-note');
     var filtersEl = $('spray-filters');
-    var filterToggle = $('spray-filter-toggle');
+    var filterToggles = [$('spray-filter-toggle'), $('spray-filter-toggle-2')]
+        .filter(Boolean);
+    var filterToggle = filterToggles[0] || null;
     var filterMore = $('spray-filter-more');
     var filterCount = $('spray-filter-count');
     var roleCountEls = document.querySelectorAll('[data-role-count]');
     var publishBtn = document.querySelector('[data-save-status="published"]');
-    var deckReopen = $('spray-deck-reopen');
+    var browseBar = $('spray-browse');
+    var climbBar = $('spray-bar');
+    var climbGradeEl = $('spray-climb-grade');
+    var climbNameEl = $('spray-climb-name');
+    var climbMetaEl = $('spray-climb-meta');
+    var climbPrev = $('spray-climb-prev');
+    var climbNext = $('spray-climb-next');
+    var climbMain = $('spray-climb-main');
+    var browseClimbs = $('spray-browse-climbs');
+    var browseCount = $('spray-browse-count');
+    var logBtn = $('spray-log');
+    var sheetClose = $('spray-sheet-close');
+    var attemptsEl = $('spray-attempts');
+    var attemptsScrim = $('spray-attempts-scrim');
+    var attemptsSubEl = $('spray-attempts-sub');
+    var attemptsValueEl = $('spray-attempts-value');
+    var attemptsWordEl = $('spray-attempts-word');
+    var attemptsHintEl = $('spray-attempts-hint');
+    var attemptsMinus = $('spray-attempts-minus');
+    var attemptsPlus = $('spray-attempts-plus');
+    var attemptsConfirm = $('spray-attempts-confirm');
+    var attemptsTried = $('spray-attempts-tried');
+    var attemptsClear = $('spray-attempts-clear');
 
     var viewSections = Array.prototype.slice.call(
         document.querySelectorAll('.spray-view'));
@@ -539,8 +558,10 @@
     }
 
     function setPanelModal() {
-        // The deck is part of the page now, not a modal dialog.
-        if (panel) panel.removeAttribute('aria-modal');
+        // Modal over the wall on a phone, docked column on a desktop.
+        if (!panel) return;
+        if (isDesktop()) panel.removeAttribute('aria-modal');
+        else panel.setAttribute('aria-modal', 'true');
     }
 
     function setPanelHidden(hidden) {
@@ -554,7 +575,9 @@
     }
 
     function panelTitleFor(name) {
-        if (name === 'detail') return 'Problem';
+        if (name === 'detail') {
+            return (selectedDetail && selectedDetail.name) || 'Problem';
+        }
         if (name === 'edit') return editingId ? 'Edit problem' : 'New problem';
         if (name === 'logbook') return 'Logbook';
         if (name === 'leaderboard') return 'Spray leaderboard';
@@ -566,15 +589,10 @@
         if (panelTitle) panelTitle.textContent = panelTitleFor(viewName);
     }
 
-    function updateDeckTabs() {
-        var active = (viewName === 'detail' || viewName === 'edit') ?
-            'list' : viewName;
-        Array.prototype.forEach.call(
-            document.querySelectorAll('[data-deck-view]'), function (button) {
-                var on = button.getAttribute('data-deck-view') === active;
-                if (on) button.setAttribute('aria-current', 'page');
-                else button.removeAttribute('aria-current');
-            });
+    function syncSheetTrigger() {
+        if (!openListBtn) return;
+        openListBtn.setAttribute(
+            'aria-expanded', panelOpen ? 'true' : 'false');
     }
 
     function setView(name) {
@@ -588,7 +606,7 @@
         });
         if (panelBack) panelBack.hidden = name === 'list';
         setPanelTitle();
-        updateDeckTabs();
+        syncSheetTrigger();
         if (panelBody) {
             panelBody.scrollTop = name === 'list' ? listScrollTop : 0;
         }
@@ -663,32 +681,44 @@
     }
 
     function openPanel(opener) {
+        // The climbs sheet, over the wall on a phone and docked on a
+        // desktop. The wall keeps its place either way.
         if (!panel) return;
         if (opener) panelReturnFocus = opener;
         panelOpen = true;
-        panel.classList.remove('is-hidden');
-        panel.style.removeProperty('--deck-h');
-        if (deckReopen) deckReopen.hidden = true;
+        if (isDesktop()) {
+            setPanelHidden(false);
+            panel.hidden = false;
+            return;
+        }
+        setPanelModal();
         setPanelHidden(false);
+        panel.hidden = false;
+        void panel.offsetHeight;   // let the slide-up transition run
         panel.classList.add('open');
-        if (scrim) scrim.hidden = true;
-        setPanelModal(false);
-        if (stage) stage.inert = false;
+        if (scrim) scrim.hidden = false;
+        syncSheetTrigger();
     }
 
-    function closePanel(returnFocus) {
-        // The deck is permanent now. Close/back means "back to the
-        // climb list", never "hide the deck and lose the wall".
+    function closePanel() {
         if (!panel) return;
-        if (viewName !== 'list') {
-            setView('list');
-            focusListTarget();
-        }
-        panelOpen = true;
-        setPanelHidden(false);
+        if (isDesktop()) { panelOpen = true; return; }
+        if (viewName !== 'list') setView('list');
+        panelOpen = false;
+        panel.classList.remove('open');
         if (scrim) scrim.hidden = true;
-        setPanelModal(false);
-        if (stage) stage.inert = false;
+        syncSheetTrigger();
+        window.setTimeout(function () {
+            if (!panelOpen) {
+                panel.hidden = true;
+                setPanelHidden(true);
+            }
+        }, 240);
+    }
+
+    function openSheetFor(view) {
+        setView(view || 'list');
+        openPanel(null);
     }
 
     function showView(name, options) {
@@ -1607,6 +1637,8 @@
             if (!append && selectedId) highlightCards();
             updateDetailNav();
             updateFilterBadge();
+            updateBar();
+            if (!append && !selectedId && !deepLinkId) restoreSelection();
         }).catch(function (error) {
             if (token !== list.seq) return;
             list.loading = false;
@@ -1896,42 +1928,21 @@
                 '<a class="btn btn-md" href="' + esc(signInHref()) + '">Sign in</a>' +
                 '</div>');
         } else {
-            var attempts = clampInt(logAttempts, 1, 20);
             var logged = '';
             if (myAscent) {
                 var loggedStyle = String(myAscent.style || 'send');
                 logged = '<div class="spray-logged">' +
-                    '<span>Logged: <strong>' + esc(styleWord(loggedStyle)) + '</strong>' +
+                    '<span>' + esc(styleWord(loggedStyle)) +
                     (intOr(myAscent.attempts, 0) > 0 ?
                         ' · ' + intOr(myAscent.attempts, 0) + ' ' +
                         attemptsWord(intOr(myAscent.attempts, 0)) : '') +
-                    '</span><button type="button" class="btn btn-sm btn-secondary" ' +
-                    'data-action="clear-log">Clear log</button></div>';
+                    '</span></div>';
             }
-            html.push('<div class="spray-detail-section"><h4>Log it</h4>' + logged +
-                '<div class="spray-log-box">' +
-                '<div class="spray-stepper">' +
-                '<button type="button" class="spray-step-btn" data-action="attempts" ' +
-                'data-delta="-1" aria-label="One fewer attempt"' +
-                (attempts <= 1 ? ' disabled' : '') + '>−</button>' +
-                '<div class="spray-step-val"><strong id="spray-attempts-val">' + attempts +
-                '</strong><span id="spray-attempts-word">' +
-                attemptsWord(attempts) + '</span></div>' +
-                '<button type="button" class="spray-step-btn" data-action="attempts" ' +
-                'data-delta="1" aria-label="One more attempt"' +
-                (attempts >= 20 ? ' disabled' : '') + '>+</button>' +
-                '</div>' +
-                '<div class="spray-log-actions">' +
-                '<button type="button" class="btn btn-sm btn-secondary" data-action="log" ' +
-                'data-style="attempt">Attempt</button>' +
-                '<button type="button" class="btn btn-sm" data-action="log" ' +
-                'data-style="send">Send</button>' +
-                '<button type="button" class="btn btn-sm btn-secondary" data-action="log" ' +
-                'data-style="flash">Flash</button>' +
-                '</div>' +
-                '<p class="spray-form-note">Set the attempt count with − / +, then ' +
-                'tap the result. Logging again replaces your entry.</p>' +
-                '</div></div>');
+            html.push('<div class="spray-detail-section spray-log-section"><h4>Log it</h4>' + logged +
+                '<button type="button" class="btn btn-md spray-log-open" data-action="log">' +
+                (myAscent ? 'Change my log' : 'Log a send') + '</button>' +
+                '<p class="spray-form-note">One tap logs it. Set the tries first and ' +
+                'try one counts as a flash.</p></div>');
 
             var stars = [1, 2, 3, 4, 5].map(function (value) {
                 var lit = myRating >= value;
@@ -2018,6 +2029,7 @@
         }
         updateCardFromDetail(detail);
         highlightCards();
+        updateBar();
     }
 
     function loadDetail(id, options) {
@@ -2056,13 +2068,18 @@
         if (!id) return;
         selectedId = id;
         logAttempts = 1;
-        detailFocusPending = !isDesktop() || !!options.forceFocus ||
-            deepLinkId === id;
-        focusDetailHeading = true;
+        // Focus only moves into the detail sheet when it is actually shown.
+        detailFocusPending = false;
+        focusDetailHeading = false;
         syncUrl(id);
-        setView('detail');
-        if (!isDesktop() && !options.stayClosed) openPanel(options.opener);
         highlightCards();
+        updateBar();
+        rememberSelection(id);
+        if (!isDesktop() && !options.stayClosed) closePanel();
+        if (options.openDetail && !isDesktop()) {
+            openSheetFor('detail');
+            focusDetailHeading = true;
+        }
         if (options.detail) {
             var inlineDetail = options.detail;
             inlineDetail.id = intOr(inlineDetail.id, id);
@@ -2241,7 +2258,7 @@
         if (!button || !detailEl || !detailEl.contains(button)) return;
         var action = button.getAttribute('data-action');
         if (action === 'log') {
-            logStyle(button.getAttribute('data-style') || 'send', button);
+            openLogSheet(button);
         } else if (action === 'clear-log') {
             clearLog(button);
         } else if (action === 'rate') {
@@ -2275,6 +2292,182 @@
         var plus = detailEl.querySelector('[data-action="attempts"][data-delta="1"]');
         if (minus) minus.disabled = logAttempts <= 1;
         if (plus) plus.disabled = logAttempts >= 20;
+    }
+
+    /* --- the climb bar and the log sheet ---------------------------------- */
+
+    function selectedSummary() {
+        var id = intOr(selectedId, 0);
+        if (!id) return null;
+        if (selectedDetail && intOr(selectedDetail.id, 0) === id) {
+            return selectedDetail;
+        }
+        for (var i = 0; i < list.items.length; i += 1) {
+            if (intOr(list.items[i].id, 0) === id) return list.items[i];
+        }
+        return null;
+    }
+
+    function gradeClass(grade) {
+        return 'grade-color grade-' + String(grade || '').toLowerCase();
+    }
+
+    function updateBar() {
+        if (!browseBar || !climbBar) return;
+        var editing = mode === 'edit';
+        var item = (editing || !selectedId) ? null : selectedSummary();
+        if (editing) {
+            browseBar.hidden = true;
+            climbBar.hidden = true;
+            return;
+        }
+        if (!item) {
+            climbBar.hidden = true;
+            browseBar.hidden = false;
+            if (browseCount) {
+                browseCount.textContent = list.total ?
+                    (list.total + (list.total === 1 ? ' climb' : ' climbs')) :
+                    'Climbs';
+            }
+            return;
+        }
+        browseBar.hidden = true;
+        climbBar.hidden = false;
+        var grade = item.grade || '—';
+        if (climbGradeEl) {
+            climbGradeEl.textContent = grade;
+            climbGradeEl.className = 'spray-climb-grade ' + gradeClass(grade);
+        }
+        if (climbNameEl) climbNameEl.textContent = item.name || 'Climb';
+        if (climbMetaEl) {
+            var bits = [];
+            var sends = intOr(item.send_count, intOr(item.ascent_count, 0));
+            if (sends) bits.push(sends + (sends === 1 ? ' send' : ' sends'));
+            if (item.stars) bits.push('★ ' + Number(item.stars).toFixed(1));
+            asArray(item.style_labels).slice(0, 2).forEach(function (label) {
+                bits.push(label);
+            });
+            if (item.status === 'draft') bits.push('Draft');
+            climbMetaEl.textContent = bits.join(' · ');
+        }
+        var ascent = item.my_ascent;
+        if (logBtn) {
+            logBtn.classList.toggle('is-logged', !!ascent);
+            logBtn.setAttribute('aria-label', ascent ?
+                'Logged — change or clear your log' : 'Log this climb');
+        }
+        var index = detailIndex();
+        if (climbPrev) climbPrev.disabled = index <= 0;
+        if (climbNext) {
+            climbNext.disabled = index < 0 || index >= list.items.length - 1;
+        }
+    }
+
+    function selectionKey() {
+        return 'summit:spray:' +
+            ((currentWall && currentWall.slug) || WALL_SLUG || '') + ':last';
+    }
+
+    function rememberSelection(id) {
+        try {
+            if (id) window.localStorage.setItem(selectionKey(), String(id));
+            else window.localStorage.removeItem(selectionKey());
+        } catch (e) { /* private mode: no memory, no harm */ }
+    }
+
+    function restoreSelection() {
+        if (selectedId) return;
+        var saved = 0;
+        try {
+            saved = intOr(window.localStorage.getItem(selectionKey()), 0);
+        } catch (e) { saved = 0; }
+        if (!saved) return;
+        var found = false;
+        for (var i = 0; i < list.items.length; i += 1) {
+            if (intOr(list.items[i].id, 0) === saved) { found = true; break; }
+        }
+        if (!found) return;
+        selectProblem(saved, {stayClosed: true, skipRefresh: true});
+    }
+
+    function renderAttempts() {
+        var tries = clampInt(logAttempts, 1, 20);
+        logAttempts = tries;
+        if (attemptsValueEl) attemptsValueEl.textContent = String(tries);
+        if (attemptsWordEl) attemptsWordEl.textContent = tries === 1 ? 'try' : 'tries';
+        if (attemptsHintEl) {
+            attemptsHintEl.textContent = tries === 1 ?
+                'First go — this logs a flash.' :
+                ('Sent on try ' + tries + '. A flash is try one.');
+        }
+        if (attemptsConfirm) {
+            attemptsConfirm.textContent = tries === 1 ?
+                'Log the flash' : 'Log the send';
+        }
+        if (attemptsMinus) attemptsMinus.disabled = tries <= 1;
+        if (attemptsPlus) attemptsPlus.disabled = tries >= 20;
+    }
+
+    var logSheetReturn = null;
+
+    function openLogSheet(opener) {
+        if (!AUTHED) { showSignIn(); return; }
+        if (!selectedId) return;
+        var item = selectedSummary();
+        if (item && item.status === 'draft') {
+            toast('Publish it first, then log the send.', 'info');
+            return;
+        }
+        var ascent = item && item.my_ascent;
+        if (ascent && ascent.attempts) {
+            logAttempts = clampInt(ascent.attempts, 1, 20);
+        }
+        if (attemptsSubEl) {
+            var name = (item && item.name) || 'this climb';
+            var grade = (item && item.grade) || '';
+            attemptsSubEl.textContent = grade ? (name + ' · ' + grade) : name;
+        }
+        if (attemptsClear) attemptsClear.hidden = !ascent;
+        renderAttempts();
+        if (attemptsEl) {
+            attemptsEl.hidden = false;
+            attemptsScrim.hidden = false;
+            logSheetReturn = opener || null;
+        }
+    }
+
+    function closeLogSheet() {
+        if (attemptsEl) attemptsEl.hidden = true;
+        if (attemptsScrim) attemptsScrim.hidden = true;
+        if (logSheetReturn && logSheetReturn.focus) {
+            try { logSheetReturn.focus({preventScroll: true}); }
+            catch (e) { logSheetReturn.focus(); }
+        }
+        logSheetReturn = null;
+    }
+
+    function confirmLog(style) {
+        var id = selectedId;
+        if (!id) return;
+        var attempts = clampInt(logAttempts, 1, 20);
+        var label = style === 'attempt' ? 'Attempt' :
+            (attempts === 1 ? 'Flash' : 'Send');
+        if (attemptsConfirm) attemptsConfirm.disabled = true;
+        api('problems/' + id + '/log/', {
+            method: 'POST',
+            body: {style: style, attempts: attempts},
+        }).then(function (payload) {
+            applyStats(payload, id);
+            updateBar();
+            closeLogSheet();
+            toast(style === 'attempt' ?
+                'Attempt logged.' : (label + ' logged.'), 'ok');
+            loadDetail(id, {quiet: true});
+        }).catch(function (error) {
+            toast(errorLines(error)[0], 'error');
+        }).then(function () {
+            if (attemptsConfirm) attemptsConfirm.disabled = false;
+        });
     }
 
     /* --- create / edit --------------------------------------------------- */
@@ -2500,6 +2693,9 @@
             formError.textContent = '';
         }
         APP.classList.add('is-editing');
+        updateBar();
+        if (!isDesktop()) closePanel();
+        if (scrim) scrim.hidden = true;
         if (panel) panel.style.removeProperty('--deck-h');
         if (options.openForm) APP.classList.add('is-form-open');
         else APP.classList.remove('is-form-open');
@@ -2535,6 +2731,7 @@
         }
         APP.classList.remove('is-editing');
         APP.classList.remove('is-form-open');
+        updateBar();
         if (panel) panel.style.removeProperty('--deck-h');
         window.setTimeout(remeasureBoard, 30);
         if (setterDock) setterDock.hidden = true;
@@ -2661,10 +2858,10 @@
             exitEditMode({keepRings: true});
             toast(status === 'published' ? 'Problem published.' : 'Draft saved.', 'ok');
             if (savedId) {
+                // Publish/draft saved: drop back to the wall with the
+                // new climb lit, rather than leaving the form in the way.
                 selectProblem(savedId, {
                     detail: detail.id ? detail : null,
-                    stayClosed: true,
-                    forceFocus: true,
                 });
             } else {
                 selectedId = null;
@@ -2694,195 +2891,6 @@
         saveProblem(status === 'published' ? 'published' : 'draft', submitter);
     }
 
-    /* --- logbook --------------------------------------------------------- */
-
-    function logbookSkeletonHtml() {
-        return '<div class="spray-detail-skeleton" role="status" aria-label="Loading logbook">' +
-            '<div class="spray-skel-block"></div><div class="spray-skel-line is-title"></div>' +
-            '<div class="spray-skel-line"></div><div class="spray-skel-line"></div>' +
-            '</div>';
-    }
-
-    function logbookValue(totals, keys) {
-        for (var i = 0; i < keys.length; i += 1) {
-            var value = totals[keys[i]];
-            if (value !== undefined && value !== null) return value;
-        }
-        return null;
-    }
-
-    function renderLogbook(data) {
-        if (!logbookEl) return;
-        var totals = (data && data.totals && typeof data.totals === 'object') ?
-            data.totals : {};
-        var recent = asArray(data && (data.recent || data.recent_ascents || data.ascents));
-        var tiles = [
-            ['Problems', logbookValue(totals,
-                ['problems', 'problem_count', 'total_problems'])],
-            ['Sends', logbookValue(totals,
-                ['sends', 'send_count', 'total_sends'])],
-            ['Flashes', logbookValue(totals,
-                ['flashes', 'flash_count', 'total_flashes'])],
-            ['Attempts', logbookValue(totals,
-                ['attempts', 'attempt_count', 'total_attempts'])],
-            ['Highest grade', logbookValue(totals,
-                ['highest_grade', 'highest', 'best_grade', 'top_grade'])],
-        ];
-        var tilesHtml = tiles.map(function (tile) {
-            var value = tile[1];
-            var display = value === null || value === '' ? '—' : String(value);
-            return '<div class="spray-total"><b>' + esc(display) + '</b><span>' +
-                esc(tile[0]) + '</span></div>';
-        }).join('');
-        var recentHtml = '';
-        if (!recent.length) {
-            recentHtml = '<p class="spray-muted">No spray ascents yet. Pick a problem ' +
-                'and log your first attempt.</p>';
-        } else {
-            recentHtml = '<ul class="spray-ascents">' + recent.slice(0, 20).map(function (ascent) {
-                var style = String((ascent && ascent.style) || 'send');
-                var name = '';
-                if (ascent) {
-                    if (typeof ascent.problem_name === 'string') {
-                        name = ascent.problem_name;
-                    } else if (typeof ascent.name === 'string') {
-                        name = ascent.name;
-                    } else if (ascent.problem && typeof ascent.problem === 'object' &&
-                            typeof ascent.problem.name === 'string') {
-                        name = ascent.problem.name;
-                    }
-                }
-                var grade = (ascent && (ascent.grade ||
-                    (ascent.problem && ascent.problem.grade) ||
-                    ascent.problem_grade)) || '';
-                var attempts = intOr(ascent && ascent.attempts, 0);
-                var when = formatDate(ascent && (ascent.when || ascent.logged_at));
-                return '<li class="spray-ascent"><span><strong>' +
-                    (name ? esc(name) : 'Spray problem') + '</strong>' +
-                    (grade ? ' <span class="spray-ascent-sub">' + esc(grade) + '</span>' : '') +
-                    (attempts > 1 ? ' <span class="spray-ascent-sub">' +
-                        attempts + ' attempts</span>' : '') +
-                    (when ? ' <span class="spray-ascent-sub">· ' + esc(when) + '</span>' : '') +
-                    '</span><span class="spray-ascent-style spray-style-' +
-                    esc(style) + '">' + esc(styleWord(style)) + '</span></li>';
-            }).join('') + '</ul>';
-        }
-        logbookEl.innerHTML = '<div class="spray-logbook-totals">' + tilesHtml + '</div>' +
-            '<div class="spray-detail-section"><h4>Recent ascents</h4>' +
-            recentHtml + '</div>';
-    }
-
-    function leaderboardSkeletonHtml() {
-        return '<div class="spray-detail-skeleton" role="status" ' +
-            'aria-label="Loading leaderboard">' +
-            '<div class="spray-skel-block"></div>' +
-            '<div class="spray-skel-line is-title"></div>' +
-            '<div class="spray-skel-line"></div>' +
-            '<div class="spray-skel-line"></div>' +
-            '</div>';
-    }
-
-    function leaderboardHtml(data) {
-        var rows = asArray(data && data.rows);
-        var wall = (data && data.wall) || {};
-        var wallName = wall.name || 'Spray wall';
-        var total = intOr(data && data.total_climbers, rows.length);
-        var head = '<div class="spray-leaderboard-head">' +
-            '<h3>' + esc(wallName) + '</h3>' +
-            '<span class="spray-muted">' + total +
-            ' climber' + (total === 1 ? '' : 's') +
-            '</span></div>';
-        if (!rows.length) {
-            return '<div class="spray-leaderboard">' + head +
-                '<p class="spray-muted spray-rank-empty">No sends on this board yet. ' +
-                'Log one and take the first place.</p></div>';
-        }
-
-        function avatarFor(row) {
-            return row.avatar ?
-                '<img src="' + esc(row.avatar) + '" alt="" class="avatar-sm">' :
-                '<span class="avatar-sm avatar-fallback" aria-hidden="true">' +
-                esc((row.user || '?').charAt(0).toUpperCase()) + '</span>';
-        }
-
-        var top = rows.slice(0, 3);
-        // Podium order: second, first, third. One climber gets a single
-        // centred champion card rather than an empty podium.
-        var order = top.length === 1 ? [0] : (top.length === 2 ? [1, 0] : [1, 0, 2]);
-        var podium = '<div class="spray-podium' +
-            (top.length === 1 ? ' is-solo' : '') + '">' +
-            order.map(function (index) {
-                var row = top[index];
-                var place = intOr(row.rank, index + 1);
-                var flashes = intOr(row.flashes, 0);
-                return '<article class="spray-podium-card place-' + place + '" ' +
-                    'aria-label="' + place + ' place, ' + esc(row.user || 'climber') + '">' +
-                    '<span class="spray-podium-rank" aria-hidden="true">' + place + '</span>' +
-                    '<span class="spray-podium-avatar">' + avatarFor(row) + '</span>' +
-                    '<strong class="spray-podium-name">' + esc(row.user || 'climber') + '</strong>' +
-                    '<span class="spray-podium-points">' + intOr(row.points, 0) +
-                    ' <small>pts</small></span>' +
-                    '<span class="spray-podium-meta">' + intOr(row.sends, 0) +
-                    ' sends · ' + flashes + ' flash' + (flashes === 1 ? '' : 'es') + '</span>' +
-                    '<span class="spray-podium-best">Best ' +
-                    esc(row.best_grade || '—') + '</span></article>';
-            }).join('') + '</div>';
-
-        var rest = rows.slice(3);
-        var table = '';
-        if (rest.length) {
-            var body = rest.map(function (row) {
-                return '<tr>' +
-                    '<td class="is-rank">' + intOr(row.rank, 0) + '</td>' +
-                    '<td><span class="spray-rank-climber">' + avatarFor(row) +
-                    '<strong>' + esc(row.user || 'climber') + '</strong></span></td>' +
-                    '<td>' + intOr(row.sends, 0) + '</td>' +
-                    '<td>' + esc(row.best_grade || '—') + '</td>' +
-                    '<td class="is-points">' + intOr(row.points, 0) + '</td>' +
-                    '</tr>';
-            }).join('');
-            table = '<div class="spray-rank-rest">' +
-                '<h4>Everyone else</h4>' +
-                '<table class="spray-rank-table"><thead><tr>' +
-                '<th scope="col">#</th><th scope="col">Climber</th>' +
-                '<th scope="col">Sends</th><th scope="col">Best</th>' +
-                '<th scope="col">Points</th>' +
-                '</tr></thead><tbody>' + body + '</tbody></table></div>';
-        }
-
-        return '<div class="spray-leaderboard">' + head + podium + table +
-            '<p class="spray-muted">Spray points: 10 + 5 × grade, plus a 5-point ' +
-            'flash bonus. Only the current entry per problem counts.</p></div>';
-    }
-
-    function loadLeaderboard() {
-        if (!leaderboardEl) return;
-        leaderboardEl.innerHTML = leaderboardSkeletonHtml();
-        api('leaderboard/' + wallQuery()).then(function (data) {
-            leaderboardEl.innerHTML = leaderboardHtml(data);
-        }).catch(function (error) {
-            leaderboardEl.innerHTML = '<div class="spray-detail-error" role="alert">' +
-                '<p>' + esc(errorLines(error)[0]) + '</p>' +
-                '<button type="button" class="btn btn-sm btn-secondary" ' +
-                'data-leaderboard-retry>Try again</button></div>';
-        });
-    }
-
-    function loadLogbook() {
-        if (!logbookEl) return;
-        logbookEl.innerHTML = logbookSkeletonHtml();
-        api('logbook/').then(renderLogbook).catch(function (error) {
-            if (isAuthError(error)) {
-                showSignIn();
-                return;
-            }
-            logbookEl.innerHTML = '<div class="spray-detail-error" role="alert">' +
-                '<p>' + esc(errorLines(error)[0]) + '</p>' +
-                '<button type="button" class="btn btn-sm btn-secondary" ' +
-                'data-logbook-retry>Try again</button></div>';
-        });
-    }
-
     /* --- board event bindings ------------------------------------------- */
 
     function bindBoard() {
@@ -2910,167 +2918,140 @@
         if (openListBtn) {
             openListBtn.addEventListener('click', function () {
                 if (!leaveEditIfNeeded()) return;
-                showView('list', {opener: openListBtn});
-                window.requestAnimationFrame(function () {
-                    var selectedCard = listEl ?
-                        listEl.querySelector('.spray-card.is-selected') : null;
-                    if (selectedCard && selectedCard.scrollIntoView) {
-                        selectedCard.scrollIntoView({block: 'nearest'});
-                    }
-                });
+                openSheetFor('list');
+                window.requestAnimationFrame(scrollSelectedIntoView);
             });
         }
-        if (newBtn) {
-            newBtn.addEventListener('click', function () {
-                if (!AUTHED) {
-                    showSignIn();
-                    return;
-                }
+        if (browseClimbs) {
+            browseClimbs.addEventListener('click', function () {
                 if (!leaveEditIfNeeded()) return;
-                enterEdit(null, {openForm: false, opener: newBtn});
+                openSheetFor('list');
+                window.requestAnimationFrame(scrollSelectedIntoView);
             });
         }
-        if (logbookBtn) {
-            logbookBtn.addEventListener('click', function () {
-                if (!AUTHED) {
-                    showSignIn();
-                    return;
-                }
-                if (!leaveEditIfNeeded()) return;
-                showView('logbook', {opener: logbookBtn});
-                loadLogbook();
-            });
-        }
-        if (ranksBtn) {
-            ranksBtn.addEventListener('click', function () {
-                if (!leaveEditIfNeeded()) return;
-                showView('leaderboard', {opener: ranksBtn});
-                loadLeaderboard();
-            });
-        }
+        if (newBtn) newBtn.addEventListener('click', startNewProblem);
+        var sheetNew = $('spray-new-sheet');
+        if (sheetNew) sheetNew.addEventListener('click', startNewProblem);
         if (panelBack) panelBack.addEventListener('click', goBack);
-        if (panelClose) panelClose.addEventListener('click', function () { closePanel(true); });
-        if (scrim) scrim.addEventListener('click', function () { closePanel(true); });
+        if (sheetClose) {
+            sheetClose.addEventListener('click', function () { closePanel(); });
+        }
+        if (scrim) scrim.addEventListener('click', function () { closePanel(); });
+        if (climbPrev) {
+            climbPrev.addEventListener('click', function () { stepProblem(-1); });
+        }
+        if (climbNext) {
+            climbNext.addEventListener('click', function () { stepProblem(1); });
+        }
+        if (climbMain) {
+            climbMain.addEventListener('click', function () {
+                if (!selectedId) return;
+                openSheetFor('detail');
+            });
+        }
+        if (logBtn) {
+            logBtn.addEventListener('click', function () { openLogSheet(logBtn); });
+        }
+        if (attemptsMinus) {
+            attemptsMinus.addEventListener('click', function () {
+                logAttempts = clampInt(logAttempts - 1, 1, 20);
+                renderAttempts();
+            });
+        }
+        if (attemptsPlus) {
+            attemptsPlus.addEventListener('click', function () {
+                logAttempts = clampInt(logAttempts + 1, 1, 20);
+                renderAttempts();
+            });
+        }
+        if (attemptsConfirm) {
+            attemptsConfirm.addEventListener('click', function () {
+                confirmLog(logAttempts === 1 ? 'flash' : 'send');
+            });
+        }
+        if (attemptsTried) {
+            attemptsTried.addEventListener('click', function () {
+                confirmLog('attempt');
+            });
+        }
+        if (attemptsClear) {
+            attemptsClear.addEventListener('click', function () {
+                var id = selectedId;
+                if (!id) return;
+                api('problems/' + id + '/log/', {method: 'DELETE'})
+                    .then(function (payload) {
+                        applyStats(payload, id);
+                        updateBar();
+                        closeLogSheet();
+                        toast('Log cleared.', 'ok');
+                        loadDetail(id, {quiet: true});
+                    }).catch(function (error) {
+                        toast(errorLines(error)[0], 'error');
+                    });
+            });
+        }
+        var attemptsCancel = $('spray-attempts-cancel');
+        if (attemptsCancel) {
+            attemptsCancel.addEventListener('click', closeLogSheet);
+        }
+        if (attemptsScrim) {
+            attemptsScrim.addEventListener('click', closeLogSheet);
+        }
     }
 
-    function hideDeck() {
-        if (!panel) return;
-        panel.classList.remove('is-resizing', 'is-expanded');
-        panel.classList.add('is-hidden');
-        panel.style.removeProperty('--deck-h');
-        setPanelHidden(true);
-        panelOpen = false;
-        if (deckReopen) deckReopen.hidden = false;
-        window.setTimeout(remeasureBoard, 30);
+    function startNewProblem() {
+        if (!AUTHED) { showSignIn(); return; }
+        if (!leaveEditIfNeeded()) return;
+        enterEdit(null, {openForm: false, opener: newBtn});
     }
 
-    function showDeck() {
-        if (!panel) return;
-        panel.classList.remove('is-hidden');
-        setPanelHidden(false);
-        panel.classList.add('open');
-        panelOpen = true;
-        if (deckReopen) deckReopen.hidden = true;
-        window.setTimeout(remeasureBoard, 30);
+    function scrollSelectedIntoView() {
+        if (!listEl) return;
+        var card = listEl.querySelector('.spray-card.is-selected');
+        if (card && card.scrollIntoView) card.scrollIntoView({block: 'nearest'});
     }
 
     function bindGrabber() {
+        // Swipe the sheet down to dismiss. The wall keeps its place.
         var grabber = $('spray-grabber');
         if (!grabber || !panel) return;
         var startY = 0;
-        var startH = 0;
         var dragging = false;
-        var moved = false;
-        var fromGrabber = false;
-
-        function setDeckHeight(height) {
-            var max = Math.max(240, window.innerHeight * 0.78);
-            var next = Math.max(56, Math.min(max, height));
-            panel.style.setProperty('--deck-h', next.toFixed(0) + 'px');
-        }
-
-        function startDrag(event, isGrabber) {
+        grabber.addEventListener('pointerdown', function (event) {
             if (isDesktop()) return;
-            if (event.pointerType === 'mouse' && event.button !== 0) return;
-            if (!isGrabber && event.target.closest('button, a, input, select, textarea')) return;
             dragging = true;
-            moved = false;
-            fromGrabber = !!isGrabber;
             startY = event.clientY;
-            startH = panel.getBoundingClientRect().height;
-            panel.classList.add('is-resizing');
-            try { event.currentTarget.setPointerCapture(event.pointerId); } catch (e) { /* older */ }
-        }
-
-        function moveDrag(event) {
+            try { grabber.setPointerCapture(event.pointerId); }
+            catch (e) { /* older browsers */ }
+        });
+        grabber.addEventListener('pointermove', function (event) {
             if (!dragging) return;
-            var dy = event.clientY - startY;
-            if (Math.abs(dy) > 4) moved = true;
-            setDeckHeight(startH - dy);
-            if (event.cancelable) event.preventDefault();
-        }
-
-        function endDrag(event) {
+            var dy = Math.max(0, event.clientY - startY);
+            panel.style.transform = 'translateY(' + dy.toFixed(0) + 'px)';
+        });
+        function end(event) {
             if (!dragging) return;
             dragging = false;
-            panel.classList.remove('is-resizing');
-            try { event.currentTarget.releasePointerCapture(event.pointerId); } catch (e) { /* older */ }
-            var height = panel.getBoundingClientRect().height;
-            var swipedDown = event.clientY - startY > 80;
-            if (!moved) {
-                if (fromGrabber) {
-                    panel.style.removeProperty('--deck-h');
-                    var expanded = panel.classList.toggle('is-expanded');
-                    grabber.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-                    window.setTimeout(remeasureBoard, 30);
-                }
-                return;
-            }
-            if (height < 130 || (swipedDown && event.clientY - startY > startH * 0.45)) {
-                hideDeck();
-                return;
-            }
-            if (height < 170) setDeckHeight(170);
-            window.setTimeout(remeasureBoard, 30);
+            panel.style.removeProperty('transform');
+            if (event.clientY - startY > 64) closePanel();
         }
-
-        grabber.addEventListener('pointerdown', function (event) {
-            startDrag(event, true);
-        });
-        var head = panel.querySelector('.spray-panel-head');
-        if (head) {
-            head.addEventListener('pointerdown', function (event) {
-                startDrag(event, false);
-            });
-        }
-        [grabber, head].forEach(function (element) {
-            if (!element) return;
-            element.addEventListener('pointermove', moveDrag);
-            element.addEventListener('pointerup', endDrag);
-            element.addEventListener('pointercancel', function () {
-                dragging = false;
-                panel.classList.remove('is-resizing');
-            });
-        });
-        grabber.addEventListener('keydown', function (event) {
-            if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                panel.style.removeProperty('--deck-h');
-                var expanded = panel.classList.toggle('is-expanded');
-                grabber.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-                window.setTimeout(remeasureBoard, 30);
-            }
-        });
-        if (deckReopen) {
-            deckReopen.addEventListener('click', showDeck);
-        }
+        grabber.addEventListener('pointerup', end);
+        grabber.addEventListener('pointercancel', end);
     }
 
     function bindPanelKeyboard() {
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') {
+                if (attemptsEl && !attemptsEl.hidden) {
+                    closeLogSheet();
+                    return;
+                }
                 if (mode === 'edit') {
                     cancelEdit();
+                    return;
+                }
+                if (panelOpen && !isDesktop()) {
+                    closePanel();
                     return;
                 }
                 if (viewName !== 'list') {
@@ -3094,21 +3075,25 @@
     function bindBreakpoints() {
         if (!isDesktopQuery) return;
         var handler = function () {
-            // The deck stays put across breakpoints. Desktop docks it as
-            // a sidebar; the phone keeps it at the bottom of the wall.
-            panelOpen = true;
-            if (panel) {
-                panel.classList.remove('is-hidden');
-                panel.style.removeProperty('--deck-h');
-                panel.classList.add('open');
+            // Desktop docks the climbs as a sidebar; a phone gets the
+            // sheet back as a modal that opens on demand.
+            if (isDesktop()) {
+                panelOpen = true;
+                if (panel) {
+                    panel.classList.remove('is-hidden');
+                    panel.classList.add('open');
+                    panel.hidden = false;
+                }
+                setPanelHidden(false);
+                setPanelModal();
+                if (scrim) scrim.hidden = true;
+            } else {
+                closePanel();
+                setPanelModal();
             }
-            if (deckReopen) deckReopen.hidden = true;
-            setPanelHidden(false);
-            setPanelModal(false);
             if (stage) stage.inert = false;
-            if (scrim) scrim.hidden = true;
             setPanelTitle();
-            updateDeckTabs();
+            syncSheetTrigger();
             window.requestAnimationFrame(function () {
                 fitBoard();
             });
@@ -3236,11 +3221,11 @@
         }
         if (statusFilter) statusFilter.hidden = !AUTHED;
         setStatusPressed();
-        if (filterToggle) {
-            filterToggle.addEventListener('click', function () {
+        filterToggles.forEach(function (toggle) {
+            toggle.addEventListener('click', function () {
                 setFilterOpen(!filtersEl.classList.contains('is-open'));
             });
-        }
+        });
         var filterDone = $('spray-filter-done');
         if (filterDone) {
             filterDone.addEventListener('click', function () {
@@ -3337,21 +3322,7 @@
                     stepProblem(intOr(step.getAttribute('data-step-problem'), 0));
                     return;
                 }
-                if (event.target.closest('[data-action="attempts"]')) {
-                    onDetailStepper(event);
-                    return;
-                }
                 onDetailClick(event);
-            });
-        }
-        if (logbookEl) {
-            logbookEl.addEventListener('click', function (event) {
-                if (event.target.closest('[data-logbook-retry]')) loadLogbook();
-            });
-        }
-        if (leaderboardEl) {
-            leaderboardEl.addEventListener('click', function (event) {
-                if (event.target.closest('[data-leaderboard-retry]')) loadLeaderboard();
             });
         }
         window.addEventListener('online', function () {
@@ -3366,10 +3337,14 @@
 
         createWallView();
         setView('list');
-        setPanelModal(false);
-        setPanelHidden(false);
-        if (panel) panel.classList.add('open');
-        panelOpen = true;
+        setPanelModal();
+        // The wall is the page: the climbs sheet opens on demand.
+        panelOpen = !isDesktop();
+        setPanelHidden(panelOpen);
+        if (panel) {
+            panel.classList.remove('open');
+            panel.hidden = panelOpen;
+        }
         if (scrim) scrim.hidden = true;
         if (stage) stage.inert = false;
         setFilterOpen(false);

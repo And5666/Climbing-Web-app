@@ -3331,3 +3331,779 @@
 
 /* Desktop uses the same drawer now, so the filter button must stay. */
 .spray-list-bar .spray-filter-toggle { display: inline-flex; }
+
+/* ======================================================================
+   Phone shell: the wall is the page
+   ----------------------------------------------------------------------
+   One thin top bar over the board, one bottom bar in thumb reach, and a
+   sheet that slides over the wall only when you ask for climbs or filters.
+   Selecting a climb never moves the board: the bar swaps in place.
+   ====================================================================== */
+
+@media (max-width: 999px) {
+    .spray-topbar {
+        top: 8px;
+        right: 8px;
+        bottom: auto;
+        left: 8px;
+        padding: 0;
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .spray-topbar-middle {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+        align-items: center;
+        gap: 8px;
+        padding: 0 10px;
+        height: 42px;
+        border-radius: 14px;
+        background: color-mix(in srgb, var(--surface) 88%, transparent);
+        -webkit-backdrop-filter: blur(14px) saturate(1.2);
+        backdrop-filter: blur(14px) saturate(1.2);
+        border: 1px solid var(--border-soft);
+        box-shadow: 0 6px 18px rgba(4, 8, 12, 0.28);
+    }
+
+    .spray-topbar-title {
+        display: block;
+        min-width: 0;
+        overflow: hidden;
+        font-family: var(--font-display);
+        font-size: 0.86rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .spray-topbtn {
+        display: inline-flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+        padding: 0;
+        color: var(--text);
+        background: color-mix(in srgb, var(--surface) 88%, transparent);
+        -webkit-backdrop-filter: blur(14px) saturate(1.2);
+        backdrop-filter: blur(14px) saturate(1.2);
+        border: 1px solid var(--border-soft);
+        border-radius: 14px;
+        box-shadow: 0 6px 18px rgba(4, 8, 12, 0.28);
+        cursor: pointer;
+    }
+
+    .spray-topbtn svg { width: 1.2rem; height: 1.2rem; }
+    .spray-topbtn:active { transform: scale(0.96); }
+
+    /* --- the bottom bar ------------------------------------------------ */
+
+    .spray-bar {
+        position: absolute;
+        right: 10px;
+        bottom: 10px;
+        left: 10px;
+        z-index: 26;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 6px;
+        border: 1px solid var(--border-soft);
+        border-radius: 22px;
+        background: color-mix(in srgb, var(--surface) 94%, transparent);
+        -webkit-backdrop-filter: blur(16px) saturate(1.25);
+        backdrop-filter: blur(16px) saturate(1.25);
+        box-shadow: 0 12px 32px rgba(4, 8, 12, 0.42);
+    }
+
+    .spray-bar[hidden] { display: none !important; }
+
+    .spray-browse-main {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+        align-items: center;
+        gap: 8px;
+        height: 46px;
+        padding: 0 12px;
+        color: var(--text);
+        background: var(--surface-2);
+        border: 0;
+        border-radius: 16px;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .spray-browse-count {
+        font-family: var(--font-display);
+        font-size: 0.94rem;
+    }
+
+    .spray-browse-hint {
+        overflow: hidden;
+        color: var(--muted);
+        font-size: 0.76rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .spray-bar-ghost {
+        display: inline-flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        min-width: 46px;
+        height: 46px;
+        padding: 0 12px;
+        color: var(--text);
+        background: none;
+        border: 0;
+        border-radius: 16px;
+        font: inherit;
+        font-size: 0.8rem;
+        cursor: pointer;
+    }
+
+    .spray-bar-ghost svg { width: 1.15rem; height: 1.15rem; }
+    .spray-bar-ghost:active { background: var(--surface-2); }
+
+    .spray-climb {
+        gap: 2px;
+    }
+
+    .spray-climb-step {
+        display: inline-flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 46px;
+        padding: 0;
+        color: var(--muted);
+        background: none;
+        border: 0;
+        border-radius: 14px;
+        cursor: pointer;
+    }
+
+    .spray-climb-step svg { width: 1.3rem; height: 1.3rem; }
+    .spray-climb-step:disabled { opacity: 0.28; }
+    .spray-climb-step:active { background: var(--surface-2); }
+
+    .spray-climb-main {
+        display: flex;
+        flex: 1;
+        min-width: 0;
+        align-items: center;
+        gap: 9px;
+        height: 46px;
+        padding: 0 2px;
+        color: var(--text);
+        background: none;
+        border: 0;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .spray-climb-grade {
+        display: inline-flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        min-width: 46px;
+        height: 42px;
+        padding: 0 8px;
+        border-radius: 13px;
+        font-family: var(--font-display);
+        font-size: 1rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+    }
+
+    .spray-climb-text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        line-height: 1.15;
+    }
+
+    .spray-climb-text strong {
+        overflow: hidden;
+        font-family: var(--font-display);
+        font-size: 0.95rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .spray-climb-meta {
+        overflow: hidden;
+        margin-top: 3px;
+        color: var(--muted);
+        font-size: 0.72rem;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .spray-log {
+        display: inline-flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        width: 52px;
+        height: 46px;
+        padding: 0;
+        color: var(--accent-ink);
+        background: var(--accent);
+        border: 0;
+        border-radius: 16px;
+        box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 45%, transparent);
+        cursor: pointer;
+        transition: transform 0.12s var(--ease);
+    }
+
+    .spray-log svg { width: 1.5rem; height: 1.5rem; }
+    .spray-log:active { transform: scale(0.94); }
+
+    .spray-log.is-logged {
+        color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 16%, transparent);
+        box-shadow: inset 0 0 0 1.5px var(--accent);
+    }
+
+    /* --- the climbs sheet ---------------------------------------------- */
+
+    .spray-panel {
+        position: fixed;
+        inset: auto 0 0 0;
+        z-index: 95;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: auto;
+        max-height: min(86dvh, 780px);
+        flex: 0 0 auto;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        color: var(--text);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-bottom: 0;
+        border-radius: 22px 22px 0 0;
+        box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.4);
+        visibility: hidden;
+        transform: translateY(104%);
+        transition:
+            transform 0.28s cubic-bezier(0.32, 0.72, 0.35, 1),
+            visibility 0.28s;
+    }
+
+    .spray-panel.open {
+        visibility: visible;
+        transform: none;
+    }
+
+    .spray-sheet-scrim {
+        display: block !important;
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        background: rgba(4, 8, 12, 0.45);
+        -webkit-backdrop-filter: blur(2px);
+        backdrop-filter: blur(2px);
+    }
+
+    .spray-panel-head {
+        padding: 0.1rem 0.5rem 0.55rem 0.9rem;
+        border-bottom: 1px solid var(--border-soft);
+    }
+
+    .spray-panel-head h2 {
+        font-size: 0.95rem;
+    }
+
+    .spray-panel-head-actions {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        margin-left: auto;
+    }
+
+    .spray-close-sheet,
+    .spray-panel-head-actions .spray-icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        color: var(--muted);
+        background: none;
+        border: 0;
+        border-radius: 12px;
+        font: inherit;
+        font-size: 1.3rem;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .spray-panel-head-actions .spray-icon-btn svg {
+        width: 1.1rem;
+        height: 1.1rem;
+    }
+
+    .spray-new-sheet {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 38px;
+        padding: 0 12px 0 9px;
+        color: var(--accent-ink);
+        background: var(--accent);
+        border: 0;
+        border-radius: 12px;
+        font: inherit;
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .spray-new-sheet svg { width: 1rem; height: 1rem; }
+
+    .spray-panel-body {
+        padding: 0.55rem 0.75rem 1rem;
+    }
+
+    .spray-list-bar {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        gap: 6px;
+        padding-bottom: 0.5rem;
+        background: var(--surface);
+    }
+
+    .spray-list-bar .spray-search { flex: 1; }
+
+    .spray-filter-toggle {
+        flex-shrink: 0;
+        width: 44px;
+        height: 44px;
+        justify-content: center;
+        padding: 0;
+    }
+
+    .spray-filter-toggle span { display: none; }
+
+    /* Dense climb rows: grade, name, setter/rating, sent tick. */
+    .spray-problem-list { gap: 4px; }
+
+    .spray-card {
+        border-radius: 14px;
+    }
+
+    .spray-card-main {
+        min-height: 62px;
+        padding: 0.4rem 0.5rem;
+        gap: 0.6rem;
+    }
+
+    .spray-card.is-selected {
+        outline: 2px solid var(--accent);
+        outline-offset: -1px;
+    }
+
+    /* --- log sheet ------------------------------------------------------ */
+
+    .spray-attempts-scrim {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 120;
+        background: rgba(4, 8, 12, 0.5);
+        -webkit-backdrop-filter: blur(2px);
+        backdrop-filter: blur(2px);
+    }
+
+    .spray-attempts-scrim[hidden] { display: none !important; }
+
+    .spray-attempts {
+        position: fixed;
+        right: 10px;
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        left: 10px;
+        z-index: 125;
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+        padding: 1rem 1rem 1.1rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .spray-attempts[hidden] { display: none !important; }
+
+    .spray-attempts h3 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.05rem;
+    }
+
+    .spray-attempts-sub {
+        margin: -0.3rem 0 0;
+        color: var(--muted);
+        font-size: 0.82rem;
+    }
+
+    .spray-attempts-tries {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1.2rem;
+        padding: 0.2rem 0 0.1rem;
+    }
+
+    .spray-attempts-step {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 52px;
+        height: 52px;
+        padding: 0;
+        color: var(--text);
+        background: var(--surface-2);
+        border: 1px solid var(--border-soft);
+        border-radius: 16px;
+        font: inherit;
+        font-size: 1.5rem;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    .spray-attempts-step:disabled { opacity: 0.3; }
+
+    .spray-attempts-value {
+        display: flex;
+        min-width: 74px;
+        flex-direction: column;
+        align-items: center;
+        line-height: 1;
+    }
+
+    .spray-attempts-value strong {
+        font-family: var(--font-display);
+        font-size: 2rem;
+    }
+
+    .spray-attempts-value span {
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .spray-attempts-hint {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.76rem;
+        text-align: center;
+    }
+
+    .spray-attempts-confirm {
+        height: 52px;
+        color: var(--accent-ink);
+        background: var(--accent);
+        border: 0;
+        border-radius: 16px;
+        font-family: var(--font-display);
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .spray-attempts-confirm:disabled { opacity: 0.6; }
+
+    .spray-attempts-links {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.4rem 1rem;
+    }
+
+    .spray-attempts-links .spray-link-btn {
+        font-size: 0.8rem;
+        color: var(--muted);
+    }
+
+    .spray-attempts-cancel {
+        align-self: center;
+        padding: 0.3rem 0.6rem;
+        color: var(--muted);
+        background: none;
+        border: 0;
+        font: inherit;
+        font-size: 0.8rem;
+        cursor: pointer;
+    }
+
+    /* --- the setter dock lives on the wall now ------------------------- */
+
+    .spray-setter {
+        position: absolute;
+        right: 10px;
+        bottom: 10px;
+        left: 10px;
+        z-index: 27;
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+        padding: 0.6rem;
+        background: color-mix(in srgb, var(--surface) 96%, transparent);
+        border: 1px solid var(--border-soft);
+        border-radius: 20px;
+        box-shadow: 0 12px 32px rgba(4, 8, 12, 0.42);
+    }
+
+    .spray-setter[hidden] { display: none !important; }
+
+    .spray-setter-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 0 0.2rem;
+        font-size: 0.78rem;
+    }
+
+    .spray-setter-head strong { font-family: var(--font-display); }
+    .spray-setter-head span { color: var(--muted); }
+    .spray-setter-hint { margin: 0; padding: 0 0.2rem; color: var(--muted); font-size: 0.72rem; }
+
+    .spray-roles {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
+    }
+
+    .spray-role {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        padding: 0.45rem 0.2rem;
+        color: var(--muted);
+        background: var(--surface-2);
+        border: 1px solid transparent;
+        border-radius: 14px;
+        font: inherit;
+        font-size: 0.7rem;
+        cursor: pointer;
+    }
+
+    .spray-role[aria-pressed="true"] {
+        color: var(--text);
+        border-color: var(--role);
+        box-shadow: inset 0 0 0 1px var(--role);
+    }
+
+    .spray-roles .spray-role-dot { width: 9px; height: 9px; }
+
+    .spray-role-count { font-size: 0.78rem; font-weight: 700; }
+
+    .spray-setter-actions {
+        display: flex;
+        gap: 4px;
+    }
+
+    .spray-setter-actions .spray-dock-btn {
+        flex: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        height: 44px;
+        color: var(--text);
+        background: var(--surface-2);
+        border: 0;
+        border-radius: 14px;
+        font: inherit;
+        font-size: 0.78rem;
+        cursor: pointer;
+    }
+
+    .spray-setter-actions .spray-dock-btn svg { width: 1rem; height: 1rem; }
+    .spray-setter-actions .spray-dock-btn:disabled { opacity: 0.35; }
+    .spray-setter-actions .spray-dock-details {
+        flex: 1.3;
+        color: var(--accent-ink);
+        background: var(--accent);
+        font-weight: 700;
+    }
+}
+
+/* Desktop: the docked column already works, so the bars stay out of it. */
+@media (min-width: 1000px) {
+    .spray-bar,
+    .spray-attempts,
+    .spray-attempts-scrim,
+    .spray-sheet-scrim {
+        display: none !important;
+    }
+
+}
+
+/* Modal sheets own the screen: park the app tab bar while one is open,
+   the way the rest of the app hides it for its own sheets. */
+@media (max-width: 999px) {
+    body:has(#spray-panel.open) .tabbar,
+    body:has(#spray-attempts:not([hidden])) .tabbar {
+        transform: translateY(115%);
+    }
+
+    .spray-attempts,
+    .spray-attempts-scrim {
+        z-index: 150;
+    }
+
+    .spray-attempts-scrim { z-index: 149; }
+}
+
+/* The setter dock lives on the stage now (not inside the panel), so it
+   needs its own text colours rather than inheriting the panel's. */
+@media (max-width: 999px) {
+    .spray-setter { color: var(--text); }
+    .spray-setter-head strong { color: var(--text); }
+    .spray-setter-count, #spray-setter-count { color: var(--muted); }
+    .spray-setter-actions .spray-dock-btn { color: var(--text); }
+    .spray-role { color: var(--muted); }
+    .spray-role[aria-pressed="true"] { color: var(--text); }
+    .spray-role-count { color: var(--text); }
+}
+
+/* --- shared bits for the new header and sheet chrome ------------------ */
+
+.spray-topbtn {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.spray-topbtn svg { width: 1.1rem; height: 1.1rem; }
+.spray-topbtn:active { transform: scale(0.96); }
+
+.spray-topbar-middle {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    height: 38px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    border: 1px solid var(--border-soft);
+}
+
+.spray-topbar-title {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    letter-spacing: 0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.spray-panel-head-actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+}
+
+.spray-new-sheet {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 32px;
+    padding: 0 10px 0 8px;
+    color: var(--accent-ink);
+    background: var(--accent);
+    border: 0;
+    border-radius: 9px;
+    font: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.spray-new-sheet svg { width: 0.9rem; height: 0.9rem; }
+
+.spray-close-sheet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    border-radius: 9px;
+    font: inherit;
+    font-size: 1.15rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.spray-close-sheet:hover { color: var(--text); background: var(--surface-2); }
+
+/* On a desktop the wall keeps the same slim controls, above the board. */
+@media (min-width: 1000px) {
+    .spray-topbar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    .spray-topbar .spray-topbar-title { display: block; }
+
+    .spray-panel-head {
+        gap: 6px;
+    }
+
+    .spray-panel-head h2 { flex: 1; }
+}
