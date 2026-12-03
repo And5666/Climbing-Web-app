@@ -582,6 +582,7 @@
         if (name === 'logbook') return 'Logbook';
         if (name === 'leaderboard') return 'Spray leaderboard';
         if (name === 'signin') return 'Sign in';
+        if (name === 'list') return 'Climbs';
         return 'Spray wall';
     }
 
