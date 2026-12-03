@@ -1,0 +1,56 @@
+{% extends "climbs/base.html" %}
+{% load static %}
+
+{% block title %}Chat{% endblock %}
+
+{% block content %}
+<div class="chat-page">
+    <header class="chat-head">
+        <div>
+            <span class="page-eyebrow">Community</span>
+            <h1 class="page-title">Chat</h1>
+            <p class="page-sub">Wall talk, session plans and sends.</p>
+        </div>
+    </header>
+
+    <section class="chat-shell" aria-label="Community chat">
+        <div class="chat-log" id="chat-log"
+             data-last-id="{{ last_id }}"
+             data-current-user="{{ user.username }}"
+             data-poll-url="{% url 'climbs:chat-messages' %}">
+            {% for message in chat_messages %}
+                {% include "climbs/_chat_message.html" with message=message %}
+            {% empty %}
+                <p class="chat-empty">No messages yet. Start the conversation.</p>
+            {% endfor %}
+        </div>
+
+        <div class="chat-composer-wrap">
+            {% if user.is_authenticated %}
+                <form class="chat-form" id="chat-form" method="post"
+                      action="{% url 'climbs:chat-send' %}"
+                      data-create-url="{% url 'climbs:forum-create' %}"
+                      data-poll-url="{% url 'climbs:chat-messages' %}">
+                    {% csrf_token %}
+                    <label class="sr-only" for="chat-input">Message</label>
+                    <textarea id="chat-input" name="body" rows="1"
+                              maxlength="{{ chat_max_length }}"
+                              placeholder="Write a message…" required></textarea>
+                    <button class="btn btn-sm" id="chat-send" type="submit">Send</button>
+                </form>
+                <p class="chat-error" id="chat-error" role="alert" hidden></p>
+            {% else %}
+                <div class="chat-signin">
+                    <span>Sign in to join the chat.</span>
+                    <a class="btn btn-sm" href="{% url 'login' %}?next={% url 'climbs:chat' %}">Sign in</a>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+    {% include "climbs/_forum_helpers.html" %}
+    <script src="{% static 'climbs/chat.js' %}" defer></script>
+{% endblock %}

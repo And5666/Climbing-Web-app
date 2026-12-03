@@ -95,6 +95,14 @@
   themselves.
 - Service worker cache v21.
 
+## Unreleased notes
+
+- Forum becomes Chat: /chat/ is a flat community stream with message
+  bubbles, author cards, reply links for older threads, a composer and
+  a quiet 12-second poll. The `/forum/` views remain for old permalinks.
+- Nav and tab bar now say Chat and point at the chat stream.
+- Service worker cache v22.
+
 ## 1.3.0
 
 - Added a spray wall: a Kilter-style board where climbers set their own

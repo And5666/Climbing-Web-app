@@ -1,7 +1,8 @@
 import json
 
 from django.contrib.auth import get_user_model, login
-from django.contrib.auth.decorators import user_passes_test
+from django.contrib.humanize.templatetags.humanize import naturaltime
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.paginator import Paginator
 from django.db import IntegrityError
 from django.db.models import Avg, Count, Exists, OuterRef, Sum
@@ -9,7 +10,7 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils.timezone import now
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods
 from django.views.generic import CreateView
 
 from .forms import SignupForm
@@ -1384,6 +1385,8 @@ def climb_set_start_api(request):
 
 
 FORUM_PER_PAGE = 8
+CHAT_HISTORY = 80
+CHAT_POLL_LIMIT = 60
 FORUM_SORTS = {
     # pinned posts always sit above the chosen order
     "new": ("-is_pinned", "-created_at"),
@@ -1397,6 +1400,34 @@ def _forum_sort(request):
     """new, old or popular. unknown values fall back to new"""
     sort = request.GET.get("sort", "new")
     return sort if sort in FORUM_SORTS else "new"
+
+
+def _chat_message_payload(request, post):
+    """one flat chat message, shared by the page and the poll API."""
+    author = post.author
+    avatar = ""
+    if author and author.avatar:
+        avatar = author.avatar.url
+    comments = getattr(post, "comment_count", 0)
+    return {
+        "id": post.id,
+        "author": author.username if author else "",
+        "author_name": author.username if author else "The gym",
+        "initial": (author.username[:1].upper() if author else "G"),
+        "avatar": avatar,
+        "staff": bool(author and author.is_staff),
+        "is_mine": bool(
+            author and request.user.is_authenticated and
+            author.id == request.user.id),
+        "title": post.title,
+        "body": post.body,
+        "ago": naturaltime(post.created_at),
+        "created_at": post.created_at.isoformat(),
+        "comments": comments,
+        "thread_url": (
+            reverse("climbs:forum-post", args=[post.id]) + "?sort=new#comments"
+            if comments else ""),
+    }
 
 
 def _forum_posts(request):
@@ -1441,6 +1472,47 @@ def _comment_tree(comments):
         return comment
 
     return [attach(comment) for comment in by_parent.get(None, [])]
+
+
+@require_GET
+def chat_view(request):
+    """the community chat: a flat, newest-at-the-bottom stream."""
+    posts = list(_forum_posts(request).order_by("-created_at")[:CHAT_HISTORY])
+    posts.reverse()
+    chat_messages = [_chat_message_payload(request, post) for post in posts]
+    return render(request, "climbs/chat.html", {
+        "chat_messages": chat_messages,
+        "last_id": chat_messages[-1]["id"] if chat_messages else 0,
+        "chat_max_length": 5000,
+    })
+
+
+@require_GET
+def chat_messages_api(request):
+    """messages newer than ?after, for the quiet live poll."""
+    try:
+        after = int(request.GET.get("after", "0"))
+    except (TypeError, ValueError):
+        after = 0
+    posts = list(
+        _forum_posts(request)
+        .filter(id__gt=after)
+        .order_by("created_at")[:CHAT_POLL_LIMIT])
+    messages = [_chat_message_payload(request, post) for post in posts]
+    return JsonResponse({
+        "messages": messages,
+        "latest": messages[-1]["id"] if messages else after,
+    })
+
+
+@login_required
+@require_http_methods(["POST"])
+def chat_send_view(request):
+    """no-JS fallback for the chat composer. JS uses forum-create."""
+    body = (request.POST.get("body") or "").strip()
+    if body and len(body) <= 5000:
+        NewsPost.objects.create(author=request.user, title="", body=body)
+    return redirect("climbs:chat")
 
 
 def forum_view(request):
@@ -1685,7 +1757,7 @@ def manifest_view(request):
 
 
 SERVICE_WORKER_JS = """\
-const CACHE = "summit-map-v21";
+const CACHE = "summit-map-v22";
 // only cache static files from our own site. never cache html because
 // it might have someones private data. skip non get and other origins
 self.addEventListener("install", (event) => {
