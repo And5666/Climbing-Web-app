@@ -132,7 +132,10 @@
 - The version/contact footer is no longer a bordered box.
 - The desktop stats chart is capped and taller so the line no longer
   stretches across the whole page.
-- Service worker cache v28.
+- The spray wall uses the supplied muted hold artwork: the same 446
+  hold IDs and full shading, with no printed numbers or baked
+  background. The theme still supplies the wall and kickboard colour.
+- Service worker cache v29.
 
 ## 1.3.0
 
