@@ -8708,3 +8708,87 @@ body:has(#spray-panel.open) .tabbar { transform: translateY(110%); }
     .chat-text { font-size: 0.82rem; }
     .chat-form textarea { font-size: 0.82rem; }
 }
+
+/* Ranks header: title on the left, wall switch + invite together on the
+   right, so the first board is visible on a phone without a full-width
+   invite row above it. */
+.ranks-head {
+    align-items: center;
+    gap: 16px;
+}
+
+.ranks-head-copy { flex: 1 1 auto; min-width: 0; }
+
+.ranks-head-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-left: auto;
+}
+
+.ranks-head .wall-tabs { margin: 0; flex-shrink: 0; }
+.ranks-invite { white-space: nowrap; }
+
+@media (max-width: 820px) {
+    .ranks-head { gap: 8px; }
+    .ranks-head .page-eyebrow,
+    .ranks-head .page-sub { display: none; }
+    .ranks-head .page-title { font-size: 1.65rem; line-height: 1.05; }
+    .ranks-head-copy { flex: 0 1 auto; }
+    .ranks-head-tools { flex: 1 1 auto; justify-content: flex-end; gap: 4px; }
+    .ranks-head .wall-tabs { padding: 2px; gap: 0; }
+    .ranks-head .wall-tabs [role="tab"] {
+        min-height: 32px;
+        padding: 0 9px;
+        font-size: 0.6rem;
+    }
+    .ranks-invite {
+        width: 34px;
+        min-width: 34px;
+        min-height: 34px;
+        padding: 0;
+        border-radius: 50%;
+        justify-content: center;
+    }
+    .ranks-invite span { display: none; }
+}
+
+/* Podium: the winner sits a touch higher, then second, then third. */
+.podium-card.place-1 { transform: translateY(-10px); }
+.podium-card.place-2 { transform: translateY(-5px); }
+
+@media (max-width: 520px) {
+    .podium-card.place-1 { transform: translateY(-7px); }
+    .podium-card.place-2 { transform: translateY(-3px); }
+}
+
+/* No chase label now; the table simply follows the podium. */
+.board-ranks .table-wrap { margin-top: 14px; }
+
+/* Map: the set/progress line floats over the board on phones instead of
+   taking a whole row out of the map. */
+@media (max-width: 820px) {
+    .map-canvas-head {
+        position: absolute;
+        top: 0;
+        right: 0;
+        left: 0;
+        z-index: 7;
+        min-height: 0;
+        padding: 5px 14px 4px;
+        border-bottom: 0;
+        background: transparent;
+        pointer-events: none;
+    }
+    .map-canvas-title {
+        flex-direction: row;
+        align-items: baseline;
+        gap: 6px;
+        min-width: 0;
+    }
+    .map-canvas-eyebrow { display: none; }
+    .map-canvas-set { font-size: 0.72rem; font-weight: 700; }
+    .map-progress { font-size: 0.64rem; gap: 5px; }
+    .map-progress i { width: 40px; height: 3px; }
+}

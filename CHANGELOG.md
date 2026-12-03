@@ -101,7 +101,13 @@
   bubbles, author cards, reply links for older threads, a composer and
   a quiet 12-second poll. The `/forum/` views remain for old permalinks.
 - Nav and tab bar now say Chat and point at the chat stream.
-- Service worker cache v22.
+- Ranks puts the wall switch and a compact invite control in the header
+  beside the title, so a phone gets to the board without a full-width
+  invite row. The podium lifts first and second slightly above third,
+  and the redundant "The chase / Ranks 4 and up" label is gone.
+- On phones the map's set/progress line floats over the board instead of
+  taking its own bar, leaving more room for the wall.
+- Service worker cache v23.
 
 ## 1.3.0
 
