@@ -705,8 +705,12 @@
                 if (SENT_IDS.has(parseInt(m.dataset.climbId, 10))) sent += 1;
             });
             const pct = total ? Math.round((sent / total) * 100) : 0;
+            // The number and a short bar sit together in the caption. The
+            // progress is never a full-width line under the header: that
+            // read as the page still loading.
             el.innerHTML = '<span><strong>' + sent + '</strong> / ' + total +
-                ' sent</span>';
+                ' sent</span><span class="map-progress-bar" aria-hidden="true">' +
+                '<span style="width:' + pct + '%"></span></span>';
             el.setAttribute('aria-label',
                 sent + ' of ' + total + ' climbs sent');
             if (head) head.style.setProperty('--map-progress', pct + '%');

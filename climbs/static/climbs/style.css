@@ -5483,19 +5483,23 @@ button.user-chip:hover {
     background: var(--bg);
 }
 
-/* The set is the page, the wall and progress are its caption. A single
-   hairline of progress under the whole header keeps the numbers from
-   floating as separate chips over the wall. */
-.map-canvas-head::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    bottom: -1px;
-    width: var(--map-progress, 0%);
-    height: 2px;
-    border-radius: 0 999px 999px 0;
+/* The set is the page; progress sits in the caption beside the count.
+   A full-width line under the header read as a loading bar, so the bar
+   is short and lives with the numbers. */
+.map-progress-bar {
+    display: inline-block;
+    width: 46px;
+    height: 5px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--border-soft);
+}
+
+.map-progress-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
     background: var(--accent);
-    opacity: 0.72;
     transition: width 0.35s ease;
 }
 
@@ -5594,6 +5598,7 @@ button.user-chip:hover {
     }
     .map-canvas-set { font-size: 0.84rem; }
     .map-canvas-meta { gap: 4px; font-size: 0.6rem; }
+    .map-progress-bar { width: 34px; height: 4px; }
     .map-canvas-eyebrow { font-size: 0.52rem; letter-spacing: 0.08em; }
     .map-chipbar { bottom: 10px; }
     .map-chipbar .chip { min-height: 30px; padding: 0 10px; font-size: 0.68rem; }

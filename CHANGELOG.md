@@ -103,6 +103,17 @@
 
 ## Unreleased notes
 
+- The lit holds get a slightly larger ring that sits further off the
+  hold, and the stroke is thinner at fit: at the fully zoomed-out size
+  the rings read as outlines rather than fat bands.
+- The log sheet drops "A flash is try one" from the hint.
+- The map header no longer draws a full-width progress line under the
+  caption (it read as the page still loading). Progress is the count and
+  a short inline bar sitting together, e.g. 17 / 25 sent ▬.
+- Theme pass over the new spray chrome: the New button, the setter's
+  Next, the tiny labels and the empty rating stars were measured against
+  every theme and adjusted so nothing sits under 4.5:1 (3:1 for icons).
+- Service worker cache v39.
 - Tries stop at 5+: the log sheet steps 1–5 and shows 5+ from there, so
   nobody has to count to twenty at the wall. Logging a bare attempt is
   gone with it — a climb is either sent or not.

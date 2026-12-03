@@ -181,7 +181,7 @@
 :root[data-theme="blueprint"] .spray-ring-colour,
 :root[data-theme="clay"] .spray-ring-colour,
 :root[data-theme="notebook"] .spray-ring-colour {
-    stroke-width: calc(3.6px * var(--spray-ring-scale, 1));
+    stroke-width: calc(3.1px * var(--spray-ring-scale, 1));
 }
 
 .spray-layout.is-editing .spray-viewport {
@@ -228,7 +228,7 @@
 
 .spray-ring-halo {
     stroke: var(--spray-halo);
-    stroke-width: calc(5.5px * var(--spray-ring-scale, 1));
+    stroke-width: calc(5px * var(--spray-ring-scale, 1));
 }
 
 .spray-ring-colour {
@@ -4339,3 +4339,29 @@ body:has(#spray-attempts:not([hidden])) #install-nudge {
 .spray-panel.is-detail #spray-logbook-link {
     display: none;
 }
+
+/* Tiny labels and the empty-star control need a touch more weight than
+   the theme's muted grey gives on the lightest themes. */
+.spray-star-btn { color: var(--muted); }
+.spray-vote-btn span,
+.spray-browse-hint {
+    color: color-mix(in srgb, var(--text) 76%, var(--surface-2));
+}
+.spray-detail-meta { color: color-mix(in srgb, var(--text) 66%, var(--surface)); }
+
+/* The setter's Next keeps the accent ink: the generic dock-button text
+   colour would put light text on a light-blue button on dark themes. */
+.spray-setter-actions .spray-dock-btn.spray-dock-details {
+    color: var(--accent-ink);
+}
+
+/* The header's New button is a secondary action: theme text on
+   surface reads on every theme, where accent ink sat just under 4.5:1
+   on the lightest accents. */
+.spray-new-sheet {
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+}
+
+.spray-new-sheet:hover { border-color: var(--accent); }

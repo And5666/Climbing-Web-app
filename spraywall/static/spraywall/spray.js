@@ -46,9 +46,9 @@
     };
     var HALO_COLOUR = '#070C13';
     var LIST_LIMIT = 40;
-    var RING_GAP = 15;         // radius r + 15, canonical board units
-    var HALO_WIDTH = 5.5;      // canonical px, scaled by --spray-ring-scale
-    var RING_WIDTH = 3;
+    var RING_GAP = 18;         // radius r + 18, canonical board units
+    var HALO_WIDTH = 5;        // canonical px, scaled by --spray-ring-scale
+    var RING_WIDTH = 2.9;
     var TAP_RADIUS = 24;       // screen px, converted to board units per zoom
 
     var AUTHED = APP.getAttribute('data-authed') === '1';
@@ -1025,7 +1025,9 @@
         // Rings are r + 15 canonical units. Counter-scale the stroke so it
         // reads as a few CSS px at any zoom: thin at fit-on-a-phone, not a
         // slab when deep in. The clamp is deliberately low now.
-        var factor = Math.max(0.25, Math.min(2.0, 1 / currentScale));
+        // At fit the wall is tiny, so the stroke needs to grow slightly to
+        // stay visible; past ~1.5 it starts reading as a fat band.
+        var factor = Math.max(0.25, Math.min(1.45, 1 / currentScale));
         ringsEl.style.setProperty('--spray-ring-scale', factor.toFixed(3));
     }
 
@@ -2477,7 +2479,7 @@
             attemptsHintEl.textContent = tries === 1 ?
                 'First go — this logs a flash.' :
                 (tries >= 5 ? 'Five or more — logged as 5+.' :
-                    ('Sent on try ' + tries + '. A flash is try one.'));
+                    ('Sent on try ' + tries + '.'));
         }
         if (attemptsConfirm) {
             attemptsConfirm.textContent = tries === 1 ?
