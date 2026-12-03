@@ -1,12 +1,13 @@
 from datetime import date, timedelta
 
 from django.contrib import messages
-from django.contrib.auth import logout, update_session_auth_hash
+from django.contrib.auth import get_user_model, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.db.models import Count, Sum
-from django.http import JsonResponse
-from django.shortcuts import redirect, render
+from django.http import Http404, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.timezone import now
 from django.views.decorators.http import require_POST
 
@@ -656,25 +657,63 @@ def stats_view(request):
     })
 
 
+def _profile_card_context(request, profile_user):
+    """totals, best grade and ranks shared by settings and the public card."""
+    totals = profile_user.ascents.filter(is_voided=False).aggregate(
+        sends=Count("id"), points=Sum("points"))
+    best = 0
+    for grade in (profile_user.ascents.filter(is_voided=False)
+                  .exclude(climb__tag="mystery")
+                  .values_list("climb__grade", flat=True)):
+        number = grade_number(grade)
+        if number is not None and number > best:
+            best = number
+    ranks = _wall_ranks(profile_user)
+    rank_lines = [(display, ranks[wall])
+                  for wall, display in WALL_CHOICES if wall in ranks]
+    return {
+        "card_user": profile_user,
+        "total_sends": totals["sends"] or 0,
+        "total_points": totals["points"] or 0,
+        "best_grade": f"V{best}" if best else "—",
+        "rank_lines": rank_lines,
+        "card_url": request.build_absolute_uri(reverse(
+            "accounts:climber-card", args=[profile_user.username])),
+    }
+
+
 @login_required
 def profile_view(request):
-    totals = request.user.ascents.filter(
-        is_voided=False).aggregate(sends=Count("id"), points=Sum("points"))
-    ranks = _wall_ranks(request.user)
+    card = _profile_card_context(request, request.user)
     password_form = PasswordChangeForm(request.user)
     # stop django autofocusing the password box, it scrolls the page
     # down every time you open profile
     password_form.fields["old_password"].widget.attrs.pop(
         "autofocus", None)
     return render(request, "accounts/profile.html", {
+        **card,
         "profile_form": ProfileForm(instance=request.user),
         "password_form": password_form,
         "delete_form": DeleteAccountForm(request.user),
-        "total_sends": totals["sends"] or 0,
-        "total_points": totals["points"] or 0,
-        "rank_lines": [(display, ranks[wall])
-                       for wall, display in WALL_CHOICES if wall in ranks],
     })
+
+
+def climber_card_view(request, username):
+    """public share card for a climber. hidden columns stay private."""
+    profile_user = get_object_or_404(get_user_model(), username=username)
+    if profile_user.leaderboard_hidden and not (
+            request.user.is_authenticated and (
+                request.user.is_staff or request.user.id == profile_user.id)):
+        raise Http404()
+    data = _profile_card_context(request, profile_user)
+    data.update({
+        "og_title": f"{profile_user.username} · Summit Map",
+        "og_description": (
+            f"{data['total_sends']} sends · {data['total_points']} points"
+            f" · best {data['best_grade']}."),
+        "og_url": data["card_url"],
+    })
+    return render(request, "accounts/climber_card.html", data)
 
 
 @login_required

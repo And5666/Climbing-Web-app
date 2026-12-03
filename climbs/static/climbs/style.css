@@ -9295,3 +9295,345 @@ body:has(#spray-panel.open) .tabbar { transform: translateY(110%); }
     .map-canvas-head .map-canvas-set { color: var(--accent); }
     .map-canvas-head .map-progress strong { color: var(--accent); }
 }
+
+/* ==========================================================================
+   Climber card and settings polish
+   ========================================================================== */
+
+.profile-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin: 0 0 14px;
+    padding: 18px 20px 15px;
+    border: 1px solid var(--border-soft);
+    border-radius: 18px;
+    background:
+        radial-gradient(120% 120% at 88% -10%,
+            color-mix(in srgb, var(--accent) 24%, transparent),
+            transparent 56%),
+        linear-gradient(135deg,
+            var(--surface) 0%,
+            color-mix(in srgb, var(--surface-2) 84%, var(--accent) 16%) 100%);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+}
+
+.profile-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: radial-gradient(
+        color-mix(in srgb, var(--text) 16%, transparent) 1px,
+        transparent 1.4px);
+    background-size: 15px 15px;
+    opacity: 0.35;
+    mask-image: linear-gradient(90deg, transparent, #000 65%);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 65%);
+    pointer-events: none;
+}
+
+.profile-card::after {
+    content: "";
+    position: absolute;
+    top: -108px;
+    right: -92px;
+    z-index: -1;
+    width: 230px;
+    height: 230px;
+    border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+    border-radius: 50%;
+    box-shadow: 0 0 0 22px color-mix(in srgb, var(--accent) 5%, transparent);
+    pointer-events: none;
+}
+
+.profile-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.profile-card-brand {
+    color: var(--text);
+    font-family: ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, monospace;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+
+.profile-card-brand span { color: var(--sand); }
+
+.profile-card-tag {
+    padding: 2px 7px;
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border-soft));
+    border-radius: 999px;
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 0.52rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.profile-card-body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 13px;
+    margin-top: 12px;
+}
+
+.profile-card-avatar {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 74px;
+    height: 74px;
+    flex-shrink: 0;
+    overflow: visible;
+    padding: 0;
+    border: 1px solid var(--border-soft);
+    border-radius: 17px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 1.9rem;
+    font-weight: 800;
+}
+
+.profile-card-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 16px;
+    object-fit: cover;
+}
+
+button.profile-card-avatar { cursor: pointer; }
+button.profile-card-avatar:hover { border-color: var(--accent); }
+button.profile-card-avatar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.profile-card-avatar-hint {
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    display: grid;
+    place-items: center;
+    width: 23px;
+    height: 23px;
+    border: 2px solid var(--surface);
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.profile-card-identity { min-width: 0; }
+.profile-card-kicker {
+    display: block;
+    margin-bottom: 1px;
+    color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 0.54rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+.profile-card-identity h2 {
+    margin: 0;
+    overflow: hidden;
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: clamp(1.3rem, 1.1rem + 1vw, 1.7rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.profile-card-identity p { margin: 3px 0 0; color: var(--muted); font-size: 0.72rem; }
+
+.profile-card-stats {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    overflow: hidden;
+    margin-top: 1px;
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    background: var(--border-soft);
+}
+
+.profile-card-stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    padding: 9px 10px;
+    background: color-mix(in srgb, var(--surface) 78%, transparent);
+}
+
+.profile-card-stats .stat-num {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+}
+
+.profile-card-stats .stat-label {
+    color: var(--muted);
+    font-size: 0.56rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.profile-card-ranks {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.profile-card-rank {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 3px 7px;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface) 62%, transparent);
+    color: var(--muted);
+    font-size: 0.62rem;
+}
+.profile-card-rank strong { color: var(--star); font-weight: 700; }
+
+.profile-card-foot {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 9px;
+    border-top: 1px solid var(--border-soft);
+}
+
+.profile-card-url {
+    color: var(--muted);
+    font-family: ui-monospace, "Cascadia Mono", Menlo, monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.02em;
+}
+
+.profile-card-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.profile-card-actions .btn {
+    width: auto;
+    min-height: 31px;
+    margin: 0;
+    padding: 0 9px;
+    font-size: 0.64rem;
+}
+
+/* The public card gets a little more air and no edit affordance. */
+.climber-card-page {
+    width: min(680px, calc(100vw - 32px));
+    margin: 0 auto;
+    padding: 30px 0 56px;
+}
+
+.climber-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.climber-card-head .btn { width: auto; margin: 0; }
+.climber-card-page .profile-card { padding: 22px 24px 18px; }
+.climber-card-page .profile-card-avatar { width: 84px; height: 84px; border-radius: 19px; }
+.climber-card-page .profile-card-avatar img { border-radius: 18px; }
+.climber-card-page .profile-card-identity h2 { font-size: 1.9rem; }
+.climber-card-page .profile-card-stats .stat-num { font-size: 1.5rem; }
+.climber-card-note { margin: 12px 0 0; color: var(--muted); font-size: 0.7rem; text-align: center; }
+
+.settings-page #profile-photo.is-flash { animation: profile-photo-pulse 1.2s ease; }
+@keyframes profile-photo-pulse {
+    0%, 100% { background: transparent; }
+    30% { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+}
+
+/* Footer without the boxed border. */
+.settings-page .profile-footer {
+    margin-top: 14px;
+    padding: 12px 2px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    justify-content: space-between;
+    text-align: left;
+    font-size: 0.76rem;
+}
+.settings-page .profile-footer .ver {
+    color: var(--muted);
+    font-family: ui-monospace, "Cascadia Mono", Menlo, monospace;
+    font-size: 0.62rem;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+}
+.settings-page .profile-footer .btn {
+    width: auto;
+    min-height: 32px;
+    margin: 0;
+    padding: 0 9px;
+    font-size: 0.64rem;
+    white-space: normal;
+}
+
+/* Phone card: one compact block rather than five stretched rows. */
+@media (max-width: 640px) {
+    .profile-card { padding: 15px 15px 13px; border-radius: 15px; }
+    .profile-card-avatar { width: 62px; height: 62px; border-radius: 14px; font-size: 1.6rem; }
+    .profile-card-avatar img { border-radius: 13px; }
+    .profile-card-identity h2 { font-size: 1.3rem; }
+    .profile-card-stats .stat-num { font-size: 1.1rem; }
+    .profile-card-ranks { gap: 4px; }
+    .profile-card-rank { padding: 2px 6px; font-size: 0.58rem; }
+    .profile-card-foot { flex-wrap: wrap; }
+    .profile-card-actions { width: 100%; }
+    .profile-card-actions .btn { flex: 1 1 0; justify-content: center; }
+    .climber-card-page { width: 100%; padding: 20px 12px 40px; }
+    .climber-card-page .profile-card { padding: 17px 15px 13px; }
+    .climber-card-page .profile-card-avatar { width: 68px; height: 68px; border-radius: 15px; }
+    .climber-card-page .profile-card-identity h2 { font-size: 1.5rem; }
+    .climber-card-page .profile-card-stats .stat-num { font-size: 1.15rem; }
+    .settings-page .profile-footer { align-items: flex-start; flex-direction: column; }
+}
+
+/* Desktop chart: stop the one wide line from being a stretched ribbon. */
+@media (min-width: 900px) {
+    .stats-page { width: min(900px, calc(100vw - 48px)); }
+    .stats-page .stats-chart {
+        max-width: 720px;
+        margin-right: auto;
+        margin-left: auto;
+        height: 170px;
+    }
+    .stats-page .stats-chart svg { height: 150px; }
+    .stats-page .stats-chart-axis,
+    .stats-page .stats-note {
+        max-width: 720px;
+        margin-right: auto;
+        margin-left: auto;
+    }
+}

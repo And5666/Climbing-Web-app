@@ -1,0 +1,54 @@
+<section class="profile-card{% if not is_owner %} profile-card-public{% endif %}" aria-label="Climber card for {{ card_user.username }}">
+    <div class="profile-card-top">
+        <span class="profile-card-brand">summit<span>_map</span></span>
+        <span class="profile-card-tag">Climber card</span>
+    </div>
+    <div class="profile-card-body">
+        {% if is_owner %}
+            <button class="profile-card-avatar" type="button" data-avatar-jump
+                    aria-label="{% if card_user.avatar %}Change your profile picture{% else %}Add a profile picture{% endif %}">
+                {% if card_user.avatar %}
+                    <img src="{{ card_user.avatar.url }}" alt="Your profile picture">
+                {% else %}
+                    <span class="avatar-fallback" aria-hidden="true">{{ card_user.username|first|upper }}</span>
+                {% endif %}
+                <span class="profile-card-avatar-hint" aria-hidden="true">+</span>
+            </button>
+        {% else %}
+            <div class="profile-card-avatar">
+                {% if card_user.avatar %}
+                    <img src="{{ card_user.avatar.url }}" alt="{{ card_user.username }}">
+                {% else %}
+                    <span class="avatar-fallback" aria-hidden="true">{{ card_user.username|first|upper }}</span>
+                {% endif %}
+            </div>
+        {% endif %}
+        <div class="profile-card-identity">
+            <span class="profile-card-kicker">Climber</span>
+            <h2>{{ card_user.username }}</h2>
+            <p>Since {{ card_user.date_joined|date:"M Y" }}{% if is_owner %} · {% if card_user.avatar %}photo set{% else %}add a photo{% endif %}{% endif %}</p>
+        </div>
+        <div class="profile-card-stats">
+            <div><span class="stat-num">{{ total_sends }}</span><span class="stat-label">sends</span></div>
+            <div><span class="stat-num">{{ total_points }}</span><span class="stat-label">points</span></div>
+            <div><span class="stat-num">{{ best_grade }}</span><span class="stat-label">best grade</span></div>
+        </div>
+        <div class="profile-card-ranks" aria-label="Leaderboard">
+            {% for display, rank in rank_lines %}
+                <span class="profile-card-rank">
+                    <span>{{ display }}</span>
+                    {% if rank.position %}<strong>#{{ rank.position }} of {{ rank.of }}</strong>{% else %}<strong>unranked</strong>{% endif %}
+                </span>
+            {% empty %}
+                <span class="profile-card-rank"><span>Leaderboard</span><strong>unranked</strong></span>
+            {% endfor %}
+        </div>
+        <div class="profile-card-foot">
+            <span class="profile-card-url">summit.andw.net</span>
+            <span class="profile-card-actions">
+                <button class="btn btn-sm" type="button" id="{{ share_id }}" data-card-url="{{ card_url }}">Share card</button>
+                {% if is_owner %}<a class="btn btn-sm btn-secondary" href="{{ card_url }}" target="_blank" rel="noopener">Open card</a>{% endif %}
+            </span>
+        </div>
+    </div>
+</section>

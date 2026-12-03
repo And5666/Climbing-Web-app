@@ -299,6 +299,37 @@ class ProfilePageTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("login", response["Location"])
 
+    def test_profile_has_share_card_and_avatar_jump(self):
+        user = self.make_user("cardy")
+        self.client.force_login(user)
+        response = self.client.get(reverse("accounts:profile"))
+        self.assertContains(response, "profile-card")
+        self.assertContains(response, 'id="profile-share-card"')
+        self.assertContains(response, "data-avatar-jump")
+        self.assertContains(response, 'id="profile-photo"')
+        self.assertContains(response, "scrollIntoView")
+        self.assertContains(
+            response, reverse("accounts:climber-card", args=["cardy"]))
+
+    def test_public_climber_card_is_shareable(self):
+        user = self.make_user("shareme")
+        url = reverse("accounts:climber-card", args=["shareme"])
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "shareme")
+        self.assertContains(response, "Climber card")
+        self.assertContains(response, 'data-card-url="http://testserver' + url + '"')
+        self.assertContains(response, 'property="og:title"')
+
+    def test_hidden_climber_card_stays_private(self):
+        user = self.make_user("privatecard")
+        user.leaderboard_hidden = True
+        user.save(update_fields=["leaderboard_hidden"])
+        url = reverse("accounts:climber-card", args=["privatecard"])
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.force_login(user)
+        self.assertEqual(self.client.get(url).status_code, 200)
+
     def test_profile_links_to_stats(self):
         user = self.make_user("linky")
         self.client.force_login(user)

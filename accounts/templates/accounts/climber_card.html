@@ -1,0 +1,32 @@
+{% extends "climbs/base.html" %}
+
+{% block title %}{{ card_user.username }} · Summit Map{% endblock %}
+
+{% block content %}
+<div class="climber-card-page">
+    <header class="climber-card-head">
+        <a class="btn btn-sm btn-secondary" href="{% if user.is_authenticated and user.id == card_user.id %}{% url 'accounts:profile' %}{% else %}{% url 'climbs:map' %}{% endif %}">
+            {% if user.is_authenticated and user.id == card_user.id %}Back to settings{% else %}Summit Map{% endif %}
+        </a>
+        <span class="page-eyebrow">Climber card</span>
+    </header>
+    {% include "accounts/_profile_card.html" with card_user=card_user total_sends=total_sends total_points=total_points best_grade=best_grade rank_lines=rank_lines card_url=card_url is_owner=False share_id="public-share-card" %}
+    <p class="climber-card-note">Shared from Summit Map · the wall map and logbook.</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const btn = document.getElementById('public-share-card');
+    if (!btn || !window.summitShare) return;
+    btn.addEventListener('click', function () {
+        window.summitShare({
+            title: '{{ card_user.username|escapejs }} · Summit Map',
+            text: '{{ card_user.username|escapejs }} — {{ total_sends }} sends · {{ total_points }} points{% if best_grade %} · best {{ best_grade }}{% endif %}',
+            url: btn.dataset.cardUrl,
+        });
+    });
+})();
+</script>
+{% endblock %}

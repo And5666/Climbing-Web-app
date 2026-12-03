@@ -125,7 +125,14 @@
 - The Ranks podium adds a clearer step between first, second and third.
   The phone map date and climb-count pills get a light accent and a
   translucent backing where the wall runs beneath them.
-- Service worker cache v27.
+- Settings opens on a shareable climber card: avatar, totals, best
+  grade and ranks, with Share card and Open card. The card picture jumps
+  to the photo controls; the public card at /accounts/card/<username>/
+  carries its own preview. Hidden climbers stay private.
+- The version/contact footer is no longer a bordered box.
+- The desktop stats chart is capped and taller so the line no longer
+  stretches across the whole page.
+- Service worker cache v28.
 
 ## 1.3.0
 
