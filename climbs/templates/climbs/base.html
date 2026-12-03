@@ -364,39 +364,20 @@
                                 const visible = 5;
                                 const triesWord = (n) => n >= 5 ? '5+ tries' :
                                     (n + (n === 1 ? ' try' : ' tries'));
-                                // The row wears the climb's own tape colour,
-                                // not the grade ladder: the tag is what you
-                                // look for on the wall.
-                                const tapeInk = (hex) => {
-                                    const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
-                                    if (!m) return '#ffffff';
-                                    const n = parseInt(m[1], 16);
-                                    const f = v => {
-                                        v = v / 255;
-                                        return v <= 0.03928 ? v / 12.92
-                                            : Math.pow((v + 0.055) / 1.055, 2.4);
-                                    };
-                                    const L = 0.2126 * f(n >> 16 & 255) +
-                                        0.7152 * f(n >> 8 & 255) +
-                                        0.0722 * f(n & 255);
-                                    return L > 0.4 ? '#141414' : '#ffffff';
-                                };
+                                // The row wears the climb's tag colour —
+                                // white, black, red, green, blue, yellow,
+                                // orange or project — never the grade ladder.
+                                const TAGS = ['white', 'black', 'red', 'green',
+                                    'blue', 'yellow', 'orange', 'project',
+                                    'mystery'];
                                 const sendRow = (s, extra) => {
-                                    const gradeClass = /^V\d+$/i.test(s.grade || '')
-                                        ? ' grade-color grade-' + s.grade.toLowerCase()
-                                        : '';
-                                    const tapeStyle = /^#?[0-9a-f]{6}$/i.test(s.colour || '')
-                                        ? ' style="background:' + esc(s.colour) +
-                                          ';border-color:transparent;color:' +
-                                          esc(s.colour_ink || tapeInk(s.colour)) + '"'
-                                        : '';
-                                    const pillClass = s.colour ? ' grade-pill is-tape'
-                                        : ' grade-pill' + gradeClass;
+                                    const tagClass = TAGS.includes(s.tag)
+                                        ? ' tag-' + s.tag : ' tag-mystery';
                                     const date = (s.time || '').split(' ')[0];
                                     return '<div class="climber-send' +
                                         (extra ? ' climber-send-extra' : '') + '"' +
                                         (extra ? ' hidden' : '') + '>' +
-                                        '<span class="' + pillClass + '"' + tapeStyle + '>' +
+                                        '<span class="grade-pill' + tagClass + '">' +
                                         esc(s.grade) + '</span>' +
                                         '<span class="climber-send-main">' +
                                         '<strong>' + esc(s.climb) + '</strong>' +

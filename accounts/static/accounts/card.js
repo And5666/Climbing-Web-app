@@ -243,8 +243,10 @@
         var border = cardVar('--card-line', cssVar('--border-soft', 'rgba(255,255,255,.12)'));
         var accent = cssVar('--accent', '#6ee7b7');
         var star = cssVar('--star', '#f5c451');
-        var tagEl = card.querySelector('.profile-card-tag');
-        var tierName = bodyText(tagEl, 'Climber card').toUpperCase();
+        var tierEl = card.querySelector('.profile-card-tier');
+        var tierName = bodyText(tierEl, 'Climber card')
+            .replace(/\s*card$/i, '')
+            .toUpperCase();
         var tierColor = cardVar('--tier-color', accent);
         var shineEl = card.querySelector('.profile-card-shine');
         var tierShine = shineEl
@@ -319,19 +321,6 @@
         var summitWidth = ctx.measureText('summit').width;
         ctx.fillStyle = tierColor;
         ctx.fillText('_map', pad + summitWidth, 78);
-
-        ctx.font = '700 17px ' + display;
-        var tag = tierName;
-        var tagWidth = ctx.measureText(tag).width + 34;
-        var tagX = width - pad - tagWidth;
-        roundRect(ctx, tagX, 52, tagWidth, 36, 18);
-        ctx.strokeStyle = tierColor;
-        ctx.globalAlpha = 0.55;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = tierColor;
-        ctx.fillText(tag, tagX + 17, 76);
 
         // Avatar.
         var avatar = card.querySelector('.profile-card-avatar-media img');

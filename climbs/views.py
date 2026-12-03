@@ -512,6 +512,7 @@ def set_user_sends_api(request, set_id, username):
             "climb": a.climb.name or a.climb.colour_name,
             "colour": a.climb.colour_hex,
             "colour_ink": colour_text_on(a.climb.colour),
+            "tag": a.climb.tag,
             "grade": a.climb.display_grade,
             "tries": a.tries,
             "points": a.points,
@@ -1697,7 +1698,7 @@ def manifest_view(request):
 
 
 SERVICE_WORKER_JS = """\
-const CACHE = "summit-map-v45";
+const CACHE = "summit-map-v46";
 // only cache static files from our own site. never cache html because
 // it might have someones private data. skip non get and other origins
 self.addEventListener("install", (event) => {

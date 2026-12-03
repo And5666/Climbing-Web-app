@@ -103,6 +103,19 @@
 
 ## Unreleased notes
 
+- The card drops the tier name printed twice: the corner tag is gone and
+  the footer still says "Gold card".
+- Recent sends in Stats and in a climber's popup use the climb's tag
+  colour only — white, black, red, green, blue, yellow, orange or
+  project — never the grade ladder or the tape name.
+- Granite is rebuilt from scratch as one opaque stone surface: solid
+  aggregate flecks at five sizes on a solid base, with quartz flakes
+  that glint and twinkle. No translucent patches.
+- Silver and platinum separated: silver is cool polished chrome with a
+  hard narrow highlight, platinum is warm satin pearl with a soft one.
+- Diamond has its own glitter field: dense, tiny, prismatic points that
+  drift and twinkle, rather than granite's few white flakes.
+- Service worker cache v46.
 - Diamond gets a louder shimmer: saturated prismatic foil, a stronger
   screen-blended glare, a moving glitter layer and a slow hue drift.
   Platinum is now deliberately colourless pale metal, so the two read as

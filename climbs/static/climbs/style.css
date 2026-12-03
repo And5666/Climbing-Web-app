@@ -9491,50 +9491,47 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     --shine-blend: screen;
 }
 
-/* Granite: a darker stone with dense, varied crystals — black mica,
-   white quartz, warm feldspar — over mottled grey. Each layer has its
-   own tile size and its own offset inside that tile, so no grid shows. */
+/* Granite: one opaque stone surface with fine aggregate mixed through it
+   and a few quartz flakes that glint. No see-through patches: every
+   fleck is a solid colour on a solid base. */
 .card-tier-granite {
-    --canvas-a: #dcdad4;
-    --canvas-b: #adafa9;
+    --canvas-a: #d9d6cf;
+    --canvas-b: #a6a59f;
     --card-bg:
-        radial-gradient(50% 42% at 15% 11%,
-            rgba(58, 62, 60, 0.36), transparent 62%),
-        radial-gradient(44% 46% at 82% 26%,
-            rgba(255, 255, 255, 0.45), transparent 60%),
-        radial-gradient(52% 46% at 58% 86%,
-            rgba(58, 62, 60, 0.32), transparent 62%),
-        radial-gradient(38% 34% at 26% 64%,
-            rgba(172, 150, 132, 0.32), transparent 60%),
-        linear-gradient(160deg, #dcdad4 0%, #c6c7c1 52%, #adafa9 100%);
+        radial-gradient(60% 46% at 24% 8%,
+            rgba(255, 255, 255, 0.32), transparent 62%),
+        radial-gradient(62% 50% at 74% 94%,
+            rgba(70, 68, 62, 0.22), transparent 64%),
+        linear-gradient(168deg, #dcd9d2 0%, #cbc9c2 30%, #bcbab3 58%,
+            #adaca6 82%, #c2c0b9 100%);
     --tier-color: #6d747a;
-    --tier-border: rgba(56, 60, 64, 0.28);
+    --tier-border: rgba(52, 56, 60, 0.3);
     --card-ink: #1e2226;
     --card-ink-soft: rgba(30, 34, 38, 0.7);
     --card-line: rgba(48, 52, 56, 0.22);
-    --card-surface: rgba(255, 255, 255, 0.4);
+    --card-surface: rgba(255, 255, 255, 0.42);
+    /* Solid aggregate: black hornblende, white quartz, grey feldspar,
+       a warm fleck. Five tile sizes, five offsets, so no grid shows. */
     --card-texture:
-        radial-gradient(circle at 22% 34%,
-            rgba(22, 24, 26, 0.62) 1px, transparent 1.5px),
-        radial-gradient(circle at 68% 22%,
-            rgba(255, 255, 255, 0.88) 1.2px, transparent 1.8px),
-        radial-gradient(circle at 46% 76%,
-            rgba(168, 138, 118, 0.5) 1.4px, transparent 2px),
-        radial-gradient(circle at 78% 58%,
-            rgba(88, 92, 94, 0.42) 0.9px, transparent 1.4px);
-    --card-texture-size: 23px 29px, 31px 37px, 47px 43px, 17px 19px;
-    --card-texture-opacity: 0.85;
+        radial-gradient(circle at 23% 31%, #3f3e3a 0 1.4px, transparent 2px),
+        radial-gradient(circle at 71% 17%, #f4f2ea 0 1.5px, transparent 2.15px),
+        radial-gradient(circle at 43% 77%, #8b877f 0 1.75px, transparent 2.4px),
+        radial-gradient(circle at 82% 61%, #625f58 0 1.1px, transparent 1.7px),
+        radial-gradient(circle at 12% 86%, #c19f85 0 1.4px, transparent 2px);
+    --card-texture-size: 43px 47px, 61px 53px, 79px 83px, 29px 37px, 97px 89px;
+    --card-texture-opacity: 1;
     --tag-ink: #42464a;
-    --shine-size: 175px;
-    --shine-white: 0.8;
-    --shine-a: rgba(255, 255, 255, 0.4);
-    --shine-b: rgba(240, 246, 250, 0.3);
-    --shine-c: rgba(255, 255, 255, 0.22);
-    --shine-opacity: 0.55;
+    --shine-size: 165px;
+    --shine-white: 0.72;
+    --shine-a: rgba(255, 255, 255, 0.34);
+    --shine-b: rgba(240, 246, 250, 0.26);
+    --shine-c: rgba(255, 255, 255, 0.18);
+    --shine-opacity: 0.5;
     --shine-blend: overlay;
 }
 
-/* The quartz that catches the light as the card turns. */
+/* The quartz flakes: a handful of larger, brighter points that glint
+   with a slow twinkle and a tiny drift. */
 .card-tier-granite::after {
     content: "";
     position: absolute;
@@ -9542,15 +9539,18 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     z-index: 0;
     pointer-events: none;
     background-image:
-        radial-gradient(circle at 18% 42%,
-            rgba(255, 255, 255, 1) 1.4px, transparent 2.1px),
-        radial-gradient(circle at 66% 74%,
-            rgba(255, 255, 255, 0.9) 1.2px, transparent 1.9px),
-        radial-gradient(circle at 84% 18%,
-            rgba(235, 250, 255, 0.85) 1px, transparent 1.7px);
-    background-size: 127px 113px, 173px 149px, 211px 191px;
+        radial-gradient(circle at 24% 36%,
+            rgba(255, 255, 255, 1) 2.2px, transparent 3.1px),
+        radial-gradient(circle at 68% 22%,
+            rgba(255, 255, 255, 0.95) 1.8px, transparent 2.6px),
+        radial-gradient(circle at 84% 62%,
+            rgba(245, 250, 255, 0.9) 2px, transparent 2.9px),
+        radial-gradient(circle at 38% 82%,
+            rgba(255, 255, 255, 0.85) 1.6px, transparent 2.4px);
+    background-size: 131px 127px, 191px 173px, 241px 223px, 293px 271px;
+    filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.85));
     opacity: 0.55;
-    animation: card-glint 4.2s ease-in-out infinite alternate;
+    animation: card-glint 3.6s ease-in-out infinite alternate;
 }
 
 /* Bronze: warm brushed copper without the direction lines. */
@@ -9581,33 +9581,35 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     --shine-blend: overlay;
 }
 
-/* Silver: chrome with one hard highlight and a cool bounce. */
+/* Silver: cool polished chrome with one hard, narrow highlight. */
 .card-tier-silver {
-    --canvas-a: #f7fafc;
-    --canvas-b: #b6c2cd;
+    --canvas-a: #f8fbfe;
+    --canvas-b: #aebbc7;
     --card-bg:
-        radial-gradient(55% 45% at 72% 16%,
-            rgba(255, 255, 255, 0.85), transparent 58%),
-        radial-gradient(70% 70% at 22% 86%,
-            rgba(120, 140, 158, 0.3), transparent 62%),
-        linear-gradient(125deg, #f7fafc 0%, #ccd6de 34%, #eef3f7 52%,
-            #aebbc7 74%, #d9e2e9 100%);
-    --tier-color: #7f8f9e;
-    --tier-border: rgba(120, 136, 150, 0.44);
-    --card-ink: #182028;
-    --card-ink-soft: rgba(24, 32, 40, 0.66);
-    --card-line: rgba(40, 54, 66, 0.18);
-    --card-surface: rgba(255, 255, 255, 0.5);
+        radial-gradient(42% 34% at 70% 13%,
+            rgba(255, 255, 255, 0.95), transparent 55%),
+        radial-gradient(58% 58% at 18% 90%,
+            rgba(86, 106, 124, 0.38), transparent 62%),
+        linear-gradient(125deg, #f8fbfe 0%, #c4d0da 26%, #f2f8fc 44%,
+            #9fadb9 66%, #dfe8ef 86%, #b3c0cb 100%);
+    --tier-color: #6b7b8a;
+    --tier-border: rgba(105, 122, 136, 0.46);
+    --card-ink: #16202a;
+    --card-ink-soft: rgba(22, 32, 42, 0.66);
+    --card-line: rgba(38, 52, 64, 0.2);
+    --card-surface: rgba(255, 255, 255, 0.52);
     --card-texture: none;
     --card-texture-opacity: 0;
-    --tag-ink: #3d4a56;
-    --shine-size: 175px;
+    --tag-ink: #3a4854;
+    --shine-size: 150px;
     --shine-white: 1;
-    --shine-a: rgba(220, 240, 255, 0.6);
-    --shine-b: rgba(255, 255, 255, 0.5);
-    --shine-c: rgba(150, 175, 200, 0.3);
-    --shine-opacity: 0.68;
+    --shine-a: rgba(220, 242, 255, 0.7);
+    --shine-b: rgba(255, 255, 255, 0.55);
+    --shine-c: rgba(150, 175, 200, 0.28);
+    --shine-opacity: 0.72;
     --shine-blend: overlay;
+    --card-shadow: 0 18px 40px rgba(40, 52, 62, 0.26),
+                   0 0 26px rgba(150, 185, 210, 0.2);
 }
 
 /* Gold: smooth radial foil — no rays, just depth and a warm glare. */
@@ -9643,36 +9645,36 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
                    0 0 34px rgba(231, 185, 75, 0.3);
 }
 
-/* Platinum: cool pale metal with a white glare. Deliberately colourless
-   next to diamond, which takes all the prismatic light. */
+/* Platinum: warm satin pearl, softer than silver's hard chrome. */
 .card-tier-platinum {
-    --canvas-a: #f8fafb;
-    --canvas-b: #b9c5ce;
+    --canvas-a: #fbf8f2;
+    --canvas-b: #d3c9b6;
     --card-bg:
-        radial-gradient(55% 45% at 74% 10%,
-            rgba(255, 255, 255, 0.9), transparent 58%),
-        radial-gradient(55% 55% at 18% 88%,
-            rgba(130, 150, 165, 0.35), transparent 62%),
-        linear-gradient(140deg, #fbfcfd 0%, #d7dfe5 32%, #f6fafb 54%,
-            #bcc7d0 78%, #e6edf1 100%);
-    --tier-color: #5c6f7d;
-    --tier-border: rgba(160, 186, 202, 0.62);
-    --card-ink: #14202a;
-    --card-ink-soft: rgba(20, 32, 42, 0.68);
-    --card-line: rgba(34, 52, 64, 0.2);
-    --card-surface: rgba(255, 255, 255, 0.55);
-    --card-texture: none;
-    --card-texture-opacity: 0;
-    --tag-ink: #33454f;
-    --shine-size: 190px;
-    --shine-white: 0.98;
-    --shine-a: rgba(235, 246, 252, 0.5);
-    --shine-b: rgba(255, 255, 255, 0.5);
-    --shine-c: rgba(170, 190, 205, 0.3);
-    --shine-opacity: 0.66;
+        radial-gradient(52% 42% at 72% 11%,
+            rgba(255, 252, 244, 0.95), transparent 58%),
+        radial-gradient(58% 56% at 16% 88%,
+            rgba(146, 128, 104, 0.3), transparent 62%),
+        linear-gradient(140deg, #fbf8f2 0%, #e6dece 30%, #fbf8f1 52%,
+            #d3c9b6 76%, #efe8da 100%);
+    --tier-color: #7c6d56;
+    --tier-border: rgba(190, 172, 140, 0.62);
+    --card-ink: #241d12;
+    --card-ink-soft: rgba(36, 29, 18, 0.68);
+    --card-line: rgba(70, 58, 38, 0.2);
+    --card-surface: rgba(255, 252, 244, 0.55);
+    --card-texture: radial-gradient(rgba(255, 255, 255, 0.35) 0.7px, transparent 1px);
+    --card-texture-size: 9px 9px;
+    --card-texture-opacity: 0.35;
+    --tag-ink: #4d4030;
+    --shine-size: 205px;
+    --shine-white: 0.95;
+    --shine-a: rgba(255, 246, 226, 0.6);
+    --shine-b: rgba(255, 250, 238, 0.45);
+    --shine-c: rgba(200, 178, 144, 0.3);
+    --shine-opacity: 0.62;
     --shine-blend: overlay;
-    --card-shadow: 0 20px 44px rgba(42, 56, 68, 0.28),
-                   0 0 30px rgba(180, 205, 220, 0.22);
+    --card-shadow: 0 20px 44px rgba(70, 56, 34, 0.26),
+                   0 0 28px rgba(220, 200, 160, 0.24);
 }
 
 /* Diamond: saturated prismatic foil with a living holo and glitter. */
@@ -9715,7 +9717,8 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
                    0 0 72px rgba(255, 170, 245, 0.26);
 }
 
-/* Diamond glitter: brighter, bigger flecks that move. */
+/* Diamond glitter: a dense field of tiny prismatic points, not granite's
+   few white flakes. Colours drift and twinkle faster. */
 .card-tier-diamond::after {
     content: "";
     position: absolute;
@@ -9723,14 +9726,17 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     z-index: 0;
     pointer-events: none;
     background-image:
-        radial-gradient(rgba(255, 255, 255, 1) 1.2px, transparent 1.9px),
-        radial-gradient(rgba(255, 255, 255, 0.9) 1px, transparent 1.6px),
-        radial-gradient(rgba(210, 245, 255, 0.9) 0.8px, transparent 1.3px);
-    background-size: 53px 59px, 79px 67px, 97px 103px;
-    background-position: 17px 11px, 41px 47px, 62px 23px;
-    opacity: 0.6;
-    animation: card-glint 2.8s ease-in-out infinite alternate,
-               card-glint-drift 11s linear infinite;
+        radial-gradient(circle at 22% 30%, rgba(255, 255, 255, 1) 0.9px, transparent 1.4px),
+        radial-gradient(circle at 64% 18%, rgba(160, 245, 255, 0.95) 0.8px, transparent 1.3px),
+        radial-gradient(circle at 82% 66%, rgba(255, 175, 245, 0.9) 0.9px, transparent 1.4px),
+        radial-gradient(circle at 38% 82%, rgba(190, 255, 230, 0.9) 0.8px, transparent 1.3px),
+        radial-gradient(circle at 12% 58%, rgba(255, 250, 190, 0.85) 0.7px, transparent 1.2px);
+    background-size: 37px 41px, 53px 47px, 67px 61px, 43px 53px, 79px 71px;
+    background-position: 9px 7px, 23px 19px, 41px 33px, 31px 47px, 57px 13px;
+    filter: drop-shadow(0 0 2px rgba(200, 245, 255, 0.9));
+    opacity: 0.7;
+    animation: card-glint 2.2s ease-in-out infinite alternate,
+               card-glint-drift 9s linear infinite;
 }
 
 @keyframes card-glint-drift {
