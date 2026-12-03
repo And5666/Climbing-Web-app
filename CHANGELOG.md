@@ -103,6 +103,15 @@
 
 ## Unreleased notes
 
+- Levelling up has a moment: when a send carries your all-time points
+  into the next card tier, a metal card drops on screen in that tier's
+  finish with a sweep of light and a few sparks, shows the new rank, the
+  rank you came from and your points, then steps away. Tap it, press
+  Escape or wait seven seconds. Reduced-motion users get the card
+  without the animation.
+- The rank rings around leaderboard pictures are gone again: avatars are
+  plain, as they were. The card tier still shows on each climber's card.
+- Service worker cache v43.
 - Spray grades get their own ladder: green, lime, chartreuse, gold,
   amber, coral, pink, magenta, purple, indigo, blue for V0–V10. The
   circuit's orange-to-black palette is untouched on the map and boards;

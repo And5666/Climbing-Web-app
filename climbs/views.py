@@ -13,7 +13,8 @@ from django.utils.timezone import now
 from django.views.decorators.http import require_http_methods
 from django.views.generic import CreateView
 
-from accounts.card_tiers import tier_for_points
+
+from accounts.card_tiers import tier_gained
 
 from .forms import SignupForm
 from .models import (
@@ -319,10 +320,6 @@ def leaderboard_view(request):
             if match is not None:
                 selected = match
         rows = _deal_positions(_leaderboard_rows(selected))
-        # Every row carries its card tier, so the board can ring each
-        # climber's picture in the metal they have earned.
-        for row in rows:
-            row["tier"] = tier_for_points(row["total_points"])["key"]
         me = None
         if request.user.is_authenticated:
             for row in rows:
@@ -333,7 +330,6 @@ def leaderboard_view(request):
                         "points": row["total_points"],
                         "climbs": row["climb_count"],
                         "avatar": row["user__avatar"],
-                        "tier": row["tier"],
                     }
                     break
         archived = [s for s in sets if not s.is_active]
@@ -599,6 +595,12 @@ def ascent_api(request, climb_id):
         return JsonResponse(
             {"error": "Too many sends logged lately — try again later."},
             status=429)
+    # all-time points before this send decide whether it crosses a card
+    # tier; the celebration is decided server-side so the client never
+    # has to guess.
+    before_points = (Ascent.objects.filter(
+        user=request.user, is_voided=False)
+        .aggregate(total=Sum("points"))["total"] or 0)
     # the real try count is saved. the exists check above can race a
     # double tap so the unique constraint is the backup
     try:
@@ -612,7 +614,15 @@ def ascent_api(request, climb_id):
                   new_tries=ascent.tries, new_grade=climb.grade,
                   new_points=ascent.points)
     refresh_user_flags(request.user)
-    return JsonResponse({"tries": ascent.tries, "points": ascent.points})
+    payload = {
+        "tries": ascent.tries,
+        "points": ascent.points,
+        "all_time_points": before_points + (ascent.points or 0),
+    }
+    gained = tier_gained(before_points, before_points + (ascent.points or 0))
+    if gained:
+        payload["level_up"] = gained
+    return JsonResponse(payload)
 
 
 @require_http_methods(["POST"])
@@ -1687,7 +1697,7 @@ def manifest_view(request):
 
 
 SERVICE_WORKER_JS = """\
-const CACHE = "summit-map-v42";
+const CACHE = "summit-map-v43";
 // only cache static files from our own site. never cache html because
 // it might have someones private data. skip non get and other origins
 self.addEventListener("install", (event) => {

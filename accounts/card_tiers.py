@@ -88,3 +88,19 @@ def tiers_for_points(points):
         row["unlocked"] = points >= tier["min_points"]
         rows.append(row)
     return rows
+
+
+def tier_gained(before_points, after_points):
+    """The tier crossed between two totals, or None if nothing changed."""
+    before = tier_for_points(before_points)
+    after = tier_for_points(after_points)
+    if before["key"] == after["key"]:
+        return None
+    return {
+        "key": after["key"],
+        "name": after["name"],
+        "blurb": after["blurb"],
+        "min_points": after["min_points"],
+        "points": int(after_points or 0),
+        "previous": before["name"],
+    }

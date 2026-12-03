@@ -183,6 +183,30 @@
 
     {% include "climbs/_share_sheet.html" %}
 
+    {% comment %}
+        Level-up: fires when a send pushes your all-time points over a
+        card tier. Wears its own animation; no page JS is needed.
+    {% endcomment %}
+    <div id="levelup" class="levelup" hidden aria-hidden="true">
+        <div class="levelup-scrim" data-levelup-close></div>
+        <section class="levelup-card" role="dialog" aria-modal="true"
+                 aria-labelledby="levelup-title">
+            <span class="levelup-shine" aria-hidden="true"></span>
+            <span class="levelup-spark" aria-hidden="true"></span>
+            <span class="levelup-spark" aria-hidden="true"></span>
+            <span class="levelup-spark" aria-hidden="true"></span>
+            <span class="levelup-spark" aria-hidden="true"></span>
+            <span class="levelup-spark" aria-hidden="true"></span>
+            <p class="levelup-eyebrow" id="levelup-eyebrow">New card</p>
+            <h2 class="levelup-title" id="levelup-title">Gold</h2>
+            <p class="levelup-blurb"></p>
+            <p class="levelup-points"></p>
+            <button type="button" class="levelup-close" data-levelup-close>
+                Keep climbing
+            </button>
+        </section>
+    </div>
+
     <div id="theme-picker" class="theme-picker" aria-hidden="true">
         <div class="theme-picker-scrim" data-close-theme></div>
         <section class="theme-picker-box" role="dialog" aria-modal="true" aria-labelledby="theme-picker-title">
@@ -656,6 +680,70 @@
         })();
     </script>
 
+    <script>
+        // Level-up celebration. The send API reports a level_up when a
+        // climb's points carry you into the next card tier; this paints
+        // it as a metal card that lands on screen, catches the light and
+        // steps back out of the way.
+        (function () {
+            const overlay = document.getElementById('levelup');
+            if (!overlay) return;
+            const card = overlay.querySelector('.levelup-card');
+            const eyebrow = document.getElementById('levelup-eyebrow');
+            const title = document.getElementById('levelup-title');
+            const blurb = overlay.querySelector('.levelup-blurb');
+            const points = overlay.querySelector('.levelup-points');
+            const closeBtn = overlay.querySelector('.levelup-close');
+            let timer = 0;
+
+            function close() {
+                overlay.classList.remove('is-in');
+                window.clearTimeout(timer);
+                window.setTimeout(function () {
+                    if (overlay.classList.contains('is-in')) return;
+                    overlay.hidden = true;
+                    overlay.setAttribute('aria-hidden', 'true');
+                }, 280);
+            }
+
+            function show(info) {
+                if (!info || !info.key) return;
+                card.className = 'levelup-card card-tier-' + info.key;
+                if (eyebrow) {
+                    eyebrow.textContent = info.previous ?
+                        'New card · from ' + info.previous : 'New card';
+                }
+                title.textContent = info.name || 'New card';
+                blurb.textContent = info.blurb || '';
+                const reach = Number(info.points || 0);
+                points.innerHTML = '<strong>' +
+                    reach.toLocaleString('en-GB') + '</strong> all-time points';
+                overlay.hidden = false;
+                overlay.setAttribute('aria-hidden', 'false');
+                // two frames so the transform transition always runs
+                window.requestAnimationFrame(function () {
+                    window.requestAnimationFrame(function () {
+                        overlay.classList.add('is-in');
+                        // Focus the card, not the button: a ring around
+                        // the pill on landing looked like a stray border.
+                        card.setAttribute('tabindex', '-1');
+                        try { card.focus({ preventScroll: true }); }
+                        catch (e) { card.focus(); }
+                    });
+                });
+                window.clearTimeout(timer);
+                timer = window.setTimeout(close, 7500);
+            }
+
+            overlay.addEventListener('click', function (event) {
+                if (event.target.closest('[data-levelup-close]')) close();
+            });
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && !overlay.hidden) close();
+            });
+            window.summitLevelUp = show;
+        })();
+    </script>
     <script src="{% static 'climbs/share.js' %}" defer></script>
     <script src="{% static 'accounts/card.js' %}" defer></script>
     {% block scripts %}{% endblock %}

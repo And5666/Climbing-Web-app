@@ -412,7 +412,10 @@
                 sendBtn.addEventListener('click', async () => {
                     try {
                         sendBtn.disabled = true;
-                        await api('/' + id + '/ascent/', 'POST', {tries});
+                        const sent = await api('/' + id + '/ascent/', 'POST', {tries});
+                        if (sent && sent.level_up && window.summitLevelUp) {
+                            window.summitLevelUp(sent.level_up);
+                        }
                         // No reload: join the sent set, re-dim the
                         // markers and re-render the sheet in place.
                         SENT_IDS.add(parseInt(id, 10));

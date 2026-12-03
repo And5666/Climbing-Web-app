@@ -10148,60 +10148,6 @@ button.profile-card-avatar:focus-visible { outline: 2px solid var(--accent); out
     }
 }
 
-/* --- Climber card rank: rings on the leaderboard ---------------------- */
-
-/* Each climber's picture wears the metal of their card tier. Higher
-   tiers get a brighter gradient and a soft glow; nothing moves. */
-.rank-ring {
-    display: inline-flex;
-    flex-shrink: 0;
-    padding: 2px;
-    border-radius: 999px;
-    background: var(--ring-bg, #cdc6b6);
-    box-shadow: var(--ring-glow, 0 0 0 1px rgba(0, 0, 0, 0.16));
-    line-height: 0;
-    vertical-align: middle;
-}
-
-.rank-ring > img,
-.rank-ring > .avatar-xs,
-.rank-ring > .avatar-fallback {
-    display: block;
-    border-radius: 999px;
-    object-fit: cover;
-}
-
-.ring-chalk { --ring-bg: #cdc6b6; }
-.ring-slate { --ring-bg: linear-gradient(135deg, #7d8c99, #46525d); }
-.ring-granite { --ring-bg: linear-gradient(135deg, #c6c8c4, #8b9094); }
-.ring-bronze {
-    --ring-bg: linear-gradient(135deg, #e8b98c, #a5672f 55%, #7f4820);
-    --ring-glow: 0 0 0 1px rgba(140, 84, 38, 0.3);
-}
-.ring-silver {
-    --ring-bg: linear-gradient(135deg, #ffffff, #b6c3cf 55%, #8fa0af);
-    --ring-glow: 0 0 0 1px rgba(90, 108, 122, 0.28);
-}
-.ring-gold {
-    --ring-bg: linear-gradient(135deg, #fff0b8, #e7b94b 50%, #b57f1c);
-    --ring-glow: 0 0 8px rgba(231, 185, 75, 0.4);
-}
-.ring-platinum {
-    --ring-bg: linear-gradient(135deg, #ffffff, #a9b7c3 45%, #e8f4ff 75%, #c1cdd6);
-    --ring-glow: 0 0 10px rgba(160, 215, 240, 0.45);
-}
-.ring-diamond {
-    --ring-bg: conic-gradient(from 210deg, #7fe8ff, #c7a4ff, #ffd1f0,
-        #9ff0d0, #7fe8ff);
-    --ring-glow: 0 0 12px rgba(130, 225, 255, 0.5);
-}
-
-.rank-ring .avatar-xs {
-    width: 26px;
-    height: 26px;
-    font-size: 0.66rem;
-}
-
 /* --- Podium: compact, three across, same metal ring ------------------- */
 
 .ranks-podium {
@@ -10222,7 +10168,7 @@ button.profile-card-avatar:focus-visible { outline: 2px solid var(--accent); out
 
 .podium-card.place-1 { padding-top: 7px; }
 
-.podium-card > .rank-ring { margin-top: 10px; }
+.podium-card .podium-avatar { margin-top: 10px; }
 
 .podium-card .podium-avatar {
     width: 32px;
@@ -10276,7 +10222,6 @@ button.profile-card-avatar:focus-visible { outline: 2px solid var(--accent); out
 @media (max-width: 420px) {
     .podium-card { padding: 6px 4px 7px; }
     .podium-card .podium-avatar { width: 28px; height: 28px; }
-    .rank-ring .avatar-xs { width: 24px; height: 24px; }
     .podium-name { font-size: 0.62rem; }
     .podium-points { font-size: 0.8rem; }
 }
@@ -10349,3 +10294,175 @@ button.profile-card-avatar:focus-visible { outline: 2px solid var(--accent); out
 /* In the climber popup the card's download button needs room under
    the sheet's close control. */
 #user-card .climber-card-wrap { margin-top: 34px; }
+
+/* --- Level-up celebration -------------------------------------------- */
+
+/* A metal card lands in the middle of the screen when a send carries you
+   into the next tier. The card reuses the tier palette; only the motion
+   lives here. */
+.levelup {
+    position: fixed;
+    inset: 0;
+    z-index: 210;
+    display: grid;
+    place-items: center;
+    padding: 22px;
+}
+
+.levelup[hidden] { display: none !important; }
+
+.levelup-scrim {
+    position: absolute;
+    inset: 0;
+    background: rgba(3, 6, 10, 0.72);
+    -webkit-backdrop-filter: blur(7px) saturate(1.05);
+    backdrop-filter: blur(7px) saturate(1.05);
+    opacity: 0;
+    transition: opacity 0.28s ease;
+}
+
+.levelup.is-in .levelup-scrim { opacity: 1; }
+
+.levelup-card {
+    position: relative;
+    z-index: 1;
+    width: min(340px, 100%);
+    overflow: hidden;
+    padding: 26px 24px 22px;
+    border: 1px solid var(--tier-border, rgba(255, 255, 255, 0.24));
+    border-radius: 24px;
+    background: var(--card-bg, var(--surface));
+    color: var(--card-ink, var(--text));
+    box-shadow: var(--card-shadow, 0 30px 70px rgba(0, 0, 0, 0.45));
+    text-align: center;
+    transform: perspective(900px) translateY(20px) rotateX(-18deg) scale(0.86);
+    opacity: 0;
+    transition:
+        transform 0.55s cubic-bezier(0.2, 0.85, 0.25, 1.06),
+        opacity 0.3s ease;
+}
+
+.levelup.is-in .levelup-card {
+    transform: none;
+    opacity: 1;
+}
+
+.levelup-eyebrow {
+    margin: 0;
+    color: var(--card-ink-soft, var(--muted));
+    font-family: var(--font-display);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.levelup-title {
+    margin: 6px 0 4px;
+    font-family: var(--font-display);
+    font-size: 2.2rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+}
+
+.levelup-blurb {
+    margin: 0 auto;
+    max-width: 24ch;
+    color: var(--card-ink-soft, var(--muted));
+    font-size: 0.82rem;
+    line-height: 1.4;
+}
+
+.levelup-points {
+    margin: 14px 0 16px;
+    color: var(--card-ink-soft, var(--muted));
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.levelup-points strong {
+    color: var(--card-ink, var(--text));
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 800;
+}
+
+.levelup-close {
+    min-height: 42px;
+    padding: 0 20px;
+    color: var(--card-ink, var(--text));
+    background: color-mix(in srgb, var(--card-ink, #fff) 14%, transparent);
+    border: 1px solid var(--tier-border, rgba(0, 0, 0, 0.2));
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* One sweep of light across the metal as it lands. */
+.levelup-shine {
+    position: absolute;
+    inset: -60% -25%;
+    z-index: 0;
+    background: linear-gradient(115deg,
+        transparent 42%,
+        rgba(255, 255, 255, 0.6) 50%,
+        transparent 58%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.levelup.is-in .levelup-shine {
+    animation: levelup-sweep 1.15s 0.18s ease-out;
+}
+
+@keyframes levelup-sweep {
+    0% { opacity: 0; transform: translateX(-42%) rotate(9deg); }
+    18% { opacity: 0.9; }
+    100% { opacity: 0; transform: translateX(42%) rotate(9deg); }
+}
+
+/* A few sparks lifting off the card. */
+.levelup-spark {
+    position: absolute;
+    z-index: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fff;
+    filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.9));
+    opacity: 0;
+    pointer-events: none;
+}
+
+.levelup-spark:nth-of-type(2) { top: 66%; left: 18%; }
+.levelup-spark:nth-of-type(3) { top: 74%; left: 34%; width: 5px; height: 5px; }
+.levelup-spark:nth-of-type(4) { top: 62%; left: 62%; width: 9px; height: 9px; }
+.levelup-spark:nth-of-type(5) { top: 72%; left: 78%; width: 5px; height: 5px; }
+.levelup-spark:nth-of-type(6) { top: 58%; left: 88%; }
+
+.levelup.is-in .levelup-spark {
+    animation: levelup-rise 1.55s 0.2s ease-out forwards;
+}
+
+.levelup.is-in .levelup-spark:nth-of-type(3) { animation-delay: 0.34s; }
+.levelup.is-in .levelup-spark:nth-of-type(4) { animation-delay: 0.28s; }
+.levelup.is-in .levelup-spark:nth-of-type(5) { animation-delay: 0.45s; }
+.levelup.is-in .levelup-spark:nth-of-type(6) { animation-delay: 0.55s; }
+
+@keyframes levelup-rise {
+    0% { opacity: 0; transform: translateY(18px) scale(0.5); }
+    25% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-72px) scale(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .levelup-card { transition: none; transform: none; opacity: 1; }
+    .levelup.is-in .levelup-shine,
+    .levelup.is-in .levelup-spark { animation: none; }
+}
+
+.levelup-card:focus { outline: none; }

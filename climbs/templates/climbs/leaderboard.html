@@ -40,7 +40,7 @@
                     </form>
                 {% endif %}
                 {% if wall.me %}
-                    <p class="me-line board-you"><span class="row-user">{% if wall.me.avatar %}<span class="rank-ring ring-{{ wall.me.tier }}"><img src="{% get_media_prefix %}{{ wall.me.avatar }}" alt="" class="avatar-xs"></span>{% else %}<span class="rank-ring ring-{{ wall.me.tier }}"><span class="avatar-xs avatar-fallback" aria-hidden="true">{{ user.username|first|upper }}</span></span>{% endif %}You: #{{ wall.me.rank }} of {{ wall.me.of }} · {{ wall.me.points }} pts · {{ wall.me.climbs }} of {{ wall.climb_count }} climbs</span></p>
+                    <p class="me-line board-you"><span class="row-user">{% if wall.me.avatar %}<img src="{% get_media_prefix %}{{ wall.me.avatar }}" alt="" class="avatar-xs">{% else %}<span class="avatar-xs avatar-fallback" aria-hidden="true">{{ user.username|first|upper }}</span>{% endif %}You: #{{ wall.me.rank }} of {{ wall.me.of }} · {{ wall.me.points }} pts · {{ wall.me.climbs }} of {{ wall.climb_count }} climbs</span></p>
                 {% elif user.is_authenticated %}
                     <p class="board-you is-empty">You're unranked here — log a send to join.</p>
                 {% endif %}
@@ -56,13 +56,11 @@
                                         <svg class="podium-crown" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m4 8 4.5 3L12 5l3.5 6L20 8l-1.5 9h-13L4 8Z"/></svg>
                                     {% endif %}
                                 </div>
-                                <span class="rank-ring ring-{{ row.tier }}">
-                                    {% if row.user__avatar %}
-                                        <img src="{% get_media_prefix %}{{ row.user__avatar }}" alt="" class="podium-avatar">
-                                    {% else %}
-                                        <span class="avatar-xs avatar-fallback podium-avatar" aria-hidden="true">{{ row.user__username|first|upper }}</span>
-                                    {% endif %}
-                                </span>
+                                {% if row.user__avatar %}
+                                    <img src="{% get_media_prefix %}{{ row.user__avatar }}" alt="" class="podium-avatar">
+                                {% else %}
+                                    <span class="avatar-xs avatar-fallback podium-avatar" aria-hidden="true">{{ row.user__username|first|upper }}</span>
+                                {% endif %}
                                 <span class="podium-name">{{ row.user__username }}</span>
                                 <div class="podium-points">{{ row.total_points }}<span>pts</span></div>
                                 <div class="podium-gap">{% if row.position == 1 %}{{ row.climb_count }} climb{{ row.climb_count|pluralize }}{% elif row.gap %}{{ row.gap }} behind{% else %}Level{% endif %}</div>
@@ -88,7 +86,7 @@
                                             aria-label="View {{ row.user__username }} — {{ row.total_points }} points, number {{ row.position }}"
                                             {% if forloop.counter > 7 %}hidden{% endif %}>
                                             <td>{{ row.position }}</td>
-                                            <td><span class="row-user">{% if row.user__avatar %}<span class="rank-ring ring-{{ row.tier }}"><img src="{% get_media_prefix %}{{ row.user__avatar }}" alt="" class="avatar-xs"></span>{% else %}<span class="rank-ring ring-{{ row.tier }}"><span class="avatar-xs avatar-fallback" aria-hidden="true">{{ row.user__username|first|upper }}</span></span>{% endif %}<span class="user-chip-name">{{ row.user__username }}</span></span></td>
+                                            <td><span class="row-user">{% if row.user__avatar %}<img src="{% get_media_prefix %}{{ row.user__avatar }}" alt="" class="avatar-xs">{% else %}<span class="avatar-xs avatar-fallback" aria-hidden="true">{{ row.user__username|first|upper }}</span>{% endif %}<span class="user-chip-name">{{ row.user__username }}</span></span></td>
                                             <td>{{ row.climb_count }}</td>
                                             <td>{{ row.total_points }}</td>
                                         </tr>
