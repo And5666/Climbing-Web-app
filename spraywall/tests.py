@@ -102,6 +102,13 @@ class SprayWallAPITests(TestCase):
         self.assertEqual(colours["foot"], "#FFF700")
         self.assertEqual(colours["finish"], "#FF00FF")
 
+    def test_board_page_has_persistent_climbs_deck(self):
+        response = self.client.get(reverse("spraywall:spray"))
+        self.assertContains(response, 'class="spray-deck-tabs"')
+        self.assertContains(response, 'id="spray-detail-nav"')
+        self.assertContains(response, 'id="spray-filter-toggle"')
+        self.assertContains(response, "Leaderboard")
+
     def test_board_without_wall_is_empty_not_an_error(self):
         Hold.objects.all().delete()
         SprayWall.objects.all().delete()

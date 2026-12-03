@@ -6224,9 +6224,6 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
 
 .icon-btn.is-active { color: var(--accent); background: var(--surface-2); }
 
-/* The spray problem sheet is a modal too: take the tab bar with it. */
-body:has(#spray-panel.open) .tabbar { transform: translateY(110%); }
-
 /* ==========================================================================
    Forum 2026 — feed, discussion and composer
    New class names keep this pass independent of the older forum skin.

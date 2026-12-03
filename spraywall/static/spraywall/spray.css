@@ -2580,3 +2580,469 @@
 :root[data-theme="notebook"] .spray-wall {
     filter: none;
 }
+
+/* ==========================================================================
+   2026 spray deck — the wall and the climb list share the page
+   ========================================================================== */
+
+/* Section tabs live in the deck on every size. This is the labelled
+   Leaderboard entry point the trophy icon never was. */
+.spray-deck-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    flex-shrink: 0;
+    gap: 3px;
+    padding: 0 0.55rem 0.55rem;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.spray-deck-tabs button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.32rem;
+    min-width: 0;
+    min-height: 36px;
+    padding: 0.2rem 0.35rem;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--r-btn);
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.spray-deck-tabs button svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    flex-shrink: 0;
+}
+
+.spray-deck-tabs button:hover {
+    color: var(--text);
+    background: var(--surface-2);
+}
+
+.spray-deck-tabs button[aria-current="page"] {
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.spray-deck-tabs button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+/* Compact browse bar: search stays visible, filters fold away. */
+.spray-filter-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.spray-filter-head .spray-search { flex: 1; min-width: 0; }
+
+.spray-filter-toggle {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 0.65rem;
+    color: var(--muted);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.spray-filter-toggle svg { width: 0.95rem; height: 0.95rem; }
+
+.spray-filter-toggle.has-filters,
+.spray-filter-toggle[aria-expanded="true"] {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.spray-filter-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.15rem;
+    height: 1.15rem;
+    padding: 0 0.2rem;
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-radius: 999px;
+    font-size: 0.62rem;
+    font-weight: 800;
+}
+
+.spray-filter-more {
+    display: none;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding-top: 0.15rem;
+}
+
+.spray-filters.is-open .spray-filter-more { display: flex; }
+
+@media (min-width: 1000px) {
+    .spray-filter-more { display: flex; }
+    .spray-filter-toggle { display: none; }
+}
+
+/* Previous / next climb while the wall stays lit. */
+.spray-detail-nav {
+    position: sticky;
+    top: -0.8rem;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: -0.8rem -0.9rem 0.55rem;
+    padding: 0.45rem 0.9rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.spray-detail-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.spray-detail-step svg { width: 1.1rem; height: 1.1rem; }
+
+.spray-detail-step:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.spray-detail-step:disabled { opacity: 0.32; cursor: default; }
+
+#spray-detail-position {
+    color: var(--muted);
+    font-family: ui-monospace, "Cascadia Mono", Menlo, monospace;
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Setter feedback: each role carries its own count. */
+.spray-role-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.05rem;
+    height: 1.05rem;
+    margin-left: 1px;
+    padding: 0 0.15rem;
+    color: var(--spray-dock-muted);
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    font-size: 0.58rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.spray-role-count.is-set {
+    color: var(--role);
+    background: color-mix(in srgb, var(--role) 18%, transparent);
+}
+
+/* One clear first step in the editor. */
+.spray-editor-intro {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    margin-bottom: 0.8rem;
+    padding: 0.65rem 0.7rem;
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface-2));
+    border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border-soft));
+    border-radius: var(--r-btn);
+}
+
+.spray-editor-step {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 1.45rem;
+    height: 1.45rem;
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-radius: 50%;
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+
+.spray-editor-intro strong { display: block; font-size: 0.82rem; }
+.spray-editor-intro p {
+    margin: 0.15rem 0 0;
+    color: var(--muted);
+    font-size: 0.72rem;
+    line-height: 1.4;
+}
+
+.spray-form [data-save-status="published"]:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* ---------------------------------------------------------------- phone */
+@media (max-width: 999px) {
+    /* The panel is no longer a modal. It is the bottom deck of the page:
+       wall above, climbs below, both in view at once. */
+    .spray-panel {
+        --deck-h: 45dvh;
+        position: relative;
+        inset: auto;
+        z-index: auto;
+        order: 0;
+        flex: 0 0 var(--deck-h);
+        width: 100%;
+        height: var(--deck-h);
+        min-height: 0;
+        max-height: none;
+        overflow: hidden;
+        padding-bottom: 0;
+        border: 1px solid var(--border-soft);
+        border-bottom: 0;
+        border-radius: 16px 16px 0 0;
+        box-shadow: 0 -12px 30px rgba(0, 0, 0, 0.16);
+        visibility: visible;
+        transform: none;
+        transition: flex-basis 0.24s cubic-bezier(0.32, 0.72, 0.35, 1);
+    }
+
+    .spray-panel.is-expanded { --deck-h: min(64dvh, 600px); }
+
+    #spray-app.is-editing .spray-panel {
+        --deck-h: min(62dvh, 600px);
+    }
+
+    .spray-scrim { display: none !important; }
+
+    .spray-panel-head {
+        padding: 0.3rem 0.6rem 0.35rem 0.75rem;
+        border-bottom: 0;
+    }
+
+    .spray-panel-head h2 { font-size: 0.86rem; }
+
+    .spray-grabber {
+        min-height: 24px;
+        padding: 0.4rem 0 0.05rem;
+        cursor: pointer;
+    }
+
+    .spray-panel-body { padding: 0.6rem 0.75rem 0.9rem; }
+
+    .spray-deck-tabs { padding: 0 0.5rem 0.45rem; }
+
+    /* The wall controls ride on the wall again, not on a bottom dock
+       that the deck now owns. */
+    .spray-topbar {
+        top: 10px;
+        right: 10px;
+        bottom: auto;
+        left: 10px;
+        padding: 0;
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+
+    .spray-topbar-title { display: none; }
+
+    .spray-topbar-actions {
+        width: auto;
+        margin-left: auto;
+        justify-content: flex-end;
+    }
+
+    .spray-viewport {
+        bottom: 0;
+    }
+
+    .spray-card-main {
+        min-height: 58px;
+        padding: 0.45rem 0.55rem;
+    }
+
+    .spray-card-meta { font-size: 0.7rem; }
+
+    .spray-problem-list { gap: 0.4rem; }
+
+    .spray-detail-nav {
+        margin: -0.6rem -0.75rem 0.5rem;
+        padding: 0.35rem 0.75rem;
+        top: -0.6rem;
+    }
+}
+
+/* The old phone dock hid these labels because they were icon-only
+   buttons. In the deck they are real, labelled tabs. */
+@media (max-width: 999px) {
+    .spray-deck-tabs #spray-ranks,
+    .spray-deck-tabs #spray-logbook-open {
+        width: auto;
+        padding: 0.2rem 0.35rem;
+    }
+    .spray-deck-tabs #spray-ranks span,
+    .spray-deck-tabs #spray-logbook-open span,
+    .spray-deck-tabs #spray-logbook-open svg,
+    .spray-deck-tabs #spray-ranks svg {
+        display: inline-flex;
+    }
+}
+
+/* Setter controls now live at the top of the editor deck, not in a
+   dark slab over the wall. The wall stays visible and tappable. */
+.spray-panel .spray-setter {
+    position: sticky;
+    top: -0.6rem;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    width: 100%;
+    max-width: none;
+    transform: none;
+    z-index: 5;
+    margin: 0 0 0.7rem;
+    padding: 0.55rem;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-btn);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.10);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+.spray-panel .spray-setter-head strong { color: var(--text); }
+.spray-panel #spray-setter-count { color: var(--muted); }
+
+.spray-panel .spray-role {
+    color: var(--text);
+    background: var(--surface);
+    border-color: var(--border-soft);
+}
+
+.spray-panel .spray-role[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--role) 10%, var(--surface));
+    border-color: var(--role);
+    box-shadow: inset 0 0 0 1px var(--role);
+}
+
+.spray-panel .spray-role-count {
+    color: var(--muted);
+    background: var(--surface-2);
+}
+
+.spray-panel .spray-role-count.is-set {
+    color: var(--role);
+    background: color-mix(in srgb, var(--role) 14%, var(--surface));
+}
+
+.spray-panel .spray-setter-actions .spray-dock-btn {
+    color: var(--text);
+    background: var(--surface);
+    border-color: var(--border-soft);
+}
+
+.spray-panel .spray-setter-actions .spray-dock-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+}
+
+.spray-panel .spray-setter-actions .spray-dock-details {
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+@media (max-width: 699px) {
+    .spray-panel .spray-roles {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .spray-panel .spray-setter-actions {
+        gap: 0.35rem;
+    }
+    .spray-panel .spray-setter-actions .spray-dock-btn {
+        min-height: 38px;
+        font-size: 0.7rem;
+    }
+}
+
+.spray-setter-hint {
+    margin: -0.15rem 0 0.1rem;
+    color: var(--muted);
+    font-size: 0.68rem;
+    line-height: 1.3;
+}
+
+/* New problem starts as a compact hold palette; the full form waits
+   for Details & save so the wall keeps most of the screen. */
+#spray-app.is-editing .spray-panel {
+    --deck-h: min(56dvh, 560px);
+}
+
+#spray-app.is-editing:not(.is-form-open) .spray-panel {
+    --deck-h: min(42dvh, 390px);
+}
+
+#spray-app.is-form-open #spray-details { display: none; }
+
+@media (max-width: 999px) {
+    #spray-app.is-editing:not(.is-form-open) .spray-form > :not(.spray-setter) {
+        display: none;
+    }
+}
+
+.spray-filter-done {
+    width: 100%;
+    margin-top: 0.25rem;
+}
+
+@media (min-width: 1000px) {
+    .spray-filter-done { display: none; }
+}
+
+@media (max-width: 999px) {
+    .spray-card-meta {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+@media (min-width: 1000px) {
+    #spray-details { display: none; }
+}
+
+@media (max-width: 999px) {
+    .spray-toast {
+        z-index: 150;
+        bottom: calc(var(--tabbar-h, 60px) + 10px + env(safe-area-inset-bottom, 0px));
+    }
+}

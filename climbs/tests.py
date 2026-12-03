@@ -1262,7 +1262,7 @@ class AdminApiTests(ClimbTestMixin, TestCase):
         # the phone tab bar), and both mark the current section so the
         # visitor never loses their place at either width.
         for url_name, label in (("map", "Map"),
-                                ("leaderboard", "Ranks")):
+                                ("leaderboard", "Leaderboard")):
             with self.subTest(page=url_name):
                 content = self.client.get(
                     reverse(f"climbs:{url_name}")).content.decode()

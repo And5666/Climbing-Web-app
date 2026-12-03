@@ -360,6 +360,16 @@
     var logbookEl = $('spray-logbook');
     var leaderboardEl = $('spray-leaderboard');
     var boardNote = $('spray-board-note');
+    var detailNav = $('spray-detail-nav');
+    var detailPosition = $('spray-detail-position');
+    var prevProblemBtn = $('spray-prev-problem');
+    var nextProblemBtn = $('spray-next-problem');
+    var filtersEl = $('spray-filters');
+    var filterToggle = $('spray-filter-toggle');
+    var filterMore = $('spray-filter-more');
+    var filterCount = $('spray-filter-count');
+    var roleCountEls = document.querySelectorAll('[data-role-count]');
+    var publishBtn = document.querySelector('[data-save-status="published"]');
 
     var viewSections = Array.prototype.slice.call(
         document.querySelectorAll('.spray-view'));
@@ -425,6 +435,7 @@
     };
 
     var viewName = 'list';
+    var listScrollTop = 0;
     var panelOpen = false;
     var panelReturnFocus = null;
 
@@ -528,8 +539,9 @@
         return isDesktopQuery ? isDesktopQuery.matches : window.innerWidth >= 1000;
     }
 
-    function setPanelModal(modal) {
-        if (panel) panel.setAttribute('aria-modal', modal ? 'true' : 'false');
+    function setPanelModal() {
+        // The deck is part of the page now, not a modal dialog.
+        if (panel) panel.removeAttribute('aria-modal');
     }
 
     function setPanelHidden(hidden) {
@@ -548,21 +560,99 @@
         if (name === 'logbook') return 'Logbook';
         if (name === 'leaderboard') return 'Spray leaderboard';
         if (name === 'signin') return 'Sign in';
-        return 'Problems';
+        return 'Spray wall';
     }
 
     function setPanelTitle() {
         if (panelTitle) panelTitle.textContent = panelTitleFor(viewName);
     }
 
+    function updateDeckTabs() {
+        var active = (viewName === 'detail' || viewName === 'edit') ?
+            'list' : viewName;
+        Array.prototype.forEach.call(
+            document.querySelectorAll('[data-deck-view]'), function (button) {
+                var on = button.getAttribute('data-deck-view') === active;
+                if (on) button.setAttribute('aria-current', 'page');
+                else button.removeAttribute('aria-current');
+            });
+    }
+
     function setView(name) {
+        if (viewName === 'list' && name !== 'list' && panelBody) {
+            listScrollTop = panelBody.scrollTop;
+        }
         viewName = name;
         viewSections.forEach(function (section) {
             section.hidden = section.getAttribute('data-view') !== name;
         });
         if (panelBack) panelBack.hidden = name === 'list';
         setPanelTitle();
-        if (panelBody) panelBody.scrollTop = 0;
+        updateDeckTabs();
+        if (detailNav) detailNav.hidden = name !== 'detail';
+        if (panelBody) {
+            panelBody.scrollTop = name === 'list' ? listScrollTop : 0;
+        }
+        if (name === 'detail') updateDetailNav();
+    }
+
+    function filterState() {
+        var active = 0;
+        if (filters.q) active += 1;
+        if (filters.gradeMin) active += 1;
+        if (filters.gradeMax) active += 1;
+        if (filters.stars) active += 1;
+        if (filters.styles.length) active += 1;
+        if (AUTHED && filters.status !== 'all') active += 1;
+        return active;
+    }
+
+    function updateFilterBadge() {
+        if (!filterToggle) return;
+        var count = filterState();
+        filterToggle.classList.toggle('has-filters', count > 0);
+        if (filterCount) {
+            filterCount.textContent = String(count);
+            filterCount.hidden = count === 0;
+        }
+    }
+
+    function setFilterOpen(open) {
+        if (!filtersEl || !filterToggle) return;
+        filtersEl.classList.toggle('is-open', !!open);
+        filterToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    function detailIndex() {
+        if (!selectedId) return -1;
+        for (var i = 0; i < list.items.length; i += 1) {
+            if (intOr(list.items[i].id, 0) === selectedId) return i;
+        }
+        return -1;
+    }
+
+    function updateDetailNav() {
+        if (!detailNav) return;
+        var index = detailIndex();
+        var show = viewName === 'detail' && index >= 0 && list.items.length > 1;
+        detailNav.hidden = !show;
+        if (!show) return;
+        if (detailPosition) {
+            detailPosition.textContent =
+                (index + 1) + ' of ' + list.items.length;
+        }
+        if (prevProblemBtn) prevProblemBtn.disabled = index === 0;
+        if (nextProblemBtn) {
+            nextProblemBtn.disabled = index === list.items.length - 1;
+        }
+    }
+
+    function stepProblem(delta) {
+        var index = detailIndex();
+        if (index < 0) return;
+        var next = list.items[index + delta];
+        if (!next) return;
+        selectProblem(next.id, {stayClosed: true});
     }
 
     function focusPanelFirst() {
@@ -575,46 +665,29 @@
     }
 
     function openPanel(opener) {
-        if (!panel || isDesktop()) return;
+        if (!panel) return;
         if (opener) panelReturnFocus = opener;
-        if (!panelReturnFocus) panelReturnFocus = openListBtn;
-        if (panelOpen) return;
         panelOpen = true;
         setPanelHidden(false);
         panel.classList.add('open');
-        if (scrim) scrim.hidden = false;
-        setPanelModal(true);
-        if (stage) stage.inert = true;
-        if (openListBtn) openListBtn.setAttribute('aria-expanded', 'true');
-        window.setTimeout(focusPanelFirst, 40);
-    }
-
-    function closePanel(returnFocus) {
-        if (!panel) return;
-        if (isDesktop()) {
-            if (viewName !== 'list') setView('list');
-            return;
-        }
-        if (!panelOpen) return;
-        panelOpen = false;
-        setPanelHidden(true);
-        panel.classList.remove('open');
-        panel.style.transform = '';
-        panel.style.transition = '';
         if (scrim) scrim.hidden = true;
         setPanelModal(false);
         if (stage) stage.inert = false;
-        if (openListBtn) openListBtn.setAttribute('aria-expanded', 'false');
-        if (returnFocus !== false) {
-            var target = panelReturnFocus || openListBtn;
-            panelReturnFocus = null;
-            if (!target || !target.getClientRects || !target.getClientRects().length) {
-                target = openListBtn;
-            }
-            if (target && target.focus && document.contains(target)) {
-                try { target.focus({preventScroll: true}); } catch (e) { target.focus(); }
-            }
+    }
+
+    function closePanel(returnFocus) {
+        // The deck is permanent now. Close/back means "back to the
+        // climb list", never "hide the deck and lose the wall".
+        if (!panel) return;
+        if (viewName !== 'list') {
+            setView('list');
+            focusListTarget();
         }
+        panelOpen = true;
+        setPanelHidden(false);
+        if (scrim) scrim.hidden = true;
+        setPanelModal(false);
+        if (stage) stage.inert = false;
     }
 
     function showView(name, options) {
@@ -642,10 +715,12 @@
 
     function goBack() {
         if (mode === 'edit') {
-            // The mobile sheet's back arrow closes the form so the wall can be
-            // painted; Cancel in the dock/on the form is the explicit discard.
-            if (!isDesktop() && panelOpen) {
-                closePanel(true);
+            // Back from the details form returns to the compact hold
+            // palette; back again discards the draft (with confirmation).
+            if (!isDesktop() && APP.classList.contains('is-form-open')) {
+                APP.classList.remove('is-form-open');
+                showView('edit');
+                window.setTimeout(fitBoard, 280);
                 return;
             }
             cancelEdit();
@@ -653,7 +728,7 @@
         }
         setView('list');
         focusListTarget();
-        if (!isDesktop() && panelBody) panelBody.scrollTop = 0;
+        if (!isDesktop() && panelBody) panelBody.scrollTop = listScrollTop;
     }
 
     function trapPanelFocus(event) {
@@ -1344,9 +1419,6 @@
         if (setter && typeof setter === 'object') setter = setter.username;
         var rating = numOr(item && item.stars, null);
         var starCount = intOr(item && item.star_count, 0);
-        var ascentCount = item && item.ascent_count !== undefined ?
-            intOr(item.ascent_count, 0) :
-            intOr(item && item.send_count, 0) + intOr(item && item.flash_count, 0);
         var selected = selectedId === id;
         var chips = '';
         if (status === 'retired') {
@@ -1396,7 +1468,6 @@
             '<span class="spray-card-meta">' +
             (setter ? 'set by <strong>' + esc(setter) + '</strong>' : 'unknown setter') +
             ' · ' + styleBit + ratingBit +
-            ' · <span>' + ascentCount + ' ascent' + (ascentCount === 1 ? '' : 's') + '</span>' +
             '</span></span>' +
             '<span class="spray-card-marks">' + mark + '</span>' +
             '</button>' + shareButton + '</li>';
@@ -1514,6 +1585,8 @@
             if (listEl) listEl.setAttribute('aria-busy', 'false');
             renderList();
             if (!append && selectedId) highlightCards();
+            updateDetailNav();
+            updateFilterBadge();
         }).catch(function (error) {
             if (token !== list.seq) return;
             list.loading = false;
@@ -2032,6 +2105,7 @@
         }).then(function () {
             writeBusy = false;
             if (button && button.isConnected) button.disabled = false;
+            if (mode === 'edit') renderEditState();
         });
     }
 
@@ -2211,6 +2285,20 @@
         var counts = {start: 0, hand: 0, foot: 0, finish: 0};
         entries.forEach(function (entry) { counts[entry.role] += 1; });
         var total = entries.length;
+        Array.prototype.forEach.call(roleCountEls, function (el) {
+            var role = el.getAttribute('data-role-count');
+            el.textContent = String(counts[role] || 0);
+            el.classList.toggle('is-set', (counts[role] || 0) > 0);
+        });
+        if (publishBtn) {
+            var publishable = total >= 2 &&
+                counts.start >= 1 && counts.start <= 2 &&
+                counts.finish >= 1 && counts.finish <= 2;
+            publishBtn.disabled = !publishable;
+            if (publishable) publishBtn.removeAttribute('title');
+            else publishBtn.setAttribute('title',
+                'Add 1–2 start holds and 1–2 finish holds to publish');
+        }
         if (setterCount) {
             setterCount.textContent = total + ' hold' + (total === 1 ? '' : 's');
         }
@@ -2231,18 +2319,16 @@
         }
         if (formHint) {
             var problems = [];
-            if (total > 0) {
-                if (counts.start < 1 || counts.start > 2) {
-                    problems.push('1–2 start holds');
-                }
-                if (counts.finish < 1 || counts.finish > 2) {
-                    problems.push('1–2 finish holds');
-                }
-                formHint.textContent = problems.length ?
-                    'For publishing you need ' + problems.join(' and ') + '.' : '';
-            } else {
-                formHint.textContent = '';
+            if (counts.start < 1 || counts.start > 2) {
+                problems.push('1–2 start holds');
             }
+            if (counts.finish < 1 || counts.finish > 2) {
+                problems.push('1–2 finish holds');
+            }
+            if (total < 2) problems.push('at least 2 holds');
+            formHint.textContent = problems.length ?
+                'To publish, add ' + problems.join(' and ') +
+                '. Save draft any time.' : '';
         }
         if (setterTitle) {
             var typed = nameInput ? nameInput.value.trim() : '';
@@ -2384,6 +2470,9 @@
             formError.textContent = '';
         }
         APP.classList.add('is-editing');
+        if (options.openForm) APP.classList.add('is-form-open');
+        else APP.classList.remove('is-form-open');
+        window.setTimeout(fitBoard, 280);
         if (setterDock) setterDock.hidden = false;
         renderEditState();
         initialSnapshot = captureDraft();
@@ -2400,7 +2489,6 @@
             }
         } else {
             setView('edit');
-            closePanel(false);
             var active = roleButtons.filter(function (button) {
                 return button.getAttribute('data-role') === activeRole;
             })[0];
@@ -2422,6 +2510,8 @@
             tapTimer = 0;
         }
         APP.classList.remove('is-editing');
+        APP.classList.remove('is-form-open');
+        window.setTimeout(fitBoard, 280);
         if (setterDock) setterDock.hidden = true;
         undoStack = [];
         if (!options.keepRings) {
@@ -2551,7 +2641,6 @@
                     stayClosed: true,
                     forceFocus: true,
                 });
-                if (!isDesktop()) closePanel(false);
             } else {
                 selectedId = null;
                 selectedDetail = null;
@@ -2568,6 +2657,7 @@
             savingProblem = false;
             submitButtons.forEach(function (submit) { submit.disabled = false; });
             if (button && button.isConnected) button.disabled = false;
+            if (mode === 'edit') renderEditState();
         });
     }
 
@@ -2795,10 +2885,6 @@
         if (openListBtn) {
             openListBtn.addEventListener('click', function () {
                 if (!leaveEditIfNeeded()) return;
-                if (!isDesktop() && panelOpen && viewName === 'list') {
-                    closePanel(true);
-                    return;
-                }
                 showView('list', {opener: openListBtn});
                 window.requestAnimationFrame(function () {
                     var selectedCard = listEl ?
@@ -2845,51 +2931,16 @@
     function bindGrabber() {
         var grabber = $('spray-grabber');
         if (!grabber || !panel) return;
-        var startY = 0;
-        var dy = 0;
-        var dragging = false;
-        var moved = false;
-
-        grabber.addEventListener('pointerdown', function (event) {
-            if (isDesktop()) return;
-            dragging = true;
-            moved = false;
-            startY = event.clientY;
-            dy = 0;
-            try { grabber.setPointerCapture(event.pointerId); } catch (e) { /* older */ }
-            panel.style.transition = 'none';
-        });
-        grabber.addEventListener('pointermove', function (event) {
-            if (!dragging) return;
-            dy = Math.max(0, event.clientY - startY);
-            if (dy > 6) moved = true;
-            panel.style.transform = 'translateY(' + dy + 'px)';
-        });
-        function finishGrab(event) {
-            if (!dragging) return;
-            dragging = false;
-            panel.style.transition = '';
-            panel.style.transform = '';
-            var wasMoved = moved;
-            moved = false;
-            try { grabber.releasePointerCapture(event.pointerId); } catch (e) { /* older */ }
-            if (dy > 90) {
-                closePanel(true);
-            } else if (!wasMoved) {
-                closePanel(true);
-            }
-            dy = 0;
+        function toggleDeck() {
+            var expanded = panel.classList.toggle('is-expanded');
+            grabber.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+            window.setTimeout(fitBoard, 280);
         }
-        grabber.addEventListener('pointerup', finishGrab);
-        grabber.addEventListener('pointercancel', function () {
-            dragging = false;
-            panel.style.transition = '';
-            panel.style.transform = '';
-        });
+        grabber.addEventListener('click', toggleDeck);
         grabber.addEventListener('keydown', function (event) {
             if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
-                closePanel(true);
+                toggleDeck();
             }
         });
     }
@@ -2901,11 +2952,7 @@
                     cancelEdit();
                     return;
                 }
-                if (panelOpen) {
-                    closePanel(true);
-                    return;
-                }
-                if ((panelOpen || isDesktop()) && viewName !== 'list') {
+                if (viewName !== 'list') {
                     setView('list');
                     focusListTarget();
                     return;
@@ -2913,32 +2960,29 @@
                 if (toastEl && !toastEl.hidden) toastEl.hidden = true;
                 return;
             }
-            trapPanelFocus(event);
+            if (viewName === 'detail' &&
+                    (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+                var tag = (event.target && event.target.tagName) || '';
+                if (/^(INPUT|SELECT|TEXTAREA)$/.test(tag)) return;
+                event.preventDefault();
+                stepProblem(event.key === 'ArrowLeft' ? -1 : 1);
+            }
         });
     }
 
     function bindBreakpoints() {
         if (!isDesktopQuery) return;
         var handler = function () {
-            if (isDesktop()) {
-                if (panel) panel.classList.remove('open');
-                panelOpen = false;
-                if (stage) stage.inert = false;
-                if (scrim) scrim.hidden = true;
-                setPanelHidden(false);
-                setPanelModal(false);
-                if (openListBtn) openListBtn.setAttribute('aria-expanded', 'false');
-            } else {
-                if (panel) panel.classList.remove('open');
-                panelOpen = false;
-                if (stage) stage.inert = false;
-                if (scrim) scrim.hidden = true;
-                setPanelHidden(true);
-                setPanelModal(false);
-                if (openListBtn) openListBtn.setAttribute('aria-expanded', 'false');
-                if (mode === 'edit' && viewName !== 'edit') closePanel(false);
-            }
+            // The deck stays put across breakpoints. Desktop docks it as
+            // a sidebar; the phone keeps it at the bottom of the wall.
+            panelOpen = true;
+            if (panel) panel.classList.add('open');
+            setPanelHidden(false);
+            setPanelModal(false);
+            if (stage) stage.inert = false;
+            if (scrim) scrim.hidden = true;
             setPanelTitle();
+            updateDeckTabs();
             window.requestAnimationFrame(function () {
                 fitBoard();
             });
@@ -3066,6 +3110,51 @@
         }
         if (statusFilter) statusFilter.hidden = !AUTHED;
         setStatusPressed();
+        if (filterToggle) {
+            filterToggle.addEventListener('click', function () {
+                setFilterOpen(!filtersEl.classList.contains('is-open'));
+            });
+        }
+        var filterDone = $('spray-filter-done');
+        if (filterDone) {
+            filterDone.addEventListener('click', function () {
+                setFilterOpen(false);
+                if (panelBody) panelBody.scrollTop = 0;
+            });
+        }
+        if (prevProblemBtn) {
+            prevProblemBtn.addEventListener('click', function () {
+                stepProblem(-1);
+            });
+        }
+        if (nextProblemBtn) {
+            nextProblemBtn.addEventListener('click', function () {
+                stepProblem(1);
+            });
+        }
+
+        // Swipe the detail card left/right to step through the filtered
+        // climbs. Vertical drags stay with the panel's own scroll.
+        var swipe = null;
+        if (detailEl) {
+            detailEl.addEventListener('pointerdown', function (event) {
+                if (viewName !== 'detail') return;
+                if (event.pointerType === 'mouse') return;
+                if (event.target.closest('button, a, input, select, textarea')) return;
+                swipe = {x: event.clientX, y: event.clientY};
+            });
+            detailEl.addEventListener('pointerup', function (event) {
+                if (!swipe || viewName !== 'detail') { swipe = null; return; }
+                var dx = event.clientX - swipe.x;
+                var dy = event.clientY - swipe.y;
+                swipe = null;
+                if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+                stepProblem(dx < 0 ? 1 : -1);
+            });
+            detailEl.addEventListener('pointercancel', function () {
+                swipe = null;
+            });
+        }
     }
 
     /* --- edit event bindings -------------------------------------------- */
@@ -3085,7 +3174,9 @@
         if (detailsBtn) {
             detailsBtn.addEventListener('click', function () {
                 if (mode !== 'edit') return;
+                APP.classList.add('is-form-open');
                 showView('edit', {opener: detailsBtn});
+                window.setTimeout(fitBoard, 280);
                 window.setTimeout(function () {
                     if (nameInput) {
                         try { nameInput.focus({preventScroll: true}); } catch (e) { nameInput.focus(); }
@@ -3155,7 +3246,13 @@
         createWallView();
         setView('list');
         setPanelModal(false);
-        setPanelHidden(!isDesktop());
+        setPanelHidden(false);
+        if (panel) panel.classList.add('open');
+        panelOpen = true;
+        if (scrim) scrim.hidden = true;
+        if (stage) stage.inert = false;
+        setFilterOpen(false);
+        updateFilterBadge();
         setActiveRole('start');
         if (qClear) syncFilterClear();
 

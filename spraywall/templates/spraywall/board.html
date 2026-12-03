@@ -27,22 +27,6 @@
                 </label>
             </div>
             <div class="spray-topbar-actions">
-                <button type="button" class="spray-pill spray-list-toggle" id="spray-open-list"
-                        aria-haspopup="dialog" aria-controls="spray-panel" aria-expanded="false">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
-                    <span>Problems</span>
-                </button>
-                <button type="button" class="spray-pill" id="spray-logbook-open" aria-label="Open your logbook">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
-                    <span>Logbook</span>
-                </button>
-                <button type="button" class="spray-pill" id="spray-ranks" aria-label="Open the spray wall leaderboard">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>
-                    <span>Ranks</span>
-                </button>
                 <button type="button" class="spray-pill" id="spray-fit" aria-label="Fit wall" title="Fit wall">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg>
@@ -96,73 +80,49 @@
             You’re offline. Browsing cached data still works; changes can’t be saved.
         </div>
 
-        <div id="spray-setter" class="spray-setter" role="group"
-             aria-label="Problem setting controls" hidden>
-            <div class="spray-setter-head">
-                <strong id="spray-setter-title">Setting new problem</strong>
-                <span id="spray-setter-count">0 holds</span>
-            </div>
-            <div class="spray-roles" role="group" aria-label="Active hold role">
-                <button type="button" class="spray-role" data-role="start" aria-pressed="true">
-                    <span class="spray-role-dot" aria-hidden="true"></span><span>Start</span>
-                </button>
-                <button type="button" class="spray-role" data-role="hand" aria-pressed="false">
-                    <span class="spray-role-dot" aria-hidden="true"></span><span>Hand</span>
-                </button>
-                <button type="button" class="spray-role" data-role="foot" aria-pressed="false">
-                    <span class="spray-role-dot" aria-hidden="true"></span><span>Foot only</span>
-                </button>
-                <button type="button" class="spray-role" data-role="finish" aria-pressed="false">
-                    <span class="spray-role-dot" aria-hidden="true"></span><span>Finish</span>
-                </button>
-            </div>
-            <div class="spray-setter-actions">
-                <button type="button" class="spray-dock-btn" id="spray-undo" disabled>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
-                    <span>Undo</span>
-                </button>
-                <button type="button" class="spray-dock-btn" id="spray-clear" disabled>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
-                    <span>Clear</span>
-                </button>
-                <button type="button" class="spray-dock-btn" id="spray-cancel-edit">Cancel</button>
-                <button type="button" class="spray-dock-btn spray-dock-details" id="spray-details">
-                    <span>Details &amp; save</span>
-                </button>
-            </div>
-        </div>
     </section>
 
     <div class="spray-scrim" id="spray-scrim" hidden></div>
 
-    <aside id="spray-panel" class="spray-panel" role="dialog" aria-modal="false"
-           aria-labelledby="spray-panel-title">
+    <aside id="spray-panel" class="spray-panel" aria-labelledby="spray-panel-title">
         <div class="spray-grabber" id="spray-grabber" role="button" tabindex="0"
-             aria-label="Drag down or tap to close the problems panel">
+             aria-label="Expand or collapse the climbs deck" aria-expanded="false">
             <span class="spray-grab-pill" aria-hidden="true"></span>
         </div>
         <header class="spray-panel-head">
             <button type="button" class="spray-icon-btn" id="spray-panel-back"
-                    aria-label="Back to problems" hidden>
+                    aria-label="Back to climbs" hidden>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
             </button>
-            <h2 id="spray-panel-title">Problems</h2>
-            <button type="button" class="spray-icon-btn" id="spray-panel-close"
-                    aria-label="Close problems panel">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                     stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-            </button>
+            <h2 id="spray-panel-title">Climbs</h2>
         </header>
+        <nav class="spray-deck-tabs" aria-label="Spray wall sections">
+            <button type="button" id="spray-open-list" data-deck-view="list"
+                    aria-current="page">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>
+                <span>Climbs</span>
+            </button>
+            <button type="button" id="spray-ranks" data-deck-view="leaderboard">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>
+                <span>Leaderboard</span>
+            </button>
+            <button type="button" id="spray-logbook-open" data-deck-view="logbook">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+                <span>Logbook</span>
+            </button>
+        </nav>
 
         <div class="spray-panel-body">
 
             <p id="spray-board-note" class="spray-board-old" hidden></p>
 
             <section class="spray-view" data-view="list" aria-label="Problem list">
-                <div class="spray-filters">
+                <div class="spray-filters" id="spray-filters">
+                    <div class="spray-filter-head">
                     <div class="spray-search">
                         <label class="spray-sr-only" for="spray-q">Search problems</label>
                         <input id="spray-q" type="search" inputmode="search" enterkeyhint="search"
@@ -170,6 +130,15 @@
                         <button type="button" class="spray-search-clear" id="spray-q-clear"
                                 aria-label="Clear search" hidden>×</button>
                     </div>
+                    <button type="button" class="spray-filter-toggle" id="spray-filter-toggle"
+                            aria-expanded="false" aria-controls="spray-filter-more">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                             stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+                        <span>Filters</span>
+                        <span class="spray-filter-count" id="spray-filter-count" hidden>0</span>
+                    </button>
+                    </div>
+                    <div class="spray-filter-more" id="spray-filter-more">
                     <div class="spray-filter-row spray-filter-grades">
                         <label class="spray-field">
                             <span>Grade from</span>
@@ -222,6 +191,10 @@
                         <button type="button" data-status-filter="unsent" aria-pressed="false">Unsent</button>
                         <button type="button" data-status-filter="drafts" aria-pressed="false">Drafts</button>
                     </div>
+                    <button type="button" class="btn btn-md spray-filter-done" id="spray-filter-done">
+                        Show climbs
+                    </button>
+                    </div>
                 </div>
 
                 <div class="spray-list-meta">
@@ -265,11 +238,71 @@
             </section>
 
             <section class="spray-view" data-view="detail" aria-label="Problem detail" hidden>
+                <div class="spray-detail-nav" id="spray-detail-nav" hidden>
+                    <button type="button" class="spray-detail-step" id="spray-prev-problem"
+                            aria-label="Previous climb">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                    </button>
+                    <span id="spray-detail-position" aria-live="polite">1 of 1</span>
+                    <button type="button" class="spray-detail-step" id="spray-next-problem"
+                            aria-label="Next climb">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
+                </div>
                 <div id="spray-detail"></div>
             </section>
 
             <section class="spray-view" data-view="edit" aria-label="Problem editor" hidden>
                 <form id="spray-form" class="spray-form" novalidate>
+        <div id="spray-setter" class="spray-setter" role="group"
+             aria-label="Problem setting controls" hidden>
+            <div class="spray-setter-head">
+                <strong id="spray-setter-title">Setting new problem</strong>
+                <span id="spray-setter-count">0 holds</span>
+            </div>
+            <p class="spray-setter-hint">Pick a hold type, then tap the wall above.</p>
+            <div class="spray-roles" role="group" aria-label="Active hold role">
+                <button type="button" class="spray-role" data-role="start" aria-pressed="true">
+                    <span class="spray-role-dot" aria-hidden="true"></span><span>Start</span><span class="spray-role-count" data-role-count="start">0</span>
+                </button>
+                <button type="button" class="spray-role" data-role="hand" aria-pressed="false">
+                    <span class="spray-role-dot" aria-hidden="true"></span><span>Hand</span><span class="spray-role-count" data-role-count="hand">0</span>
+                </button>
+                <button type="button" class="spray-role" data-role="foot" aria-pressed="false">
+                    <span class="spray-role-dot" aria-hidden="true"></span><span>Foot only</span><span class="spray-role-count" data-role-count="foot">0</span>
+                </button>
+                <button type="button" class="spray-role" data-role="finish" aria-pressed="false">
+                    <span class="spray-role-dot" aria-hidden="true"></span><span>Finish</span><span class="spray-role-count" data-role-count="finish">0</span>
+                </button>
+            </div>
+            <div class="spray-setter-actions">
+                <button type="button" class="spray-dock-btn" id="spray-undo" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+                    <span>Undo</span>
+                </button>
+                <button type="button" class="spray-dock-btn" id="spray-clear" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+                    <span>Clear</span>
+                </button>
+                <button type="button" class="spray-dock-btn" id="spray-cancel-edit">Cancel</button>
+                <button type="button" class="spray-dock-btn spray-dock-details" id="spray-details" aria-label="Continue to details and save">
+                    <span>Continue</span>
+                </button>
+            </div>
+        </div>
+
+                    <div class="spray-editor-intro">
+                        <span class="spray-editor-step" aria-hidden="true">1</span>
+                        <div>
+                            <strong>Place the holds</strong>
+                            <p>Pick Start, Hand, Foot only or Finish above the wall, then tap the holds.
+                               You need 1–2 starts and 1–2 finishes before publishing.</p>
+                        </div>
+                    </div>
                     <div id="spray-form-error" class="spray-form-error" role="alert" hidden></div>
 
                     <label class="spray-field" for="spray-name">
