@@ -9,7 +9,7 @@
         <div class="forum-head-copy">
             <span class="page-eyebrow">Community</span>
             <h1 class="page-title">Forum</h1>
-            <p class="page-sub">Beta, plans and the send nobody believes.</p>
+            <p class="page-sub">Set dates, beta and general wall talk.</p>
         </div>
         <div class="forum-head-actions">
             {% if user.is_authenticated %}
@@ -145,7 +145,7 @@
                     <label class="forum-label" for="forum-title">Title <span class="forum-optional">optional</span></label>
                     <input class="forum-input" type="text" id="forum-title" maxlength="200" placeholder="A short headline">
                     <label class="forum-label" for="forum-body">Post</label>
-                    <textarea class="forum-textarea" id="forum-body" rows="6" maxlength="5000" placeholder="Beta, plans, a send worth shouting about…"></textarea>
+                    <textarea class="forum-textarea" id="forum-body" rows="6" maxlength="5000" placeholder="What's happening at the wall?"></textarea>
                     <div class="forum-composer-foot">
                         <span class="forum-char-count"><span id="forum-body-count">0</span> / 5000</span>
                         <div class="forum-compose-actions">

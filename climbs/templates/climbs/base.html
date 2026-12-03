@@ -295,7 +295,7 @@
             // Chips without a set (comments, map popups) keep the
             // profile alone.
             async function openCard(username, setId) {
-                body.innerHTML = '<p class="muted">Loading…</p>';
+                body.innerHTML = '<p class="muted climber-loading">Loading climber…</p>';
                 card.classList.add('open');
                 card.setAttribute('aria-hidden', 'false');
                 try {
@@ -304,26 +304,28 @@
                     if (!res.ok) throw new Error('missing');
                     const u = await res.json();
                     const pic = u.avatar
-                        ? '<img src="' + esc(u.avatar) + '" alt="" class="avatar-lg">'
-                        : '<span class="avatar-lg avatar-fallback" aria-hidden="true">' +
+                        ? '<img src="' + esc(u.avatar) + '" alt="" class="climber-avatar">'
+                        : '<span class="climber-avatar avatar-fallback" aria-hidden="true">' +
                           esc((u.username || '?').charAt(0).toUpperCase()) + '</span>';
                     const ranks = (u.ranks || []).map(r =>
-                        '<li><span>' + esc(r.wall) + '</span>' +
+                        '<span class="climber-rank"><span>' + esc(r.wall) + '</span>' +
                         (r.position
-                            ? '<span class="rank-score">#' + r.position + ' of ' + r.of +
-                              ' · ' + r.points + ' pts</span>'
-                            : '<span class="muted">unranked</span>') + '</li>'
+                            ? '<strong>#' + r.position + ' of ' + r.of + '</strong>'
+                            : '<strong class="muted">unranked</strong>') + '</span>'
                     ).join('');
                     let html =
-                        '<div class="profile-head">' + pic +
-                        '<div><h3>' + esc(u.username) + '</h3>' +
-                        '<p class="muted">climbing since ' + esc(u.since) + '</p></div></div>' +
-                        '<div class="profile-stats">' +
-                        '<div><span class="stat-num">' + u.sends + '</span><span class="stat-label">sends</span></div>' +
-                        '<div><span class="stat-num">' + u.points + '</span><span class="stat-label">pts</span></div>' +
-                        '<div><span class="stat-num">' + esc(u.best_grade || '—') + '</span><span class="stat-label">best</span></div>' +
+                        '<header class="climber-head">' + pic +
+                        '<div class="climber-identity">' +
+                        '<span class="climber-eyebrow">Climber</span>' +
+                        '<h3 class="climber-name">' + esc(u.username) + '</h3>' +
+                        '<p class="climber-since">Climbing since ' + esc(u.since) + '</p>' +
+                        '</div></header>' +
+                        '<div class="climber-stats">' +
+                        '<div><strong>' + u.sends + '</strong><span>sends</span></div>' +
+                        '<div><strong>' + u.points + '</strong><span>points</span></div>' +
+                        '<div><strong>' + esc(u.best_grade || '—') + '</strong><span>best grade</span></div>' +
                         '</div>' +
-                        (ranks ? '<ul class="plain rank-list">' + ranks + '</ul>' : '');
+                        (ranks ? '<div class="climber-ranks">' + ranks + '</div>' : '');
                     if (setId) {
                         try {
                             const r2 = await fetch(
@@ -332,34 +334,37 @@
                             if (r2.ok) {
                                 const log = await r2.json();
                                 const sends = log.sends || [];
-                                // Ten rows fit the card; the rest hide
-                                // behind a toggle (same pattern as the
-                                // leaderboard's top-10 board).
-                                const SEND_LOG_LIMIT = 10;
-                                const sendRow = (s, extra) =>
-                                    '<tr' + (extra ? ' class="extra-send-row" hidden' : '') +
-                                    '><td>' + esc(s.climb) + '</td>' +
-                                    '<td>' + esc(s.grade) + '</td>' +
-                                    '<td class="num">' + (s.tries >= 5 ? '5+' : s.tries) + '</td>' +
-                                    '<td class="num">' + s.points + '</td>' +
-                                    '<td class="muted">' + esc(s.time) + '</td></tr>';
-                                const firstRows = sends.slice(0, SEND_LOG_LIMIT).map(
-                                    s => sendRow(s, false)).join('');
-                                const restRows = sends.slice(SEND_LOG_LIMIT).map(
-                                    s => sendRow(s, true)).join('');
-                                html += '<h4 class="log-head">Sends on this set (' +
-                                    sends.length + ')</h4>' +
-                                    (sends.length
-                                        ? '<div class="table-wrap"><table class="send-log-table">' +
-                                          '<thead><tr><th>Climb</th><th>Grade</th>' +
-                                          '<th class="num">Tries</th><th class="num">Points</th>' +
-                                          '<th>Time</th></tr></thead><tbody>' + firstRows + restRows +
-                                          '</tbody></table></div>' +
-                                          (restRows
-                                              ? '<button class="btn btn-sm btn-secondary" id="send-log-toggle" type="button">Show all ' +
-                                                sends.length + ' sends</button>'
-                                              : '')
-                                        : '<p class="muted">No sends on this set.</p>');
+                                const visible = 5;
+                                const triesWord = (n) => n >= 5 ? '5+ tries' :
+                                    (n + (n === 1 ? ' try' : ' tries'));
+                                const sendRow = (s, extra) => {
+                                    const gradeClass = /^V\d+$/i.test(s.grade || '')
+                                        ? ' grade-color grade-' + s.grade.toLowerCase()
+                                        : '';
+                                    const date = (s.time || '').split(' ')[0];
+                                    return '<div class="climber-send' +
+                                        (extra ? ' climber-send-extra' : '') + '"' +
+                                        (extra ? ' hidden' : '') + '>' +
+                                        '<span class="grade-pill' + gradeClass + '">' +
+                                        esc(s.grade) + '</span>' +
+                                        '<span class="climber-send-main">' +
+                                        '<strong>' + esc(s.climb) + '</strong>' +
+                                        '<span>' + triesWord(s.tries) + ' · ' +
+                                        esc(date) + '</span></span>' +
+                                        '<span class="climber-send-points">' +
+                                        s.points + ' pts</span></div>';
+                                };
+                                const rows = sends.map(
+                                    (s, index) => sendRow(s, index >= visible)).join('');
+                                html += '<div class="climber-sends-head">' +
+                                    '<h4>Recent sends</h4><span>' +
+                                    sends.length + ' on this set</span></div>' +
+                                    '<div class="climber-sends">' + rows + '</div>' +
+                                    (sends.length > visible
+                                        ? '<button class="btn btn-sm btn-secondary climber-show-all" ' +
+                                          'id="send-log-toggle" type="button">Show all ' +
+                                          sends.length + ' sends</button>'
+                                        : '');
                                 if (card.dataset.staff) {
                                     html += '<p><a class="btn btn-sm btn-secondary" href="/admin-tools/users/' +
                                         encodeURIComponent(username) + '/log/">Full log</a></p>';
@@ -368,24 +373,22 @@
                         } catch (e2) { /* profile still stands without the log */ }
                     }
                     body.innerHTML = html;
-                    // Long logs open capped at ten: one tap reveals
-                    // the rest in place; staff keep the Full log
-                    // page for the complete history with flags.
+                    const closeBtn = card.querySelector('.user-x');
+                    if (closeBtn) closeBtn.focus({preventScroll: true});
                     const sendToggle = body.querySelector('#send-log-toggle');
                     if (sendToggle) {
                         sendToggle.addEventListener('click', () => {
-                            const extra = body.querySelectorAll('.extra-send-row');
+                            const extra = body.querySelectorAll('.climber-send-extra');
                             if (!extra.length) return;
                             const showing = extra[0].hasAttribute('hidden');
-                            extra.forEach(r => {
-                                if (showing) r.removeAttribute('hidden');
-                                else r.setAttribute('hidden', '');
+                            extra.forEach(row => {
+                                if (showing) row.removeAttribute('hidden');
+                                else row.setAttribute('hidden', '');
                             });
-                            const total = body.querySelectorAll(
-                                '.send-log-table tbody tr').length;
                             sendToggle.textContent = showing
-                                ? 'Show top 10'
-                                : 'Show all ' + total + ' sends';
+                                ? 'Show last 5'
+                                : 'Show all ' + body.querySelectorAll(
+                                    '.climber-send').length + ' sends';
                         });
                     }
                 } catch (e) {

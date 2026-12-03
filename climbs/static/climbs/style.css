@@ -7816,3 +7816,250 @@ body:has(#spray-panel.open) .tabbar { transform: translateY(110%); }
    chart is an SVG block, so reset the inherited flex layout. */
 .stats-chart { display: block; }
 .stats-chart.progress-graph { gap: 0; padding-bottom: 0; margin-top: 4px; }
+
+/* ==========================================================================
+   Grade and style colours
+   Grade bands follow the wall's printed V-grade card: green at the
+   bottom, orange through V1–V2, reds at V3–V6, black from V7 up.
+   ========================================================================== */
+
+.grade-color { background: var(--grade-color, var(--surface-2)); color: var(--grade-ink, var(--text)); border-color: transparent; }
+
+.grade-color.grade-v0 { --grade-color: #2f9e44; --grade-ink: #ffffff; }
+.grade-color.grade-v1 { --grade-color: #f08c00; --grade-ink: #1a1200; }
+.grade-color.grade-v2 { --grade-color: #e8590c; --grade-ink: #ffffff; }
+.grade-color.grade-v3 { --grade-color: #c92a2a; --grade-ink: #ffffff; }
+.grade-color.grade-v4 { --grade-color: #a61e1e; --grade-ink: #ffffff; }
+.grade-color.grade-v5 { --grade-color: #861b1b; --grade-ink: #ffffff; }
+.grade-color.grade-v6 { --grade-color: #6d1414; --grade-ink: #ffffff; }
+.grade-color.grade-v7,
+.grade-color.grade-v8,
+.grade-color.grade-v9,
+.grade-color.grade-v10 {
+    --grade-color: #141414;
+    --grade-ink: #ffffff;
+    border-color: var(--border-soft);
+}
+
+/* Style labels own their colour everywhere they appear: cards, detail,
+   the editor and the style filter. The dot is there even before a
+   style is selected. */
+.style-powerful { --style-color: #ff6b35; --style-ink: #1b0802; }
+.style-technical { --style-color: #4dabf7; --style-ink: #04121f; }
+.style-crimpy { --style-color: #ffd43b; --style-ink: #1a1302; }
+.style-slopey { --style-color: #b197fc; --style-ink: #120a2a; }
+.style-juggy { --style-color: #51cf66; --style-ink: #041407; }
+.style-pinchy { --style-color: #f783ac; --style-ink: #1d0710; }
+.style-dynamic { --style-color: #38d9a9; --style-ink: #03140f; }
+.style-endurance { --style-color: #ff8787; --style-ink: #1c0505; }
+
+.spray-style-chip {
+    background: var(--style-color, var(--surface-2));
+    border-color: transparent;
+    color: var(--style-ink, var(--text));
+}
+
+.spray-style-chips button,
+.spray-style-pick {
+    position: relative;
+    padding-left: 1.45rem;
+}
+
+.spray-style-chips button::before,
+.spray-style-pick::before {
+    content: "";
+    position: absolute;
+    left: 0.55rem;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--style-color, var(--muted));
+    transform: translateY(-50%);
+}
+
+.spray-style-chips button[aria-pressed="true"],
+.spray-style-pick[aria-pressed="true"] {
+    background: var(--style-color);
+    border-color: var(--style-color);
+    color: var(--style-ink);
+}
+
+.spray-style-chips button[aria-pressed="true"]::before,
+.spray-style-pick[aria-pressed="true"]::before {
+    background: var(--style-ink);
+}
+
+/* ==========================================================================
+   Climber card 2026 — a proper mini profile, not a send-log table
+   ========================================================================== */
+
+#user-card { align-items: center; padding: 16px; }
+
+#user-card .user-box {
+    width: min(440px, calc(100vw - 24px));
+    max-height: 88dvh;
+    padding: 22px 20px 18px;
+    border-color: var(--border-soft);
+    border-radius: 16px;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+}
+
+#user-card .user-x {
+    top: 10px;
+    right: 10px;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--border-soft);
+    border-radius: 50%;
+    font-size: 1.1rem;
+    line-height: 1;
+}
+
+#user-card .user-x:hover { color: var(--text); border-color: var(--border); }
+
+.climber-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding-right: 36px;
+}
+
+.climber-avatar {
+    width: 62px;
+    height: 62px;
+    flex-shrink: 0;
+    border: 1px solid var(--border-soft);
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.climber-identity { min-width: 0; }
+
+.climber-eyebrow {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 0.58rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.climber-name {
+    margin: 0 0 3px;
+    font-family: var(--font-display);
+    font-size: clamp(1.2rem, 1rem + 1vw, 1.5rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    text-transform: none;
+    overflow-wrap: anywhere;
+}
+
+.climber-since { margin: 0; color: var(--muted); font-size: 0.76rem; }
+
+.climber-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    overflow: hidden;
+    margin-top: 16px;
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    background: var(--border-soft);
+}
+
+.climber-stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 9px 10px;
+    background: var(--surface-2);
+}
+
+.climber-stats strong { font-family: var(--font-display); font-size: 1.1rem; line-height: 1.1; }
+.climber-stats span { color: var(--muted); font-size: 0.6rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+
+.climber-ranks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+.climber-rank {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 4px 8px;
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 0.67rem;
+}
+
+.climber-rank strong { color: var(--star); font-weight: 700; }
+.climber-rank strong.muted { color: var(--muted); font-weight: 500; }
+
+.climber-sends-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 16px 0 2px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-soft);
+}
+
+.climber-sends-head h4 {
+    margin: 0;
+    font-size: 0.72rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+.climber-sends-head span { color: var(--muted); font-size: 0.68rem; }
+
+.climber-send {
+    display: grid;
+    grid-template-columns: 46px minmax(0, 1fr) 58px;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-soft) 70%, transparent);
+}
+
+.climber-send:last-child { border-bottom: 0; }
+.climber-send[hidden] { display: none; }
+.climber-send .grade-pill { justify-self: start; }
+
+.climber-send-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.climber-send-main strong { overflow: hidden; color: var(--text); font-size: 0.81rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.climber-send-main span { color: var(--muted); font-size: 0.66rem; }
+.climber-send-points { color: var(--accent); font-size: 0.7rem; font-weight: 700; text-align: right; white-space: nowrap; }
+
+.climber-show-all { margin-top: 10px; }
+.climber-loading { margin: 0; }
+
+@media (max-width: 600px) {
+    #user-card { align-items: flex-end; padding: 0; }
+    #user-card .user-box {
+        width: 100%;
+        max-height: 90dvh;
+        padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+        border-radius: 18px 18px 0 0;
+        border-bottom: 0;
+    }
+    .climber-head { padding-right: 30px; }
+    .climber-avatar { width: 54px; height: 54px; }
+    .climber-name { font-size: 1.25rem; }
+    .climber-stats strong { font-size: 1rem; }
+}
+
+.grade-swatch {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 5px;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    vertical-align: 1px;
+}

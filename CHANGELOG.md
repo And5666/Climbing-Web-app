@@ -60,7 +60,14 @@
 - Settings becomes a proper page with a header and theme swatches; the
   profile, appearance, install and account sections use the shared
   card, field and button system.
-- Service worker cache v15.
+- Spray style labels now carry their own colour everywhere — cards,
+  detail, the editor and the style filter. Grade badges use the printed
+  V-grade palette (green V0, orange V1–V2, red V3–V6, black V7+).
+- The climber card is a proper mini profile: a larger, wrapping name,
+  avatar, three stats, rank pills and the last five sends, with Show all
+  to expand. It becomes a bottom sheet on phones.
+- Removed filler copy from the forum, Ranks and Settings headers.
+- Service worker cache v16.
 
 ## 1.3.0
 

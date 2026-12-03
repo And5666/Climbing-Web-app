@@ -1367,8 +1367,10 @@
                 return STYLE_LABELS[key] || key;
             });
         }
-        var styleBit = styleLabels.length ? styleLabels.map(function (label) {
-            return '<span class="spray-style-chip">' + esc(label) + '</span>';
+        var styleBit = styleLabels.length ? styleLabels.map(function (label, index) {
+            var key = styleKeys[index] || '';
+            return '<span class="spray-style-chip style-' + esc(key) + '">' +
+                esc(label) + '</span>';
         }).join(' ') + ' · ' : '';
         var ratingBit = rating !== null && starCount ?
             '<span class="spray-card-stars" role="img" aria-label="Rated ' +
@@ -1391,7 +1393,8 @@
             '<button type="button" class="spray-card-main" data-problem-id="' + id + '"' +
             (selected ? ' aria-current="true"' : '') +
             ' aria-label="Open ' + esc(name) + ', ' + esc(grade) + '">' +
-            '<span class="spray-grade-badge">' + esc(grade) + '</span>' +
+            '<span class="spray-grade-badge grade-color grade-' +
+                esc(String(grade).toLowerCase()) + '">' + esc(grade) + '</span>' +
             '<span class="spray-card-body">' +
             '<span class="spray-card-name"><span class="spray-card-title-text">' +
             esc(name) + '</span>' + chips + '</span>' +
@@ -1711,7 +1714,8 @@
         var html = [];
 
         html.push('<div class="spray-detail-head">' +
-            '<span class="spray-grade-badge">' + esc(grade) + '</span>' +
+            '<span class="spray-grade-badge grade-color grade-' +
+                esc(String(grade).toLowerCase()) + '">' + esc(grade) + '</span>' +
             '<div class="spray-detail-title">' +
             '<h3 tabindex="-1">' + esc(name) + '</h3>' +
             '<p class="spray-detail-sub">set by <strong>' +
@@ -1719,9 +1723,10 @@
             (formatDate(detail.published_at || detail.created_at) ?
                 ' · ' + esc(formatDate(detail.published_at || detail.created_at)) : '') +
             '</p><div class="spray-detail-badges">' +
-            (styleLabels.length ? styleLabels.map(function (label) {
-                return '<span class="spray-style-chip spray-detail-style">' +
-                    esc(label) + '</span>';
+            (styleLabels.length ? styleLabels.map(function (label, index) {
+                var key = styleKeys[index] || '';
+                return '<span class="spray-style-chip spray-detail-style style-' +
+                    esc(key) + '">' + esc(label) + '</span>';
             }).join('') : '') +
             (draft ? '<span class="spray-chip spray-chip-draft">Draft</span>' : '') +
             (retired ? '<span class="spray-chip spray-chip-retired">Retired</span>' : '') +

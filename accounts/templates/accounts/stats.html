@@ -8,7 +8,7 @@
         <div>
             <span class="page-eyebrow">Your logbook</span>
             <h1 class="page-title">Stats</h1>
-            <p class="page-sub">Every send, every grade, every week — from your own log.</p>
+            <p class="page-sub">Your sends, grades and sessions.</p>
         </div>
         <div class="stats-head-actions">
             <a class="btn btn-sm btn-secondary" href="{% url 'accounts:profile' %}">Profile &amp; settings</a>
@@ -134,7 +134,7 @@
                 <div class="stats-bars">
                     {% for row in distribution %}
                         <div class="stats-bar-row{% if not row.sends %} is-empty{% endif %}{% if row.is_best %} is-best{% endif %}">
-                            <span class="stats-bar-label">{{ row.grade }}</span>
+                            <span class="stats-bar-label"><i class="grade-swatch grade-color grade-{{ row.grade|lower }}" aria-hidden="true"></i>{{ row.grade }}</span>
                             <span class="stats-bar-track"><span class="stats-bar-fill" style="width:{{ row.pct }}%"></span></span>
                             <span class="stats-bar-count">{{ row.sends }}</span>
                         </div>
@@ -251,7 +251,7 @@
                     <ol class="stats-milestones">
                         {% for m in milestones %}
                             <li>
-                                <span class="grade-pill {{ m.tag_class }}">{{ m.grade }}</span>
+                                <span class="grade-pill {{ m.tag_class }} grade-color grade-{{ m.grade|lower }}">{{ m.grade }}</span>
                                 <span class="stats-milestone-name">{{ m.name }}</span>
                                 <time datetime="{{ m.date|date:'c' }}">{{ m.date|date:"d/m/Y" }}</time>
                             </li>
@@ -273,7 +273,7 @@
                     {% for ascent in recent %}
                         <div class="stats-recent-row">
                             <time datetime="{{ ascent.logged_at|date:'c' }}">{{ ascent.logged_at|date:"d/m/Y" }}</time>
-                            <span class="grade-pill {{ ascent.climb.tag_class }}">{{ ascent.climb.grade }}</span>
+                            <span class="grade-pill {{ ascent.climb.tag_class }} grade-color grade-{{ ascent.climb.grade|lower }}">{{ ascent.climb.grade }}</span>
                             <span class="stats-recent-name">{{ ascent.climb.name|default:ascent.climb.colour_name }}</span>
                             <span class="stats-recent-wall">{{ ascent.climb.get_wall_display }}</span>
                             <span class="stats-recent-tries">{% if ascent.tries >= 5 %}5+ tries{% else %}{{ ascent.tries }} try{{ ascent.tries|pluralize:"es" }}{% endif %}</span>

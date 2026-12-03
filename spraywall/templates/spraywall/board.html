@@ -215,14 +215,14 @@
                          role="group" aria-label="Filter by style">
                         <span class="spray-field-label">Style</span>
                         <div class="spray-style-chips">
-                            <button type="button" data-style-filter="powerful" aria-pressed="false">Powerful</button>
-                            <button type="button" data-style-filter="technical" aria-pressed="false">Technical</button>
-                            <button type="button" data-style-filter="crimpy" aria-pressed="false">Crimpy</button>
-                            <button type="button" data-style-filter="slopey" aria-pressed="false">Slopey</button>
-                            <button type="button" data-style-filter="juggy" aria-pressed="false">Juggy</button>
-                            <button type="button" data-style-filter="pinchy" aria-pressed="false">Pinchy</button>
-                            <button type="button" data-style-filter="dynamic" aria-pressed="false">Dynamic</button>
-                            <button type="button" data-style-filter="endurance" aria-pressed="false">Endurance</button>
+                            <button type="button" class="style-powerful" data-style-filter="powerful" aria-pressed="false">Powerful</button>
+                            <button type="button" class="style-technical" data-style-filter="technical" aria-pressed="false">Technical</button>
+                            <button type="button" class="style-crimpy" data-style-filter="crimpy" aria-pressed="false">Crimpy</button>
+                            <button type="button" class="style-slopey" data-style-filter="slopey" aria-pressed="false">Slopey</button>
+                            <button type="button" class="style-juggy" data-style-filter="juggy" aria-pressed="false">Juggy</button>
+                            <button type="button" class="style-pinchy" data-style-filter="pinchy" aria-pressed="false">Pinchy</button>
+                            <button type="button" class="style-dynamic" data-style-filter="dynamic" aria-pressed="false">Dynamic</button>
+                            <button type="button" class="style-endurance" data-style-filter="endurance" aria-pressed="false">Endurance</button>
                         </div>
                     </div>
                     <div class="spray-status-filter" id="spray-status-filter" hidden
@@ -307,7 +307,7 @@
                         <div class="spray-style-picker" id="spray-style-picker"
                              role="group" aria-label="Problem styles">
                             {% for key, label in style_choices %}
-                                <button type="button" class="spray-style-pick"
+                                <button type="button" class="spray-style-pick style-{{ key }}"
                                         data-style-set="{{ key }}"
                                         aria-pressed="false">{{ label }}</button>
                             {% endfor %}

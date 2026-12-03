@@ -2485,3 +2485,45 @@
         display: none;
     }
 }
+
+/* Grade bands live in climbs/style.css; spray.css loads after it, so
+   the badge rule here must be explicit for the spray cards and detail. */
+.spray-grade-badge.grade-color {
+    border-color: transparent;
+    background: var(--grade-color, var(--surface-2));
+    color: var(--grade-ink, var(--text));
+}
+
+/* Style chips need their dot/pill layout here too: spray.css defines the
+   base button padding after climbs/style.css, so the colour layer has to
+   restate the offset. */
+.spray-style-chips button,
+.spray-style-pick {
+    position: relative;
+    padding-left: 1.55rem;
+}
+
+.spray-style-chips button::before,
+.spray-style-pick::before {
+    content: "";
+    position: absolute;
+    left: 0.55rem;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--style-color, var(--muted));
+    transform: translateY(-50%);
+}
+
+.spray-style-chips button[aria-pressed="true"],
+.spray-style-pick[aria-pressed="true"] {
+    background: var(--style-color);
+    border-color: var(--style-color);
+    color: var(--style-ink);
+}
+
+.spray-style-chips button[aria-pressed="true"]::before,
+.spray-style-pick[aria-pressed="true"]::before {
+    background: var(--style-ink);
+}

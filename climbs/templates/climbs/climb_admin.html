@@ -44,7 +44,7 @@
                                         data-tag="{{ c.tag }}" data-colour="{{ c.colour }}"
                                         data-wall="{{ c.wall }}" data-active="{% if c.is_active %}1{% else %}0{% endif %}"
                                         data-x="{{ c.x_percent }}" data-y="{{ c.y_percent }}" type="button">
-                                    <span class="grade-pill {{ c.tag_class }}">{{ c.grade }}</span>
+                                    <span class="grade-pill {{ c.tag_class }} grade-color grade-{{ c.grade|lower }}">{{ c.grade }}</span>
                                     <span class="insp-file-name">{{ c.name|default:c.colour }}</span>
                                 </button>
                                 <button class="insp-del" data-del-climb="{{ c.id }}" aria-label="Delete climb" type="button">×</button>

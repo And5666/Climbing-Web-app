@@ -319,11 +319,13 @@
             `);
 
             const tag = climbTag(data.tag, data.grade);
+            const gradeClass = /^V\d+$/.test(tag.label)
+                ? ' grade-color grade-' + tag.label.toLowerCase() : '';
             sheetBody.innerHTML = `
                 <div class="sheet-head">
                     <span class="climb-dot" style="background:${esc(data.colour)}"></span>
                     <div class="sheet-title">
-                        <h3>${esc(data.name) || esc(data.colour_name) || esc(data.colour) || 'Unnamed climb'} <span class="grade-pill ${tag.cls}">${esc(tag.label)}</span></h3>
+                        <h3>${esc(data.name) || esc(data.colour_name) || esc(data.colour) || 'Unnamed climb'} <span class="grade-pill ${tag.cls}${gradeClass}">${esc(tag.label)}</span></h3>
                         <p class="wall-line">${esc(data.wall_display)}</p>
                     </div>
                     <div class="sheet-head-actions">
