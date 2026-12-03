@@ -116,7 +116,10 @@
 - Spray fit keeps a small clear strip above the phone dock, so the
   centred wall sits slightly higher instead of finishing flush under
   the bottom bar.
-- Service worker cache v25.
+- Spray wall backgrounds now use the theme's own page colour on every
+  theme; the light hold outline alone keeps the holds readable, with no
+  tint or brightness filter separating wall from stage.
+- Service worker cache v26.
 
 ## 1.3.0
 

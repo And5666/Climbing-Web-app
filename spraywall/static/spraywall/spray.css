@@ -2561,3 +2561,20 @@
         bottom: calc(24px + env(safe-area-inset-bottom, 0px));
     }
 }
+
+/* The wall is the page: use the theme background itself on every theme.
+   The light hold outline does the readability work, so there is no tint
+   or brightness filter separating the wall from the stage. */
+:root[data-theme="blueprint"] .spray-wall svg .wall,
+:root[data-theme="clay"] .spray-wall svg .wall,
+:root[data-theme="modern"] .spray-wall svg .wall,
+:root[data-theme="notebook"] .spray-wall svg .wall {
+    fill: var(--bg);
+}
+
+:root[data-theme="blueprint"] .spray-wall,
+:root[data-theme="clay"] .spray-wall,
+:root[data-theme="modern"] .spray-wall,
+:root[data-theme="notebook"] .spray-wall {
+    filter: none;
+}
