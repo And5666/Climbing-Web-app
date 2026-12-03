@@ -114,18 +114,22 @@ def map_view(request):
         w["is_archived"] = (
             w["selected"] is not None
             and (w["active"] is None or w["selected"].id != w["active"].id))
-    # One line for the canvas header: the set label when both walls
-    # share it, otherwise wall-by-wall. Keeps the phone header short.
+    # The canvas header has one bold line and one caption. When the
+    # walls share a set, the set is the title; when they do not, the
+    # walls are the title and the two sets become the caption. Either
+    # way the phone gets a short, complete line instead of one clipped
+    # wall-by-wall label.
     selected_labels = [w["selected"].label for w in walls if w["selected"]]
-    if not selected_labels:
-        set_summary = "No set selected"
-    elif len(set(selected_labels)) == 1:
-        set_summary = selected_labels[0]
-    else:
-        set_summary = " · ".join(
-            f"{w['wall_display']}: {w['selected'].label}"
-            for w in walls if w["selected"])
     wall_summary = " · ".join(w["wall_display"] for w in walls)
+    if not selected_labels:
+        map_title = "No set selected"
+        map_context = wall_summary
+    elif len(set(selected_labels)) == 1:
+        map_title = selected_labels[0]
+        map_context = wall_summary
+    else:
+        map_title = wall_summary
+        map_context = " · ".join(selected_labels)
     return render(request, "climbs/map.html", {
         "climbs": climbs,
         "sent_ids": sent_ids,
@@ -137,8 +141,8 @@ def map_view(request):
         "grade_choices": GRADE_VALUES,
         "og_title": og_title,
         "og_description": og_description,
-        "set_summary": set_summary,
-        "wall_summary": wall_summary,
+        "map_title": map_title,
+        "map_context": map_context,
     })
 
 
