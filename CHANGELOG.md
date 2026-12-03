@@ -53,6 +53,12 @@
   effect, so the detail stays. Layout reads are cached and the board
   gets its own composited layer; a throttled 4× CPU run held 60 fps
   with the full wall.
+- Selecting a problem no longer restyles the holds inside the board.
+  The wall dims as one composited layer and the selected holds are drawn
+  again in the rings overlay, so a tap re-rasters a handful of hold
+  groups instead of the whole 446-hold SVG. On the same throttled 4× CPU
+  run the lighting change went from 100 ms a frame to 16.7 ms; there are
+  no per-hold filters left to composite.
 - Light themes keep a light paper wall. Holds are filtered slightly
   darker and outlined instead of turning the whole wall into a dark slab.
 - Stats is rebuilt phone-first: a cumulative progress chart, highlights,

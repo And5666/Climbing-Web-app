@@ -127,9 +127,11 @@
 
 /* The generated wall.svg paints its own dark wall and beige kickboard.
    Both are overridden so the page's themed background is the wall
-   background; only the holds and their rings remain. */
+   background; only the holds and their rings remain. The wall rect is
+   transparent rather than var(--bg) so the board can dim as one layer
+   without a darker rectangle showing through. */
 .spray-wall svg .wall {
-    fill: var(--bg);
+    fill: transparent;
 }
 
 .spray-wall svg .kickboard {
@@ -138,37 +140,39 @@
     fill: transparent;
 }
 
-/* With no problem selected every hold is normal. Lighting a problem dims
-   the rest and lets the role rings do the work. */
-.spray-wall svg .hold {
-    opacity: 1;
-    transition: opacity 0.18s ease, filter 0.18s ease;
+/* Lighting a problem never restyles the holds themselves. The board dims
+   as a single composited layer and the selected holds are drawn again at
+   full strength in the rings overlay (see .spray-lit-holds). Recolouring
+   or filtering hundreds of per-hold groups inside the 1.29MB board made
+   every selection re-rasterise the whole wall, which is what stuttered on
+   a phone; this keeps it to one blend. */
+.spray-wall {
+    transition: opacity 0.18s ease;
 }
 
-.spray-wall.is-lighting svg .hold {
-    opacity: 0.35;
+.spray-wall.is-lighting {
+    opacity: 0.34;
 }
 
-.spray-wall.is-lighting svg .hold.is-lit {
-    opacity: 1;
+/* Paper themes are not a dark board, so they keep a gentler dim. */
+:root[data-theme="modern"] .spray-wall.is-lighting,
+:root[data-theme="blueprint"] .spray-wall.is-lighting,
+:root[data-theme="clay"] .spray-wall.is-lighting,
+:root[data-theme="notebook"] .spray-wall.is-lighting {
+    opacity: 0.42;
 }
 
-/* Paper themes are not a dark board. When a problem is lit, turn the
-   rest of the wall into a calm grey guide and let the lit holds carry
-   the colour. The selected holds keep a soft edge glow so they read at
-   any zoom without making the wall darker. */
-:root[data-theme="modern"] .spray-wall.is-lighting svg .hold:not(.is-lit),
-:root[data-theme="blueprint"] .spray-wall.is-lighting svg .hold:not(.is-lit),
-:root[data-theme="clay"] .spray-wall.is-lighting svg .hold:not(.is-lit),
-:root[data-theme="notebook"] .spray-wall.is-lighting svg .hold:not(.is-lit) {
-    opacity: 0.48;
-    filter: grayscale(1) brightness(0.70) contrast(0.95);
+/* The lit holds, cloned from the board into the overlay. One filter on
+   the group instead of one per hold, and nothing inside the board
+   changes, so no re-raster of the wall. */
+.spray-lit-holds {
+    pointer-events: none;
 }
 
-:root[data-theme="modern"] .spray-wall.is-lighting svg .hold.is-lit,
-:root[data-theme="blueprint"] .spray-wall.is-lighting svg .hold.is-lit,
-:root[data-theme="clay"] .spray-wall.is-lighting svg .hold.is-lit,
-:root[data-theme="notebook"] .spray-wall.is-lighting svg .hold.is-lit {
+:root[data-theme="modern"] .spray-lit-holds,
+:root[data-theme="blueprint"] .spray-lit-holds,
+:root[data-theme="clay"] .spray-lit-holds,
+:root[data-theme="notebook"] .spray-lit-holds {
     filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.95))
             drop-shadow(0 0 5px rgba(14, 22, 32, 0.35));
 }

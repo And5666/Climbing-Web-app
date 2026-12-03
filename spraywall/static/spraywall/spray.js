@@ -308,6 +308,8 @@
     var wallEl = $('spray-wall');
     var kickLineEl = $('spray-kick-line');
     var ringsEl = $('spray-rings');
+    // <g> inside the rings overlay that holds clones of the lit holds
+    var litHoldLayer = null;
     var boardSkeleton = $('spray-board-skeleton');
     var boardError = $('spray-board-error');
     var boardErrorMsg = $('spray-board-error-msg');
@@ -872,14 +874,40 @@
         return entries;
     }
 
+    function ensureLitHoldLayer() {
+        if (!ringsEl) return null;
+        if (!litHoldLayer || litHoldLayer.parentNode !== ringsEl) {
+            litHoldLayer = document.createElementNS(SVG_NS, 'g');
+            litHoldLayer.setAttribute('class', 'spray-lit-holds');
+            // First child, so the role rings still paint over the holds.
+            ringsEl.insertBefore(litHoldLayer, ringsEl.firstChild);
+        }
+        return litHoldLayer;
+    }
+
     function clearRings() {
         if (!ringsEl) return;
-        while (ringsEl.firstChild) ringsEl.removeChild(ringsEl.firstChild);
+        Array.prototype.forEach.call(
+            ringsEl.querySelectorAll('.spray-ring'),
+            function (node) { node.parentNode.removeChild(node); });
+        if (litHoldLayer) {
+            while (litHoldLayer.firstChild) {
+                litHoldLayer.removeChild(litHoldLayer.firstChild);
+            }
+        }
     }
 
     function drawRings(entries) {
         if (!ringsEl) return;
         clearRings();
+        // The lit holds are copies drawn in this overlay at full strength,
+        // over a board that dims as one layer. Restyling the holds inside
+        // the board instead would re-rasterise the whole 446-hold SVG.
+        var litLayer = ensureLitHoldLayer();
+        entries.forEach(function (entry) {
+            var node = holdEls[String(entry.hold.key)];
+            if (node) litLayer.appendChild(node.cloneNode(true));
+        });
         var fragment = document.createDocumentFragment();
         // Halos first so no halo paints over a neighbouring colour ring.
         entries.forEach(function (entry) {
@@ -914,13 +942,6 @@
     }
 
     function applyLighting(entries) {
-        var lit = Object.create(null);
-        entries.forEach(function (entry) {
-            lit[String(entry.hold.key)] = true;
-        });
-        Object.keys(holdEls).forEach(function (key) {
-            holdEls[key].classList.toggle('is-lit', !!lit[key]);
-        });
         // No problem selected: every hold stays normal. While setting a
         // problem the board stays fully visible so the next hold is easy
         // to find; only browsing a selected problem dims the rest.
