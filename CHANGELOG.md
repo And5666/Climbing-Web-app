@@ -74,7 +74,14 @@
   climb name, grade and wall). Generic slogans are gone from the invite
   sheet, the default meta description and the Open Graph card. Spray
   problem previews now use the shared base tags instead of a duplicate
-  set. Service worker cache v17.
+  set.
+
+- Ranks now gives the top three a podium above the table: bigger
+  gold/silver/bronze cards in 2-1-3 order, a crown for the leader,
+  points bars, gaps behind the leader and a "You need X pts to break the
+  top three" line for signed-in climbers. The table still carries the
+  full board.
+- Service worker cache v19.
 
 ## 1.3.0
 

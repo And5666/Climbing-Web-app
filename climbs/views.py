@@ -352,6 +352,21 @@ def leaderboard_view(request):
         else:
             climb_count = Climb.objects.filter(
                 climb_set=selected).count()
+        # Podium: the top three get their own strip above the table.
+        podium = []
+        leader_points = rows[0]["total_points"] if rows else 0
+        for index, row in enumerate(rows[:3]):
+            card = dict(row)
+            card["place"] = index + 1
+            card["podium_pct"] = (
+                round(row["total_points"] / leader_points * 100)
+                if leader_points else 0)
+            card["gap"] = (
+                leader_points - row["total_points"] if index else 0)
+            podium.append(card)
+        chase_gap = None
+        if me and me["rank"] > 3 and len(rows) >= 3:
+            chase_gap = max(0, rows[2]["total_points"] - me["points"] + 1)
         walls.append({
             "wall": wall,
             "wall_display": wall_display,
@@ -360,6 +375,8 @@ def leaderboard_view(request):
             "is_archived": is_archived,
             "archived_sets": archived,
             "rows": rows,
+            "podium": podium,
+            "chase_gap": chase_gap,
             "me": me,
             "stats": _set_stats(selected),
             "climb_count": climb_count,
@@ -1668,7 +1685,7 @@ def manifest_view(request):
 
 
 SERVICE_WORKER_JS = """\
-const CACHE = "summit-map-v18";
+const CACHE = "summit-map-v19";
 // only cache static files from our own site. never cache html because
 // it might have someones private data. skip non get and other origins
 self.addEventListener("install", (event) => {

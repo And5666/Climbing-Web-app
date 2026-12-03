@@ -39,6 +39,33 @@
                     <p class="muted">You're unranked here — log a send to join.</p>
                 {% endif %}
                 {% if wall.rows %}
+                    <div class="ranks-podium" style="--podium-count: {{ wall.podium|length }};" aria-label="Top three climbers">
+                        {% for row in wall.podium %}
+                            <article class="podium-card place-{{ row.place }}{% if row.user__username == user.username %} is-you{% endif %}">
+                                <div class="podium-rank">
+                                    <span class="podium-medal" aria-hidden="true">{{ row.place }}</span>
+                                    {% if row.place == 1 %}
+                                        <svg class="podium-crown" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m4 8 4.5 3L12 5l3.5 6L20 8l-1.5 9h-13L4 8Z"/></svg>
+                                    {% endif %}
+                                </div>
+                                {% if row.user__avatar %}
+                                    <img src="{% get_media_prefix %}{{ row.user__avatar }}" alt="" class="podium-avatar">
+                                {% else %}
+                                    <span class="podium-avatar avatar-fallback" aria-hidden="true">{{ row.user__username|first|upper }}</span>
+                                {% endif %}
+                                <button class="podium-name" type="button" data-username="{{ row.user__username }}"{% if wall.selected_set %} data-set-id="{{ wall.selected_set.id }}"{% endif %}>{{ row.user__username }}</button>
+                                <div class="podium-points">{{ row.total_points }}<span>pts</span></div>
+                                <div class="podium-meta">{{ row.climb_count }} climb{{ row.climb_count|pluralize }}</div>
+                                <div class="podium-bar" aria-hidden="true"><i style="width:{{ row.podium_pct }}%"></i></div>
+                                <div class="podium-gap">{% if row.place == 1 %}Leader{% elif row.gap %}{{ row.gap }} behind{% else %}Level{% endif %}</div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                    {% if wall.chase_gap %}
+                        <p class="podium-chase">You need <strong>{{ wall.chase_gap }} pts</strong> to break the top three.</p>
+                    {% elif wall.me %}
+                        <p class="podium-chase is-on">You’re on the podium · #{{ wall.me.rank }}.</p>
+                    {% endif %}
                     <div class="table-wrap">
                         <table>
                             <thead>
