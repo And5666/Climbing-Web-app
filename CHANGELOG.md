@@ -67,7 +67,12 @@
   avatar, three stats, rank pills and the last five sends, with Show all
   to expand. It becomes a bottom sheet on phones.
 - Removed filler copy from the forum, Ranks and Settings headers.
-- Service worker cache v16.
+- Share links stay plain: the sheet is just “Share Summit Map” with the
+  URL and QR, and the shared message is the link (or, for a climb, the
+  climb name, grade and wall). Generic slogans are gone from the invite
+  sheet, the default meta description and the Open Graph card. Spray
+  problem previews now use the shared base tags instead of a duplicate
+  set. Service worker cache v17.
 
 ## 1.3.0
 

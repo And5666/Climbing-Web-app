@@ -27,10 +27,6 @@
         return window.location.origin + '/';
     }
 
-    function inviteText() {
-        return 'Summit Map — every climb on the wall, mapped and logged.';
-    }
-
     /* --- Small shared helpers --------------------------------------- */
 
     function toast(message) {
@@ -215,10 +211,9 @@
 
     if (shareBtn) shareBtn.addEventListener('click', function () {
         var url = siteUrl();
-        var text = inviteText();
-        nativeShare({ title: 'Summit Map', text: text, url: url }).then(function (shared) {
+        nativeShare({ title: 'Summit Map', url: url }).then(function (shared) {
             if (shared) return;
-            return copyText(text + '\n' + url).then(function (ok) {
+            return copyText(url).then(function (ok) {
                 if (note) note.textContent = ok ? 'Link copied.' : 'Could not share — copy the link instead.';
             });
         });
@@ -234,10 +229,12 @@
         opts = opts || {};
         var url = opts.url || siteUrl();
         var title = opts.title || 'Summit Map';
-        var text = opts.text || inviteText();
-        return nativeShare({ title: title, text: text, url: url }).then(function (shared) {
+        var text = opts.text || '';
+        var payload = { title: title, url: url };
+        if (text) payload.text = text;
+        return nativeShare(payload).then(function (shared) {
             if (shared) return true;
-            return copyText(text + '\n' + url).then(function (ok) {
+            return copyText(text ? text + '\n' + url : url).then(function (ok) {
                 toast(ok ? 'Link copied' : 'Could not copy the link');
                 return ok;
             });

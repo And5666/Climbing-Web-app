@@ -133,6 +133,14 @@ def spray_view(request):
         "initial_problem_id": initial_problem_id,
         "share_problem": share_problem,
         "share_url": share_url,
+        "og_title": (
+            f"{share_problem.name} ({share_problem.grade}) · Spray wall"
+            if share_problem else None),
+        "og_description": (
+            f"A {share_problem.grade} problem set by "
+            f"{share_problem.setter.username}."
+            if share_problem else None),
+        "og_url": share_url or None,
         "grade_choices": GRADE_VALUES,
         "roles": ROLES,
         "role_colours": ROLE_COLOURS,

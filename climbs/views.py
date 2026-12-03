@@ -95,15 +95,12 @@ def map_view(request):
             label = (target.name or target.colour_name or "Climb").strip()
             grade = target.display_grade
             wall_label = target.get_wall_display()
-            og_title = f"{label} — {grade} at Summit Map"
+            og_title = f"{label} — {grade}"
             if target.is_mystery:
-                og_description = (
-                    f"A mystery problem on the {wall_label}. "
-                    "The grade drops next week — log your guess now.")
+                og_description = f"Mystery problem on the {wall_label}."
             else:
                 og_description = (
-                    f"{grade} on the {wall_label} ({target.colour_name} tape). "
-                    "See the line, log the send, argue about the grade.")
+                    f"{grade} on the {wall_label} · {target.colour_name} tape.")
     climbs = []
     for w in walls:
         if w["selected"] is None:
@@ -1671,7 +1668,7 @@ def manifest_view(request):
 
 
 SERVICE_WORKER_JS = """\
-const CACHE = "summit-map-v16";
+const CACHE = "summit-map-v17";
 // only cache static files from our own site. never cache html because
 // it might have someones private data. skip non get and other origins
 self.addEventListener("install", (event) => {

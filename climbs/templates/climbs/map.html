@@ -357,12 +357,10 @@
                     const label = data.name || data.colour_name || 'This climb';
                     const grade = data.grade || '?';
                     window.summitShare({
-                        title: label + ' · ' + grade + ' · Summit Map',
+                        title: label + ' · ' + grade,
                         text: data.is_mystery
-                            ? 'A mystery problem on the ' + data.wall_display +
-                              ' at Summit Map — what grade would you give it?'
-                            : label + ' (' + grade + ') on the ' + data.wall_display +
-                              ' at Summit Map',
+                            ? 'Mystery problem · ' + data.wall_display
+                            : label + ' (' + grade + ') · ' + data.wall_display,
                         url: location.origin + '/?climb=' + data.id,
                     });
                 });
@@ -436,10 +434,9 @@
                     const label = data.name || data.colour_name || 'This climb';
                     const grade = data.grade || '?';
                     window.summitShare({
-                        title: label + ' · ' + grade + ' · Summit Map',
+                        title: label + ' · ' + grade,
                         text: (v.tries <= 1 ? 'Flashed ' : 'Sent ') +
-                            label + ' (' + grade + ') on the ' + data.wall_display +
-                            ' at Summit Map.',
+                            label + ' (' + grade + ') · ' + data.wall_display,
                         url: location.origin + '/?climb=' + data.id,
                     });
                 });
