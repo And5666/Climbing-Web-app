@@ -206,11 +206,11 @@
 
 .spray-ring-halo {
     stroke: var(--spray-halo);
-    stroke-width: calc(7px * var(--spray-ring-scale, 1));
+    stroke-width: calc(5.5px * var(--spray-ring-scale, 1));
 }
 
 .spray-ring-colour {
-    stroke-width: calc(4px * var(--spray-ring-scale, 1));
+    stroke-width: calc(3px * var(--spray-ring-scale, 1));
 }
 
 /* --- floating board controls ------------------------------------------- */
@@ -2114,12 +2114,28 @@
 }
 .spray-skel-wall span { background: var(--border-soft); }
 
-/* Light themes keep their paper page, but the wall itself goes dark so
-   the pastel holds and the neon role rings stay legible. */
-:root[data-theme="blueprint"] .spray-wall svg .wall { fill: #33424e; }
-:root[data-theme="clay"] .spray-wall svg .wall { fill: #5c4a36; }
-:root[data-theme="modern"] .spray-wall svg .wall { fill: #3d4655; }
-:root[data-theme="notebook"] .spray-wall svg .wall { fill: #4a4235; }
+/* Light themes keep a paper wall, not a dark slab. The holds get a
+   deeper tone and a real outline so they read against it; the wall
+   stays light and in the theme. */
+:root[data-theme="blueprint"] .spray-wall svg .wall { fill: #edf2f6; }
+:root[data-theme="clay"] .spray-wall svg .wall { fill: #f4ecdd; }
+:root[data-theme="modern"] .spray-wall svg .wall { fill: #eff3f7; }
+:root[data-theme="notebook"] .spray-wall svg .wall { fill: #f6f1e7; }
+
+:root[data-theme="blueprint"] .spray-wall,
+:root[data-theme="clay"] .spray-wall,
+:root[data-theme="modern"] .spray-wall,
+:root[data-theme="notebook"] .spray-wall {
+    filter: brightness(0.92) saturate(1.22) contrast(1.05);
+}
+
+:root[data-theme="blueprint"] .spray-wall svg .hold-shape,
+:root[data-theme="clay"] .spray-wall svg .hold-shape,
+:root[data-theme="modern"] .spray-wall svg .hold-shape,
+:root[data-theme="notebook"] .spray-wall svg .hold-shape {
+    stroke: rgba(28, 25, 20, 0.55);
+    stroke-width: 1.1;
+}
 
 
 
@@ -2396,5 +2412,76 @@
     .spray-topbar-actions {
         width: 100%;
         justify-content: space-between;
+    }
+}
+
+/* Keep the wall on its own composited layer while the fingers move; the
+   ring stroke update is throttled so it cannot repaint this every frame. */
+#spray-content {
+    will-change: transform;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+
+/* --- phone dock ---------------------------------------------------------- */
+@media (max-width: 999px) {
+    .spray-topbar {
+        top: auto;
+        bottom: 10px;
+        left: 10px;
+        right: 10px;
+        padding: 6px;
+        gap: 4px;
+        align-items: center;
+        background: rgba(10, 17, 25, 0.9);
+        border: 1px solid var(--spray-dock-border);
+        border-radius: 999px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+    }
+
+    .spray-topbar-left { display: flex; flex: 0 1 auto; min-width: 0; }
+    .spray-topbar-title { display: none; }
+
+    .spray-topbar-actions {
+        width: auto;
+        flex: 1;
+        margin-left: 0;
+        justify-content: space-between;
+        gap: 2px;
+    }
+
+    .spray-topbar-actions .spray-pill {
+        min-height: 42px;
+        padding: 0 10px;
+        background: transparent;
+        border-color: transparent;
+        box-shadow: none;
+        color: var(--spray-dock-text);
+    }
+
+    .spray-topbar-actions .spray-pill:hover {
+        background: rgba(255, 255, 255, 0.07);
+        border-color: var(--spray-dock-border);
+    }
+
+    .spray-topbar-actions .spray-pill-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+    }
+
+    .spray-topbar-actions #spray-logbook-open,
+    .spray-topbar-actions #spray-ranks,
+    .spray-topbar-actions #spray-fit {
+        width: 42px;
+        padding: 0;
+        justify-content: center;
+    }
+
+    .spray-topbar-actions #spray-logbook-open span,
+    .spray-topbar-actions #spray-ranks span {
+        display: none;
     }
 }

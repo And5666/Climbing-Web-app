@@ -38,13 +38,20 @@
         // no transitions here, they fight the pointer and feel jumpy
         content.style.transition = 'none';
 
+        // Reading offsetWidth/clientWidth every frame forces the browser
+        // to flush layout before it can paint the next zoom step. These
+        // only change on resize, so cache them.
+        var sizeCache = null;
+
         function sizes() {
-            return {
+            if (sizeCache) return sizeCache;
+            sizeCache = {
                 vw: viewport.clientWidth || 1,
                 vh: viewport.clientHeight || 1,
                 cw: content.offsetWidth || 1,
                 ch: content.offsetHeight || 1,
             };
+            return sizeCache;
         }
 
         function minScale() {
@@ -92,6 +99,7 @@
 
         function refresh() {
             // window or image changed size, keep the zoom and redraw
+            sizeCache = null;
             state.scale = clampScale(state.scale, minScale());
             schedule();
         }

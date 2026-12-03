@@ -47,8 +47,8 @@
     var HALO_COLOUR = '#070C13';
     var LIST_LIMIT = 40;
     var RING_GAP = 8;          // radius r + 8, canonical board units
-    var HALO_WIDTH = 7;        // canonical px, both scaled by --spray-ring-scale
-    var RING_WIDTH = 4;
+    var HALO_WIDTH = 5.5;      // canonical px, scaled by --spray-ring-scale
+    var RING_WIDTH = 3;
     var TAP_RADIUS = 24;       // screen px, converted to board units per zoom
 
     var AUTHED = APP.getAttribute('data-authed') === '1';
@@ -396,6 +396,7 @@
 
     var view = null;
     var currentScale = 1;
+    var ringScaleTimer = 0;
     var selectedId = null;
     var selectedDetail = null;
     var detailCache = Object.create(null);
@@ -835,6 +836,7 @@
             fragment.appendChild(circle);
         });
         ringsEl.appendChild(fragment);
+        paintRingScale();
     }
 
     function applyLighting(entries) {
@@ -874,15 +876,23 @@
         }
     }
 
+    function paintRingScale() {
+        if (!ringsEl) return;
+        // Rings are r + 8 canonical units. Counter-scale the stroke so it
+        // reads as a few CSS px at any zoom: thin at fit-on-a-phone, not a
+        // slab when deep in. The clamp is deliberately low now.
+        var factor = Math.max(0.25, Math.min(2.0, 1 / currentScale));
+        ringsEl.style.setProperty('--spray-ring-scale', factor.toFixed(3));
+    }
+
     function onZoom(scale) {
         currentScale = scale || 1;
         if (!ringsEl) return;
-        // rings are r+8 canonical; the stroke should read as 7/4 CSS px at
-        // every zoom rather than growing with the hold. Clamp so fit-on-a-
-        // phone stays visible and deep zoom does not turn the ring into a
-        // slab.
-        var factor = Math.max(0.2, Math.min(2.8, 1 / currentScale));
-        ringsEl.style.setProperty('--spray-ring-scale', factor.toFixed(3));
+        // Recomputing the stroke every animation frame repaints the ring
+        // layer and, on the full wall, the whole board. During a gesture
+        // only the transform moves; the stroke settles once it stops.
+        clearTimeout(ringScaleTimer);
+        ringScaleTimer = setTimeout(paintRingScale, 90);
     }
 
     function fitBoard() {
@@ -1024,6 +1034,12 @@
             boardData = normaliseBoard(data);
             var wall = boardData.wall || {};
             var svgUrl = firstString(wall.svg_url, WALL_FALLBACK);
+            var liteUrl = APP.getAttribute('data-wall-lite');
+            var smallScreen = window.matchMedia &&
+                window.matchMedia('(max-width: 900px)').matches;
+            if (liteUrl && smallScreen && /spraywall\/wall[.-]/.test(svgUrl)) {
+                svgUrl = liteUrl;
+            }
             return fetch(svgUrl, {credentials: 'same-origin'})
                 .then(function (response) {
                     if (!response.ok) {
