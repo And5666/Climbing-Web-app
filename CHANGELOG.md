@@ -103,6 +103,24 @@
 
 ## Unreleased notes
 
+- Climber cards have eight metals now: Chalk, Slate, Granite, Bronze,
+  Silver, Gold, Platinum and Diamond. Points thresholds are unchanged
+  (the old Tape is now Slate, and Aurora is Diamond with Platinum
+  between), but every tier gets its own surface, texture, ink and light
+  so no two are mistakable: matte paper, dark tooled stone, speckled
+  rock, brushed copper, chrome, radiant gold, pale iridescent platinum
+  and prismatic diamond.
+- The card is a physical object: it tilts in 3D with the phone's motion
+  or a finger drag, and the sheen travels with the light. iPhone asks
+  for motion on the first tap; the pointer always works.
+- The card no longer mentions a profile photo, and the download button
+  is gone from the card: a small download icon sits beside it, on the
+  profile page, the public card and the leaderboard popup.
+- Leaderboard pictures wear a ring in the climber's card metal, so the
+  board shows who has climbed the most at a glance. The podium is
+  compact: corner medal, no bar or climb row, one line of caption.
+- Card collection tiles use the same metal as the card they unlock.
+- Service worker cache v41.
 - Paper themes: the wall no longer paints a lighter panel behind the
   holds, so dimming a climb no longer leaves a ghost rectangle showing
   its edges, and the saturation boost that made the holds pastel is

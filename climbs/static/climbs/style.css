@@ -4536,7 +4536,7 @@ button.user-chip:hover {
     margin-top: 0.8rem;
 }
 
-#user-card .profile-card { margin-top: 18px; margin-bottom: 10px; }
+#user-card .climber-card-wrap { margin-top: 18px; margin-bottom: 10px; }
 #user-card .profile-card-foot { flex-wrap: wrap; }
 #user-card .profile-card-actions { width: 100%; }
 #user-card .profile-card-actions .btn {
@@ -9303,70 +9303,104 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
    Climber card and settings polish
    ========================================================================== */
 
+/* --- Climber card: a physical card, eight metals --------------------- */
+
+/* The wrapper supplies the perspective; the card itself rotates with
+   the phone or a finger, so the sheen moves like light on real metal. */
+.climber-card-wrap {
+    position: relative;
+    margin: 0 0 16px;
+    perspective: 1100px;
+}
+
+/* Download sits beside the card, never on it. */
+.card-download-mini {
+    position: absolute;
+    top: -10px;
+    right: -8px;
+    z-index: 6;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.card-download-mini svg { width: 16px; height: 16px; }
+.card-download-mini:hover { border-color: var(--accent); transform: translateY(-1px); }
+.card-download-mini:active { transform: scale(0.94); }
+
 .profile-card {
+    --tilt-x: 0deg;
+    --tilt-y: 0deg;
     --shine-x: 58%;
     --shine-y: 28%;
     --shine-tilt: 0deg;
-    --shine-opacity: 0.6;
-    --shine-base: rgba(255, 255, 255, 0.26);
-    --shine-a: rgba(94, 203, 255, 0.17);
-    --shine-b: rgba(255, 117, 214, 0.14);
-    --shine-c: rgba(255, 229, 137, 0.17);
-    --tier-color: var(--accent);
-    --tier-border: var(--border-soft);
-    --tier-glow: transparent;
+    --shine-a: rgba(255, 255, 255, 0.14);
+    --shine-b: rgba(255, 255, 255, 0.1);
+    --shine-c: rgba(255, 255, 255, 0.12);
+    --shine-opacity: 0.3;
+    --shine-blend: soft-light;
+    --tier-color: #b9b2a2;
+    --tier-border: rgba(80, 72, 58, 0.18);
+    --card-bg: linear-gradient(158deg, #f8f5ee 0%, #ece7db 100%);
+    --card-ink: #2a2a24;
+    --card-ink-soft: rgba(42, 42, 36, 0.64);
+    --card-line: rgba(80, 72, 58, 0.16);
+    --card-surface: rgba(255, 255, 255, 0.42);
+    --card-texture: radial-gradient(rgba(96, 88, 70, 0.14) 1px, transparent 1.3px);
+    --card-texture-size: 9px 9px;
+    --card-texture-opacity: 0.55;
+    --card-shadow: 0 16px 36px rgba(30, 26, 18, 0.16);
+    --tag-bg: rgba(255, 255, 255, 0.5);
+    --tag-border: rgba(90, 82, 64, 0.24);
+    --tag-ink: #6b6350;
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    margin: 0 0 14px;
     padding: 18px 20px 15px;
     border: 1px solid var(--tier-border);
-    /* Vertical scroll stays native; a sideways drag lands on the
-       sheen instead of fighting the page. */
+    border-radius: 20px;
+    background: var(--card-bg);
+    color: var(--card-ink);
+    box-shadow: var(--card-shadow);
+    transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+    transform-style: flat;
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.3, 1),
+                box-shadow 0.3s ease;
+    will-change: transform;
+    /* Vertical scroll stays native; a sideways drag tilts the card. */
     touch-action: pan-y;
-    border-radius: 18px;
-    background:
-        radial-gradient(120% 120% at 88% -10%,
-            color-mix(in srgb, var(--tier-color) 24%, transparent),
-            transparent 56%),
-        linear-gradient(135deg,
-            var(--surface) 0%,
-            color-mix(in srgb, var(--surface-2) 84%, var(--tier-color) 16%) 100%);
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+    -webkit-user-select: none;
+    user-select: none;
 }
 
+.profile-card.is-dragging {
+    transition: transform 0.08s linear;
+}
+
+/* Per-tier surface texture, painted under the shine and the content. */
 .profile-card::before {
     content: "";
     position: absolute;
     inset: 0;
-    z-index: -1;
-    background-image: radial-gradient(
-        color-mix(in srgb, var(--text) 16%, transparent) 1px,
-        transparent 1.4px);
-    background-size: 15px 15px;
-    opacity: 0.35;
-    mask-image: linear-gradient(90deg, transparent, #000 65%);
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 65%);
+    z-index: 0;
+    background-image: var(--card-texture);
+    background-size: var(--card-texture-size);
+    opacity: var(--card-texture-opacity);
     pointer-events: none;
 }
 
-.profile-card::after {
-    content: "";
-    position: absolute;
-    top: -108px;
-    right: -92px;
-    z-index: -1;
-    width: 230px;
-    height: 230px;
-    border: 1px solid color-mix(in srgb, var(--tier-color) 32%, transparent);
-    border-radius: 50%;
-    box-shadow: 0 0 0 22px color-mix(in srgb, var(--tier-color) 5%, transparent);
-    pointer-events: none;
-}
-
-/* A holographic sheen that follows the phone's tilt. Deliberately a
-   child layer rather than a pseudo-element: the card already uses both
-   pseudo-elements for its texture and orbit ring. */
+/* The moving light: a soft spot where you point or tilt, plus a band
+   that sweeps across the face as the card turns. */
 .profile-card-shine {
     position: absolute;
     inset: 0;
@@ -9374,121 +9408,294 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     overflow: hidden;
     border-radius: inherit;
     background:
-        radial-gradient(150px 96px at var(--shine-x) var(--shine-y),
-            var(--shine-base), transparent 72%),
+        radial-gradient(140px 100px at var(--shine-x) var(--shine-y),
+            rgba(255, 255, 255, 0.92), transparent 68%),
         linear-gradient(calc(112deg + var(--shine-tilt)),
-            transparent 24%,
-            var(--shine-a) 37%,
-            var(--shine-b) 49%,
-            var(--shine-c) 61%,
-            transparent 75%);
-    background-size: 100% 100%, 210% 210%;
+            transparent 18%,
+            var(--shine-a) 36%,
+            var(--shine-b) 50%,
+            var(--shine-c) 64%,
+            transparent 82%);
+    background-size: 100% 100%, 220% 220%;
     background-position: center, var(--shine-x) var(--shine-y);
+    mix-blend-mode: var(--shine-blend);
     opacity: var(--shine-opacity);
     pointer-events: none;
-    transition: opacity 0.5s ease;
 }
 
-/* Card tiers: all-time points buy foil, a warmer border and a glow.
-   Chalk is deliberately plain; Aurora is the moving iridescent card. */
+.profile-card-top,
+.profile-card-body {
+    position: relative;
+    z-index: 1;
+}
+
+/* --- the eight metals ------------------------------------------------ */
+
+/* Chalk: matte paper, dust grain, no glare at all. */
 .card-tier-chalk {
-    --shine-opacity: 0;
+    --canvas-a: #f8f5ee;
+    --canvas-b: #e7e1d4;
+    --card-bg: linear-gradient(158deg, #f8f5ee 0%, #ece7db 100%);
+    --tier-color: #b9b2a2;
+    --tier-border: rgba(80, 72, 58, 0.18);
+    --card-ink: #2a2a24;
+    --card-ink-soft: rgba(42, 42, 36, 0.64);
+    --card-line: rgba(80, 72, 58, 0.16);
+    --card-surface: rgba(255, 255, 255, 0.42);
+    --tag-ink: #6b6350;
+    --shine-opacity: 0.12;
+    --shine-blend: soft-light;
 }
-.card-tier-tape {
-    --tier-color: #b6c0ca;
-    --shine-opacity: 0.2;
-    --shine-base: rgba(255, 255, 255, 0.24);
-    --shine-a: rgba(255, 255, 255, 0.12);
-    --shine-b: rgba(255, 255, 255, 0.10);
-    --shine-c: rgba(255, 255, 255, 0.12);
+
+/* Slate: dark stone with fine diagonal tooling marks. */
+.card-tier-slate {
+    --canvas-a: #48545f;
+    --canvas-b: #1c242b;
+    --tier-color: #9fb4c4;
+    --tier-border: rgba(168, 194, 214, 0.3);
+    --card-bg: linear-gradient(155deg, #48545f 0%, #2d3842 48%, #1c242b 100%);
+    --card-ink: #f0f5f9;
+    --card-ink-soft: rgba(226, 238, 246, 0.68);
+    --card-line: rgba(200, 222, 236, 0.18);
+    --card-surface: rgba(255, 255, 255, 0.08);
+    --card-texture: repeating-linear-gradient(102deg,
+        rgba(255, 255, 255, 0.055) 0 2px, transparent 2px 9px);
+    --card-texture-opacity: 0.7;
+    --shine-opacity: 0.34;
+    --shine-blend: screen;
+    --card-shadow: 0 18px 40px rgba(8, 14, 20, 0.4);
+    --tag-bg: rgba(255, 255, 255, 0.1);
+    --tag-border: rgba(190, 214, 230, 0.34);
+    --tag-ink: #d5e6f2;
 }
+
+/* Granite: light speckled stone, two sizes of fleck. */
 .card-tier-granite {
-    --tier-color: #93a1ae;
-    --tier-border: color-mix(in srgb, #93a1ae 45%, var(--border-soft));
-    --shine-opacity: 0.32;
-    --shine-base: rgba(220, 235, 245, 0.26);
-    --shine-a: rgba(142, 185, 210, 0.16);
-    --shine-b: rgba(200, 220, 235, 0.13);
-    --shine-c: rgba(120, 150, 175, 0.16);
+    --canvas-a: #eceae4;
+    --canvas-b: #c3c5c0;
+    --tier-color: #7e858b;
+    --tier-border: rgba(60, 64, 68, 0.24);
+    --card-bg: linear-gradient(160deg, #eceae4 0%, #d3d3cd 55%, #bfc1bc 100%);
+    --card-ink: #22262a;
+    --card-ink-soft: rgba(34, 38, 42, 0.66);
+    --card-line: rgba(52, 56, 60, 0.2);
+    --card-surface: rgba(255, 255, 255, 0.4);
+    --card-texture:
+        radial-gradient(rgba(48, 52, 55, 0.5) 1.3px, transparent 1.6px),
+        radial-gradient(rgba(255, 255, 255, 0.85) 1.1px, transparent 1.4px),
+        radial-gradient(rgba(96, 100, 104, 0.32) 0.9px, transparent 1.2px);
+    --card-texture-size: 19px 17px, 27px 23px, 11px 13px;
+    --card-texture-opacity: 0.9;
+    --shine-opacity: 0.2;
+    --shine-blend: soft-light;
+    --card-shadow: 0 16px 34px rgba(28, 30, 32, 0.22);
+    --tag-bg: rgba(255, 255, 255, 0.55);
+    --tag-border: rgba(52, 56, 60, 0.28);
+    --tag-ink: #4a4e52;
 }
+
+/* Bronze: brushed copper with visible directional striping. */
 .card-tier-bronze {
-    --tier-color: #d09462;
-    --tier-border: color-mix(in srgb, #d09462 48%, var(--border-soft));
-    --tier-glow: color-mix(in srgb, #d09462 18%, transparent);
+    --canvas-a: #d9a06c;
+    --canvas-b: #8d5024;
+    --tier-color: #f0c69a;
+    --tier-border: rgba(255, 214, 170, 0.4);
+    --card-bg: linear-gradient(133deg, #d9a06c 0%, #a5672f 30%,
+        #e2b183 50%, #8d5024 72%, #c98a52 100%);
+    --card-ink: #fff6ea;
+    --card-ink-soft: rgba(255, 246, 234, 0.74);
+    --card-line: rgba(255, 235, 214, 0.24);
+    --card-surface: rgba(48, 22, 6, 0.22);
+    --card-texture: repeating-linear-gradient(90deg,
+        rgba(255, 255, 255, 0.09) 0 1px, transparent 1px 4px);
+    --card-texture-opacity: 0.8;
     --shine-opacity: 0.42;
-    --shine-base: rgba(255, 236, 214, 0.26);
-    --shine-a: rgba(232, 164, 104, 0.20);
-    --shine-b: rgba(255, 206, 154, 0.16);
-    --shine-c: rgba(176, 108, 58, 0.16);
+    --shine-blend: overlay;
+    --card-shadow: 0 18px 40px rgba(70, 38, 12, 0.34);
+    --tag-bg: rgba(48, 22, 6, 0.28);
+    --tag-border: rgba(255, 224, 190, 0.44);
+    --tag-ink: #ffe9d2;
 }
+
+/* Silver: hard chrome with a bright specular band. */
 .card-tier-silver {
-    --tier-color: #cfd8e1;
-    --tier-border: color-mix(in srgb, #cfd8e1 52%, var(--border-soft));
-    --tier-glow: color-mix(in srgb, #cfd8e1 20%, transparent);
-    --shine-opacity: 0.52;
-    --shine-base: rgba(255, 255, 255, 0.32);
-    --shine-a: rgba(205, 225, 245, 0.20);
-    --shine-b: rgba(235, 245, 255, 0.17);
-    --shine-c: rgba(160, 185, 205, 0.18);
+    --canvas-a: #f7fafc;
+    --canvas-b: #b6c2cd;
+    --tier-color: #7f8f9e;
+    --tier-border: rgba(120, 136, 150, 0.4);
+    --card-bg: linear-gradient(125deg, #f7fafc 0%, #c6d1db 24%,
+        #ffffff 41%, #aebbc7 61%, #e8eff4 81%, #bcc8d3 100%);
+    --card-ink: #182028;
+    --card-ink-soft: rgba(24, 32, 40, 0.66);
+    --card-line: rgba(40, 54, 66, 0.18);
+    --card-surface: rgba(255, 255, 255, 0.5);
+    --card-texture: repeating-linear-gradient(115deg,
+        rgba(255, 255, 255, 0.3) 0 2px, transparent 2px 7px);
+    --card-texture-opacity: 0.7;
+    --shine-opacity: 0.5;
+    --shine-blend: overlay;
+    --card-shadow: 0 18px 40px rgba(40, 52, 62, 0.24);
+    --tag-bg: rgba(255, 255, 255, 0.6);
+    --tag-border: rgba(40, 54, 66, 0.24);
+    --tag-ink: #3d4a56;
 }
+
+/* Gold: radial foil with a radiant burst and a warm glow. */
 .card-tier-gold {
-    --tier-color: #e7b94b;
-    --tier-border: color-mix(in srgb, #e7b94b 55%, var(--border-soft));
-    --tier-glow: color-mix(in srgb, #e7b94b 24%, transparent);
+    --canvas-a: #f4cd63;
+    --canvas-b: #a9741a;
+    --tier-color: #7a5510;
+    --tier-border: rgba(255, 226, 150, 0.6);
+    --card-bg:
+        radial-gradient(150% 130% at 22% -12%, #fff3bd 0%, #f4cd63 26%,
+            #dfa93a 52%, #b07a1c 78%, #7d530f 100%);
+    --card-ink: #3b2603;
+    --card-ink-soft: rgba(59, 38, 3, 0.68);
+    --card-line: rgba(90, 58, 6, 0.22);
+    --card-surface: rgba(255, 255, 255, 0.34);
+    --card-texture: repeating-conic-gradient(from 0deg at 82% 10%,
+        rgba(255, 255, 255, 0.18) 0deg 4deg, transparent 4deg 13deg);
+    --card-texture-size: 100% 100%;
+    --card-texture-opacity: 0.85;
+    --shine-opacity: 0.55;
+    --shine-blend: overlay;
+    --card-shadow: 0 20px 44px rgba(96, 62, 8, 0.36),
+                   0 0 34px rgba(231, 185, 75, 0.28);
+    --tag-bg: rgba(255, 255, 255, 0.42);
+    --tag-border: rgba(90, 58, 6, 0.3);
+    --tag-ink: #5a3a06;
+}
+
+/* Platinum: pale brushed precious metal with an iridescent edge. */
+.card-tier-platinum {
+    --canvas-a: #f8fafb;
+    --canvas-b: #b9c5ce;
+    --tier-color: #5c6f7d;
+    --tier-border: rgba(160, 186, 202, 0.6);
+    --card-bg:
+        linear-gradient(115deg, rgba(120, 220, 255, 0.22) 0%,
+            transparent 22%, rgba(255, 160, 235, 0.16) 46%,
+            transparent 64%, rgba(160, 255, 220, 0.18) 88%),
+        linear-gradient(140deg, #f8fafb 0%, #d4dce2 22%, #fdfefe 41%,
+            #b9c5ce 58%, #eaf0f4 76%, #c9d3da 100%);
+    --card-ink: #14202a;
+    --card-ink-soft: rgba(20, 32, 42, 0.68);
+    --card-line: rgba(34, 52, 64, 0.2);
+    --card-surface: rgba(255, 255, 255, 0.55);
+    --card-texture: repeating-linear-gradient(90deg,
+        rgba(255, 255, 255, 0.22) 0 1px, transparent 1px 3px);
+    --card-texture-opacity: 0.6;
     --shine-opacity: 0.62;
-    --shine-base: rgba(255, 246, 210, 0.32);
-    --shine-a: rgba(246, 198, 88, 0.22);
-    --shine-b: rgba(255, 229, 145, 0.19);
-    --shine-c: rgba(201, 143, 48, 0.18);
+    --shine-blend: overlay;
+    --card-shadow: 0 20px 44px rgba(42, 56, 68, 0.28),
+                   0 0 30px rgba(150, 210, 235, 0.22);
+    --tag-bg: rgba(255, 255, 255, 0.6);
+    --tag-border: rgba(34, 52, 64, 0.26);
+    --tag-ink: #33454f;
 }
+
+/* Diamond: faceted, prismatic, with a slow living holo. */
 .card-tier-diamond {
-    --tier-color: #8fdcf5;
-    --tier-border: color-mix(in srgb, #8fdcf5 52%, var(--border-soft));
-    --tier-glow: color-mix(in srgb, #8fdcf5 25%, transparent);
-    --shine-opacity: 0.7;
-    --shine-base: rgba(235, 253, 255, 0.36);
-    --shine-a: rgba(126, 224, 255, 0.24);
-    --shine-b: rgba(216, 246, 255, 0.19);
-    --shine-c: rgba(150, 195, 235, 0.20);
-}
-.card-tier-aurora {
-    --tier-color: #c7a4ff;
-    --tier-border: color-mix(in srgb, #a9d6ff 48%, #d8a7ff 34%);
-    --tier-glow: color-mix(in srgb, #b48cff 26%, transparent);
-    --shine-opacity: 0.78;
-    --shine-base: rgba(240, 250, 255, 0.34);
-    --shine-a: rgba(102, 220, 255, 0.24);
-    --shine-b: rgba(244, 126, 236, 0.20);
-    --shine-c: rgba(255, 232, 128, 0.22);
-}
-
-.profile-card[data-card-tier="bronze"],
-.profile-card[data-card-tier="silver"],
-.profile-card[data-card-tier="gold"],
-.profile-card[data-card-tier="diamond"],
-.profile-card[data-card-tier="aurora"] {
-    box-shadow:
-        0 16px 40px rgba(0, 0, 0, 0.16),
-        0 0 30px var(--tier-glow);
-}
-
-.profile-card[data-card-tier="diamond"] .profile-card-tag,
-.profile-card[data-card-tier="aurora"] .profile-card-tag {
-    box-shadow: inset 0 0 12px color-mix(in srgb, var(--tier-color) 12%, transparent);
+    --canvas-a: #c6eef9;
+    --canvas-b: #ded5ff;
+    --tier-color: #2f8fa8;
+    --tier-border: rgba(190, 240, 255, 0.75);
+    --card-bg:
+        repeating-conic-gradient(from 210deg at 74% 6%,
+            rgba(255, 255, 255, 0.34) 0deg 6deg,
+            rgba(126, 224, 255, 0.2) 6deg 12deg,
+            rgba(255, 150, 240, 0.17) 12deg 18deg,
+            transparent 18deg 27deg),
+        linear-gradient(150deg, #edfcff 0%, #c6eef9 32%, #ded5ff 56%,
+            #ffe9f7 74%, #c9f0ff 100%);
+    --card-ink: #0f2a33;
+    --card-ink-soft: rgba(15, 42, 51, 0.68);
+    --card-line: rgba(28, 72, 86, 0.2);
+    --card-surface: rgba(255, 255, 255, 0.55);
+    --card-texture:
+        radial-gradient(rgba(255, 255, 255, 0.95) 1.2px, transparent 1.5px),
+        radial-gradient(rgba(150, 230, 255, 0.7) 0.9px, transparent 1.2px);
+    --card-texture-size: 37px 41px, 19px 23px;
+    --card-texture-opacity: 0.85;
+    --shine-opacity: 0.72;
+    --shine-blend: overlay;
+    --card-shadow: 0 22px 50px rgba(20, 70, 90, 0.3),
+                   0 0 38px rgba(120, 225, 255, 0.34),
+                   0 0 60px rgba(255, 170, 245, 0.18);
+    --tag-bg: rgba(255, 255, 255, 0.62);
+    --tag-border: rgba(28, 72, 86, 0.28);
+    --tag-ink: #17505f;
 }
 
-.profile-card[data-card-tier="aurora"] .profile-card-shine {
-    animation: card-aurora 16s linear infinite;
+.card-tier-diamond .profile-card-shine {
+    animation: card-holo 14s linear infinite;
 }
 
-@keyframes card-aurora {
+@keyframes card-holo {
     to { filter: hue-rotate(360deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .profile-card[data-card-tier="aurora"] .profile-card-shine {
-        animation: none;
-    }
+    .card-tier-diamond .profile-card-shine { animation: none; }
+    .profile-card { transition: none; }
+}
+
+/* Content takes the card's own ink, not the page's theme colours. */
+.profile-card .profile-card-brand { color: var(--card-ink); }
+.profile-card .profile-card-brand span { color: var(--tier-color); }
+
+.profile-card .profile-card-tag {
+    color: var(--tag-ink);
+    background: var(--tag-bg);
+    border: 1px solid var(--tag-border);
+}
+
+.profile-card .profile-card-avatar {
+    color: var(--card-ink);
+    background: var(--card-surface);
+    border-color: var(--card-line);
+}
+
+.profile-card .profile-card-avatar .avatar-fallback {
+    color: var(--card-ink);
+    background: transparent;
+}
+
+.profile-card .profile-card-kicker,
+.profile-card .profile-card-identity p,
+.profile-card .profile-card-stats .stat-label,
+.profile-card .profile-card-rank,
+.profile-card .profile-card-url,
+.profile-card .profile-card-tier {
+    color: var(--card-ink-soft);
+}
+
+.profile-card .profile-card-identity h2,
+.profile-card .profile-card-stats .stat-num,
+.profile-card .profile-card-rank strong {
+    color: var(--card-ink);
+}
+
+.profile-card .profile-card-stats {
+    border-color: var(--card-line);
+    background: var(--card-line);
+}
+
+.profile-card .profile-card-stats > div {
+    background: var(--card-surface);
+}
+
+.profile-card .profile-card-rank {
+    border-color: var(--card-line);
+    background: var(--card-surface);
+}
+
+.profile-card .profile-card-foot { border-top-color: var(--card-line); }
+
+.profile-card .profile-card-tier {
+    font-size: 0.58rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
 }
 
 .profile-card-top,
@@ -9940,3 +10147,205 @@ button.profile-card-avatar:focus-visible { outline: 2px solid var(--accent); out
         margin-left: auto;
     }
 }
+
+/* --- Climber card rank: rings on the leaderboard ---------------------- */
+
+/* Each climber's picture wears the metal of their card tier. Higher
+   tiers get a brighter gradient and a soft glow; nothing moves. */
+.rank-ring {
+    display: inline-flex;
+    flex-shrink: 0;
+    padding: 2px;
+    border-radius: 999px;
+    background: var(--ring-bg, #cdc6b6);
+    box-shadow: var(--ring-glow, 0 0 0 1px rgba(0, 0, 0, 0.16));
+    line-height: 0;
+    vertical-align: middle;
+}
+
+.rank-ring > img,
+.rank-ring > .avatar-xs,
+.rank-ring > .avatar-fallback {
+    display: block;
+    border-radius: 999px;
+    object-fit: cover;
+}
+
+.ring-chalk { --ring-bg: #cdc6b6; }
+.ring-slate { --ring-bg: linear-gradient(135deg, #7d8c99, #46525d); }
+.ring-granite { --ring-bg: linear-gradient(135deg, #c6c8c4, #8b9094); }
+.ring-bronze {
+    --ring-bg: linear-gradient(135deg, #e8b98c, #a5672f 55%, #7f4820);
+    --ring-glow: 0 0 0 1px rgba(140, 84, 38, 0.3);
+}
+.ring-silver {
+    --ring-bg: linear-gradient(135deg, #ffffff, #b6c3cf 55%, #8fa0af);
+    --ring-glow: 0 0 0 1px rgba(90, 108, 122, 0.28);
+}
+.ring-gold {
+    --ring-bg: linear-gradient(135deg, #fff0b8, #e7b94b 50%, #b57f1c);
+    --ring-glow: 0 0 8px rgba(231, 185, 75, 0.4);
+}
+.ring-platinum {
+    --ring-bg: linear-gradient(135deg, #ffffff, #a9b7c3 45%, #e8f4ff 75%, #c1cdd6);
+    --ring-glow: 0 0 10px rgba(160, 215, 240, 0.45);
+}
+.ring-diamond {
+    --ring-bg: conic-gradient(from 210deg, #7fe8ff, #c7a4ff, #ffd1f0,
+        #9ff0d0, #7fe8ff);
+    --ring-glow: 0 0 12px rgba(130, 225, 255, 0.5);
+}
+
+.rank-ring .avatar-xs {
+    width: 26px;
+    height: 26px;
+    font-size: 0.66rem;
+}
+
+/* --- Podium: compact, three across, same metal ring ------------------- */
+
+.ranks-podium {
+    gap: 6px;
+    margin: 2px 0 10px;
+    align-items: start;
+}
+
+.podium-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 7px 5px 8px;
+    text-align: center;
+}
+
+.podium-card.place-1 { padding-top: 7px; }
+
+.podium-card > .rank-ring { margin-top: 10px; }
+
+.podium-card .podium-avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 0.86rem;
+}
+
+/* The medal tucks into the corner instead of taking its own row. */
+.podium-rank {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    z-index: 2;
+    margin: 0;
+}
+
+.podium-rank .podium-medal {
+    width: 18px;
+    height: 18px;
+    font-size: 0.54rem;
+}
+
+.podium-crown { display: none; }
+
+.podium-name {
+    width: 100%;
+    overflow: hidden;
+    text-align: center;
+    font-size: 0.66rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.podium-points {
+    font-size: 0.86rem;
+    line-height: 1.1;
+}
+
+.rank-1 .podium-points { font-size: 0.94rem; }
+
+.podium-points span {
+    margin-left: 2px;
+    font-size: 0.48rem;
+}
+
+.podium-gap { font-size: 0.54rem; }
+
+.podium-meta,
+.podium-bar { display: none; }
+
+@media (max-width: 420px) {
+    .podium-card { padding: 6px 4px 7px; }
+    .podium-card .podium-avatar { width: 28px; height: 28px; }
+    .rank-ring .avatar-xs { width: 24px; height: 24px; }
+    .podium-name { font-size: 0.62rem; }
+    .podium-points { font-size: 0.8rem; }
+}
+
+/* --- Card tiers: per-metal light and matching collection tiles -------- */
+
+.card-tier-slate {
+    --shine-a: rgba(180, 220, 255, 0.2);
+    --shine-b: rgba(255, 255, 255, 0.1);
+    --shine-c: rgba(120, 170, 220, 0.14);
+}
+.card-tier-granite {
+    --shine-a: rgba(255, 255, 255, 0.2);
+    --shine-b: rgba(220, 230, 238, 0.14);
+    --shine-c: rgba(255, 255, 255, 0.18);
+}
+.card-tier-bronze {
+    --shine-a: rgba(255, 226, 190, 0.28);
+    --shine-b: rgba(255, 196, 140, 0.2);
+    --shine-c: rgba(120, 60, 20, 0.16);
+}
+.card-tier-silver {
+    --shine-a: rgba(255, 255, 255, 0.42);
+    --shine-b: rgba(210, 232, 255, 0.26);
+    --shine-c: rgba(140, 165, 190, 0.22);
+}
+.card-tier-gold {
+    --shine-a: rgba(255, 244, 190, 0.4);
+    --shine-b: rgba(255, 214, 110, 0.3);
+    --shine-c: rgba(160, 100, 10, 0.18);
+}
+.card-tier-platinum {
+    --shine-a: rgba(200, 245, 255, 0.34);
+    --shine-b: rgba(255, 210, 250, 0.2);
+    --shine-c: rgba(180, 255, 225, 0.22);
+}
+.card-tier-diamond {
+    --shine-a: rgba(140, 240, 255, 0.4);
+    --shine-b: rgba(255, 180, 245, 0.3);
+    --shine-c: rgba(255, 240, 160, 0.3);
+}
+
+/* The collection grid uses the same metal as the card it unlocks. */
+.card-tier-tile {
+    background: var(--card-bg, var(--surface-2));
+    border-color: var(--tier-border, var(--border-soft));
+    color: var(--card-ink, var(--text));
+}
+
+.card-tier-tile .card-tier-tile-name { color: var(--card-ink, var(--text)); }
+
+.card-tier-tile .card-tier-tile-brand,
+.card-tier-tile .card-tier-tile-points,
+.card-tier-tile .card-tier-tile-blurb {
+    color: var(--card-ink-soft, var(--muted));
+}
+
+.card-tier-tile .card-tier-tile-state { color: var(--tag-ink, var(--accent)); }
+
+.card-tier-tile .card-tier-tile-shine { opacity: calc(var(--shine-opacity, 0.2) * 0.8); }
+
+.card-tier-tile.is-current {
+    box-shadow: 0 0 0 2px var(--tier-color, var(--accent));
+}
+
+.card-tier-tile.is-locked {
+    filter: grayscale(0.55) opacity(0.55);
+}
+
+/* In the climber popup the card's download button needs room under
+   the sheet's close control. */
+#user-card .climber-card-wrap { margin-top: 34px; }

@@ -15,13 +15,20 @@
     /* --- Sheen ------------------------------------------------------- */
 
     function initSheen(card) {
-        var shine = card.querySelector('.profile-card-shine');
-        if (!shine) return;
-        card.classList.add('is-shiny');
-        if (reduceMotion) return;
+        if (reduceMotion) {
+            card.classList.add('is-shiny');
+            return;
+        }
 
+        // The card turns like a physical object: a finger drag, the mouse,
+        // or the phone's own tilt all feed the same rotation and light.
+        var MAX_TILT = 13;          // degrees, each way
+        var HOME = { x: 58, y: 28 };
+        var current = { rx: 0, ry: 0, sx: HOME.x, sy: HOME.y };
+        var target = { rx: 0, ry: 0, sx: HOME.x, sy: HOME.y };
         var frame = null;
-        var target = { x: 58, y: 28, tilt: 0 };
+        var pointerActive = false;
+        var sensorSeen = false;
 
         function clamp(n, min, max) {
             return Math.max(min, Math.min(max, n));
@@ -29,64 +36,143 @@
 
         function paint() {
             frame = null;
-            card.style.setProperty('--shine-x', target.x.toFixed(1) + '%');
-            card.style.setProperty('--shine-y', target.y.toFixed(1) + '%');
-            card.style.setProperty('--shine-tilt', target.tilt.toFixed(1) + 'deg');
+            card.style.setProperty('--tilt-x', current.rx.toFixed(2) + 'deg');
+            card.style.setProperty('--tilt-y', current.ry.toFixed(2) + 'deg');
+            card.style.setProperty('--shine-x', current.sx.toFixed(1) + '%');
+            card.style.setProperty('--shine-y', current.sy.toFixed(1) + '%');
+            card.style.setProperty(
+                '--shine-tilt', (current.ry * 0.8).toFixed(2) + 'deg');
         }
 
-        function move(x, y, tilt) {
-            target.x = clamp(x, 4, 96);
-            target.y = clamp(y, 6, 94);
-            target.tilt = clamp(tilt, -12, 12);
+        function settled() {
+            return Math.abs(target.rx - current.rx) < 0.05 &&
+                Math.abs(target.ry - current.ry) < 0.05 &&
+                Math.abs(target.sx - current.sx) < 0.15 &&
+                Math.abs(target.sy - current.sy) < 0.15;
+        }
+
+        function tick() {
+            current.rx += (target.rx - current.rx) * 0.14;
+            current.ry += (target.ry - current.ry) * 0.14;
+            current.sx += (target.sx - current.sx) * 0.16;
+            current.sy += (target.sy - current.sy) * 0.16;
+            paint();
+            if (settled() && !pointerActive) {
+                current.rx = target.rx;
+                current.ry = target.ry;
+                current.sx = target.sx;
+                current.sy = target.sy;
+                paint();
+                card.classList.remove('is-dragging');
+                return;
+            }
+            frame = window.requestAnimationFrame(tick);
+        }
+
+        function schedule() {
             if (frame) return;
-            frame = window.requestAnimationFrame(paint);
+            frame = window.requestAnimationFrame(tick);
         }
 
-        function onOrient(event) {
-            if (event.gamma == null && event.beta == null) return;
-            // gamma: left/right tilt. beta: front/back tilt. Centre a
-            // phone held at a normal reading angle, not flat on a table.
-            var gamma = event.gamma || 0;
-            var beta = event.beta == null ? 55 : event.beta;
-            move(50 + gamma * 1.15, 30 + (beta - 55) * 0.72, gamma * 0.22);
+        function aim(xPct, yPct) {
+            // yPct runs top to bottom; tipping the top away is negative
+            // rotateX, which is what the eye expects from a held card.
+            target.ry = (xPct - 50) / 50 * MAX_TILT;
+            target.rx = -(yPct - 50) / 50 * MAX_TILT;
+            target.sx = clamp(xPct, 6, 94);
+            target.sy = clamp(yPct, 8, 92);
+            schedule();
         }
 
-        function listenForTilt() {
-            window.addEventListener('deviceorientation', onOrient, { passive: true });
+        function rest() {
+            target.rx = 0;
+            target.ry = 0;
+            target.sx = HOME.x;
+            target.sy = HOME.y;
+            schedule();
         }
 
-        var needsPermission = window.DeviceOrientationEvent &&
-            typeof window.DeviceOrientationEvent.requestPermission === 'function';
-
-        if (needsPermission) {
-            // iOS only offers motion after a gesture. Ask once, quietly,
-            // on the first interaction with the card.
-            card.addEventListener('click', function () {
-                window.DeviceOrientationEvent.requestPermission().then(function () {
-                    // Chrome exposes the method but does not gate events;
-                    // listening anyway is harmless where permission is denied.
-                    listenForTilt();
-                }).catch(listenForTilt);
-            }, { once: true });
-        } else if (window.DeviceOrientationEvent) {
-            listenForTilt();
-        }
-
-        function pointAt(event) {
+        function fromPointer(event) {
             var box = card.getBoundingClientRect();
-            move(((event.clientX - box.left) / box.width) * 100,
-                 ((event.clientY - box.top) / box.height) * 100,
-                 ((event.clientX - box.left) / box.width - 0.5) * 24);
+            if (!box.width || !box.height) return;
+            aim(((event.clientX - box.left) / box.width) * 100,
+                ((event.clientY - box.top) / box.height) * 100);
         }
 
-        // Touch uses the same path as the mouse: a finger dragged across
-        // the card is the fallback when the browser has no motion sensor.
-        card.addEventListener('pointerdown', pointAt);
-        card.addEventListener('pointermove', pointAt);
+        card.addEventListener('pointerdown', function (event) {
+            if (event.pointerType === 'mouse' && event.button !== 0) return;
+            pointerActive = true;
+            card.classList.add('is-dragging');
+            fromPointer(event);
+            askForSensor();
+        });
+
+        card.addEventListener('pointermove', function (event) {
+            if (event.pointerType === 'mouse' || pointerActive) {
+                fromPointer(event);
+            }
+        });
+
+        function release(event) {
+            if (!pointerActive) return;
+            pointerActive = false;
+            if (event && event.pointerType !== 'touch') return; // mouse settles on leave
+            rest();
+        }
+
+        card.addEventListener('pointerup', release);
+        card.addEventListener('pointercancel', release);
         card.addEventListener('pointerleave', function (event) {
             if (event.pointerType === 'touch') return;
-            move(58, 28, 0);
+            if (pointerActive) return;
+            rest();
         });
+
+        /* Device tilt. iOS gates the sensor behind a gesture, so the
+           first press on the card asks; elsewhere listening is free. */
+        function onOrient(event) {
+            if (pointerActive) return;
+            if (event.gamma == null && event.beta == null) return;
+            sensorSeen = true;
+            var gamma = clamp(event.gamma || 0, -30, 30);   // left/right
+            var beta = event.beta == null ? 55 : event.beta; // front/back
+            var betaOffset = clamp((beta - 55) * 0.75, -30, 30);
+            target.ry = gamma / 30 * MAX_TILT;
+            target.rx = -betaOffset / 30 * MAX_TILT;
+            target.sx = clamp(50 + gamma * 1.4, 6, 94);
+            target.sy = clamp(30 + betaOffset * 0.9, 8, 92);
+            schedule();
+        }
+
+        var sensorListening = false;
+        function listenForTilt() {
+            if (sensorListening || !window.DeviceOrientationEvent) return;
+            sensorListening = true;
+            window.addEventListener('deviceorientation', onOrient,
+                { passive: true });
+        }
+
+        var asked = false;
+        function askForSensor() {
+            if (asked || !window.DeviceOrientationEvent) return;
+            asked = true;
+            if (typeof window.DeviceOrientationEvent.requestPermission ===
+                    'function') {
+                window.DeviceOrientationEvent.requestPermission()
+                    .then(function (state) {
+                        if (state === 'granted') listenForTilt();
+                    })
+                    .catch(function () { /* pointer tilt still works */ });
+            } else {
+                listenForTilt();
+            }
+        }
+
+        if (!(window.DeviceOrientationEvent &&
+                typeof window.DeviceOrientationEvent.requestPermission ===
+                    'function')) {
+            listenForTilt();
+        }
     }
 
     /* --- Download ---------------------------------------------------- */
@@ -148,16 +234,21 @@
         canvas.width = width;
         canvas.height = height;
         var ctx = canvas.getContext('2d');
-        var surface = cssVar('--surface', '#111820');
-        var surface2 = cssVar('--surface-2', '#1a232e');
-        var text = cssVar('--text', '#eef3f8');
-        var muted = cssVar('--muted', '#94a3b3');
-        var border = cssVar('--border-soft', 'rgba(255,255,255,.12)');
+        var cardStyle = window.getComputedStyle(card);
+        function cardVar(name, fallback) {
+            return (cardStyle.getPropertyValue(name) || '').trim() || fallback;
+        }
+        // The saved image keeps the card's own metal, ink and tier colour.
+        var surface = cardVar('--canvas-a', cssVar('--surface', '#111820'));
+        var surface2 = cardVar('--canvas-b', cssVar('--surface-2', '#1a232e'));
+        var text = cardVar('--card-ink', cssVar('--text', '#eef3f8'));
+        var muted = cardVar('--card-ink-soft', cssVar('--muted', '#94a3b3'));
+        var border = cardVar('--card-line', cssVar('--border-soft', 'rgba(255,255,255,.12)'));
         var accent = cssVar('--accent', '#6ee7b7');
         var star = cssVar('--star', '#f5c451');
         var tagEl = card.querySelector('.profile-card-tag');
         var tierName = bodyText(tagEl, 'Climber card').toUpperCase();
-        var tierColor = tagEl ? window.getComputedStyle(tagEl).color : accent;
+        var tierColor = cardVar('--tier-color', accent);
         var shineEl = card.querySelector('.profile-card-shine');
         var tierShine = shineEl
             ? (parseFloat(window.getComputedStyle(shineEl).opacity) || 0)
@@ -229,7 +320,7 @@
         ctx.fillStyle = text;
         ctx.fillText('summit', pad, 78);
         var summitWidth = ctx.measureText('summit').width;
-        ctx.fillStyle = accent;
+        ctx.fillStyle = tierColor;
         ctx.fillText('_map', pad + summitWidth, 78);
 
         ctx.font = '700 17px ' + display;
@@ -261,7 +352,7 @@
                 avatarRadius);
         if (!drewImage) {
             var initial = bodyText(identity, '?').charAt(0).toUpperCase();
-            ctx.fillStyle = accent;
+            ctx.fillStyle = text;
             ctx.font = '800 68px ' + display;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -376,7 +467,7 @@
             ctx.fillStyle = muted;
             ctx.font = '600 18px ' + body;
             ctx.fillText(rank.label, rankX + 17, rankY + 28);
-            ctx.fillStyle = star;
+            ctx.fillStyle = text;
             ctx.font = '700 18px ' + body;
             ctx.fillText(rank.value, rankX + 17 + labelWidth + 12, rankY + 28);
             rankX += pillWidth + 12;
@@ -402,7 +493,8 @@
     }
 
     function downloadCard(button) {
-        var cardEl = button.closest('.profile-card') ||
+        var wrap = button.closest('.climber-card-wrap');
+        var cardEl = (wrap && wrap.querySelector('.profile-card')) ||
             document.querySelector('.profile-card');
         if (!cardEl) return;
         var username = (button.dataset.cardUser || 'climber')

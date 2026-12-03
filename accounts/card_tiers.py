@@ -1,7 +1,7 @@
-"""All-time points turn the climber card from paper into foil.
+"""All-time points turn the climber card from paper into a trophy.
 
 The thresholds are deliberately generous at the bottom and steep at the
-top.  Aurora is the year card: two walls x twelve monthly sets x about
+top. Diamond is the year card: two walls x twelve monthly sets x about
 34 climbs = 816 climbs; three quarters is 612; at the live average of
 about 326 points a send that lands at roughly 200,000 points.
 """
@@ -11,49 +11,49 @@ CARD_TIERS = (
         "key": "chalk",
         "name": "Chalk",
         "min_points": 0,
-        "blurb": "Plain paper. Every card starts here.",
+        "blurb": "Plain matte paper. Every card starts here.",
     },
     {
-        "key": "tape",
-        "name": "Tape",
+        "key": "slate",
+        "name": "Slate",
         "min_points": 1000,
-        "blurb": "A first glint of white foil.",
+        "blurb": "Dark stone with a first, quiet sheen.",
     },
     {
         "key": "granite",
         "name": "Granite",
         "min_points": 4000,
-        "blurb": "Cool stone speckle.",
+        "blurb": "Speckled rock. Heavy, cool and built to last.",
     },
     {
         "key": "bronze",
         "name": "Bronze",
         "min_points": 10000,
-        "blurb": "Warm copper foil.",
+        "blurb": "Warm brushed metal with a copper glow.",
     },
     {
         "key": "silver",
         "name": "Silver",
         "min_points": 20000,
-        "blurb": "Bright silver foil.",
+        "blurb": "Bright chrome. The light really moves.",
     },
     {
         "key": "gold",
         "name": "Gold",
         "min_points": 35000,
-        "blurb": "Gold foil and a warm glow.",
+        "blurb": "Radiant gold foil, unmistakable in the light.",
+    },
+    {
+        "key": "platinum",
+        "name": "Platinum",
+        "min_points": 90000,
+        "blurb": "Pale precious metal with an icy iridescent edge.",
     },
     {
         "key": "diamond",
         "name": "Diamond",
-        "min_points": 90000,
-        "blurb": "Icy facets and sparkle.",
-    },
-    {
-        "key": "aurora",
-        "name": "Aurora",
         "min_points": 200000,
-        "blurb": "Iridescent, alive, the year card.",
+        "blurb": "Faceted, prismatic, alive. The year card.",
     },
 )
 
