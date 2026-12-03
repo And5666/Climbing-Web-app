@@ -357,7 +357,6 @@
     var formError = $('spray-form-error');
     var nameInput = $('spray-name');
     var gradeSelect = $('spray-grade');
-    var statusSelect = $('spray-status');
     var descriptionInput = $('spray-description');
     var formHolds = $('spray-form-holds');
     var formHint = $('spray-form-hint');
@@ -632,7 +631,23 @@
         if (panelBody) {
             panelBody.scrollTop = name === 'list' ? listScrollTop : 0;
         }
-        if (name === 'detail') updateDetailNav();
+        if (name === 'detail') {
+            // Opening the sheet must never flash the previous climb's
+            // grade: if the DOM is for another climb (or nothing), show
+            // the skeleton until the right one arrives.
+            var shown = detailEl &&
+                detailEl.getAttribute('data-detail-id');
+            if (detailEl && String(shown || '') !== String(selectedId || '')) {
+                if (selectedId) {
+                    detailEl.innerHTML = detailSkeletonHtml();
+                    detailEl.removeAttribute('data-detail-id');
+                    loadDetail(selectedId);
+                } else {
+                    detailEl.innerHTML = '';
+                }
+            }
+            updateDetailNav();
+        }
     }
 
     function filterState() {
@@ -2059,7 +2074,10 @@
         selectedDetail = detail;
         var wasFocused = detailEl && detailEl.contains(document.activeElement);
         var entries = applyDetailVisuals(detail);
-        if (detailEl) detailEl.innerHTML = detailHtml(detail);
+        if (detailEl) {
+            detailEl.innerHTML = detailHtml(detail);
+            detailEl.setAttribute('data-detail-id', String(id));
+        }
         updateDetailNav();
         if (detailEl) {
             var heading = detailEl.querySelector('h3');
@@ -2143,7 +2161,10 @@
             return;
         }
         var skeleton = detailSkeletonHtml();
-        if (detailEl) detailEl.innerHTML = skeleton;
+        if (detailEl) {
+            detailEl.innerHTML = skeleton;
+            detailEl.removeAttribute('data-detail-id');
+        }
         loadDetail(id);
     }
 
@@ -2668,7 +2689,7 @@
             grade: gradeSelect ? gradeSelect.value : '',
             styles: selectedStyles.slice().sort(),
             description: descriptionInput ? descriptionInput.value : '',
-            status: statusSelect ? statusSelect.value : '',
+            status: '',
             roles: roles,
         });
     }
@@ -2850,9 +2871,6 @@
                 descriptionInput.value = typeof detail.description === 'string' ?
                     detail.description : '';
             }
-            if (statusSelect) {
-                statusSelect.value = detail.status === 'published' ? 'published' : 'draft';
-            }
             selectedStyles = asArray(detail.styles).length
                 ? detail.styles.slice()
                 : (detail.style ? [detail.style] : []);
@@ -2867,7 +2885,6 @@
             if (descriptionInput) descriptionInput.value = '';
             selectedStyles = [];
             renderStylePicker();
-            if (statusSelect) statusSelect.value = 'draft';
             syncUrl(null);
             clearBoardLighting();
             highlightCards();
@@ -3071,8 +3088,10 @@
     function onFormSubmit(event) {
         event.preventDefault();
         var submitter = event.submitter;
+        // The button is the status: Save draft keeps it private,
+        // Publish puts it on the wall. No separate visibility control.
         var status = (submitter && submitter.getAttribute('data-save-status')) ||
-            (statusSelect ? statusSelect.value : 'draft');
+            'draft';
         saveProblem(status === 'published' ? 'published' : 'draft', submitter);
     }
 

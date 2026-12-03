@@ -103,6 +103,21 @@
 
 ## Unreleased notes
 
+- Spray grades get their own ladder: green, lime, chartreuse, gold,
+  amber, coral, pink, magenta, purple, indigo, blue for V0–V10. The
+  circuit's orange-to-black palette is untouched on the map and boards;
+  it just stopped bleeding into the spray wall.
+- The spray problem form drops the Visibility dropdown. Save draft and
+  Publish already say what happens, so the extra control is gone.
+- The climbs sheet clears a stale climb before it opens, so it no longer
+  flashes the last problem's grade while the new one loads.
+- The search row in the climbs sheet is pulled over the sheet padding
+  and stuck to the top of the scroll area: cards can no longer peek
+  above it while scrolling.
+- A climber's recent sends in the leaderboard popup now wear the climb's
+  own tape colour rather than the grade ladder, with black or white
+  text picked for the tape.
+- Service worker cache v42.
 - Climber cards have eight metals now: Chalk, Slate, Granite, Bronze,
   Silver, Gold, Platinum and Diamond. Points thresholds are unchanged
   (the old Tape is now Slate, and Aurora is Diamond with Platinum

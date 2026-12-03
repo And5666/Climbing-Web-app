@@ -17,6 +17,7 @@ from accounts.card_tiers import tier_for_points
 
 from .forms import SignupForm
 from .models import (
+    colour_text_on,
     Ascent,
     Climb,
     ClimbSet,
@@ -513,7 +514,8 @@ def set_user_sends_api(request, set_id, username):
         "set": climb_set.label,
         "sends": [{
             "climb": a.climb.name or a.climb.colour_name,
-            "colour": a.climb.colour,
+            "colour": a.climb.colour_hex,
+            "colour_ink": colour_text_on(a.climb.colour),
             "grade": a.climb.display_grade,
             "tries": a.tries,
             "points": a.points,
@@ -1685,7 +1687,7 @@ def manifest_view(request):
 
 
 SERVICE_WORKER_JS = """\
-const CACHE = "summit-map-v41";
+const CACHE = "summit-map-v42";
 // only cache static files from our own site. never cache html because
 // it might have someones private data. skip non get and other origins
 self.addEventListener("install", (event) => {

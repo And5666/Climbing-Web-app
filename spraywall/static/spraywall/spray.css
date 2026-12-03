@@ -4363,3 +4363,96 @@ body:has(#spray-attempts:not([hidden])) #install-nudge {
 }
 
 .spray-new-sheet:hover { border-color: var(--accent); }
+
+/* --- Spray grade colours --------------------------------------------- */
+
+/* The circuit palette runs orange to black, which on a spray wall reads
+   as one long red smear. The spray board gets its own ladder: a full
+   sweep from green through gold, coral, magenta, violet and blue, so
+   neighbouring grades are still neighbours but never the same colour.
+   The map and the circuit boards keep their printed palette. */
+.spray-grade-badge.grade-color.grade-v0,
+.spray-climb-grade.grade-color.grade-v0,
+.spray-detail-grade.grade-color.grade-v0 {
+    --grade-color: #37b24d;
+    --grade-ink: #141414;
+}
+.spray-grade-badge.grade-color.grade-v1,
+.spray-climb-grade.grade-color.grade-v1,
+.spray-detail-grade.grade-color.grade-v1 {
+    --grade-color: #74b816;
+    --grade-ink: #141414;
+}
+.spray-grade-badge.grade-color.grade-v2,
+.spray-climb-grade.grade-color.grade-v2,
+.spray-detail-grade.grade-color.grade-v2 {
+    --grade-color: #c2c51c;
+    --grade-ink: #141414;
+}
+.spray-grade-badge.grade-color.grade-v3,
+.spray-climb-grade.grade-color.grade-v3,
+.spray-detail-grade.grade-color.grade-v3 {
+    --grade-color: #f2b705;
+    --grade-ink: #141414;
+}
+.spray-grade-badge.grade-color.grade-v4,
+.spray-climb-grade.grade-color.grade-v4,
+.spray-detail-grade.grade-color.grade-v4 {
+    --grade-color: #f27f0c;
+    --grade-ink: #141414;
+}
+.spray-grade-badge.grade-color.grade-v5,
+.spray-climb-grade.grade-color.grade-v5,
+.spray-detail-grade.grade-color.grade-v5 {
+    --grade-color: #ef5f2a;
+    --grade-ink: #141414;
+}
+.spray-grade-badge.grade-color.grade-v6,
+.spray-climb-grade.grade-color.grade-v6,
+.spray-detail-grade.grade-color.grade-v6 {
+    --grade-color: #e8425a;
+    --grade-ink: #141414;
+}
+.spray-grade-badge.grade-color.grade-v7,
+.spray-climb-grade.grade-color.grade-v7,
+.spray-detail-grade.grade-color.grade-v7 {
+    --grade-color: #c2255c;
+    --grade-ink: #ffffff;
+}
+.spray-grade-badge.grade-color.grade-v8,
+.spray-climb-grade.grade-color.grade-v8,
+.spray-detail-grade.grade-color.grade-v8 {
+    --grade-color: #862e9c;
+    --grade-ink: #ffffff;
+}
+.spray-grade-badge.grade-color.grade-v9,
+.spray-climb-grade.grade-color.grade-v9,
+.spray-detail-grade.grade-color.grade-v9 {
+    --grade-color: #5f3dc4;
+    --grade-ink: #ffffff;
+}
+.spray-grade-badge.grade-color.grade-v10,
+.spray-climb-grade.grade-color.grade-v10,
+.spray-detail-grade.grade-color.grade-v10 {
+    --grade-color: #1864ab;
+    --grade-ink: #ffffff;
+}
+
+/* The climbs list scrolls under its own search row. The row is pulled
+   out over the sheet padding so nothing can peek above it: no half
+   card sliding under the search box. */
+@media (max-width: 999px) {
+    .spray-panel-body { padding: 0 0.75rem 1rem; }
+    .spray-view { padding-top: 0.6rem; }
+    .spray-view[data-view="list"] { padding-top: 0; }
+
+    .spray-list-bar {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        margin: 0 -0.75rem;
+        padding: 0.6rem 0.75rem 0.55rem;
+        background: var(--surface);
+        box-shadow: 0 1px 0 var(--border-soft);
+    }
+}
