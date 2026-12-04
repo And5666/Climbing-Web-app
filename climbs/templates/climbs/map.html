@@ -853,6 +853,46 @@
             });
         })();
 
+        // A send-log link: ?focus=<id> centres the board on that climb's
+        // marker and rings it, without opening the climb sheet.
+        (() => {
+            const m = /[?&]focus=(\d+)/.exec(location.search);
+            if (!m) return;
+            const marker = document.querySelector(
+                '.climb-marker[data-climb-id="' + m[1] + '"]');
+            if (!marker) return;
+            if (marker.style.display === 'none') {
+                markerFilter = 'all';
+                gradeFilter = 'all';
+                applyMarkerFilter();
+            }
+            const dot = marker.querySelector('.climb-dot');
+            if (!dot) return;
+            const cx = parseFloat(dot.getAttribute('cx'));
+            const cy = parseFloat(dot.getAttribute('cy'));
+            const ring = document.createElementNS(
+                'http://www.w3.org/2000/svg', 'circle');
+            ring.setAttribute('class', 'climb-focus-ring');
+            ring.setAttribute('cx', String(cx));
+            ring.setAttribute('cy', String(cy));
+            ring.setAttribute('r', '15');
+            marker.insertBefore(ring, dot);
+            marker.classList.add('is-focused');
+            window.requestAnimationFrame(() => {
+                const content = document.getElementById('map-content');
+                if (!content) return;
+                const layer = document.getElementById('climb-layer');
+                const box = layer && layer.viewBox && layer.viewBox.baseVal;
+                const w = box && box.width ? box.width : 256;
+                const h = box && box.height ? box.height : 512;
+                const scale = Math.max(
+                    (mapZoom.getMinScale ? mapZoom.getMinScale() : 0.2) * 2.4,
+                    0.55);
+                mapZoom.centerOn(cx / w * content.offsetWidth,
+                                 cy / h * content.offsetHeight, scale);
+            });
+        })();
+
         // Deep link from the leaderboard stats: ?climb=<id> opens its
         // sheet without moving the board.
         (() => {

@@ -271,14 +271,15 @@
             {% if recent %}
                 <div class="stats-recent">
                     {% for ascent in recent %}
-                        <div class="stats-recent-row">
+                        <a class="stats-recent-row" href="{% url 'climbs:map' %}?focus={{ ascent.climb.id }}"
+                           title="Show {{ ascent.climb.name|default:ascent.climb.colour_name }} on the map">
                             <time datetime="{{ ascent.logged_at|date:'c' }}">{{ ascent.logged_at|date:"d/m/Y" }}</time>
                             <span class="grade-pill {{ ascent.climb.tag_class }}">{{ ascent.climb.grade }}</span>
                             <span class="stats-recent-name">{{ ascent.climb.name|default:ascent.climb.colour_name }}</span>
                             <span class="stats-recent-wall">{{ ascent.climb.get_wall_display }}</span>
                             <span class="stats-recent-tries">{% if ascent.tries >= 5 %}5+ tries{% else %}{{ ascent.tries }} try{{ ascent.tries|pluralize:"es" }}{% endif %}</span>
                             <span class="stats-recent-points">{{ ascent.points }} pts</span>
-                        </div>
+                        </a>
                     {% endfor %}
                 </div>
             {% else %}

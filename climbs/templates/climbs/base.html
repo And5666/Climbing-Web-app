@@ -374,9 +374,14 @@
                                     const tagClass = TAGS.includes(s.tag)
                                         ? ' tag-' + s.tag : ' tag-mystery';
                                     const date = (s.time || '').split(' ')[0];
-                                    return '<div class="climber-send' +
+                                    // Each send jumps to its marker on the
+                                    // map; focus=1 highlights it instead of
+                                    // opening the climb sheet.
+                                    return '<a class="climber-send' +
                                         (extra ? ' climber-send-extra' : '') + '"' +
-                                        (extra ? ' hidden' : '') + '>' +
+                                        (extra ? ' hidden' : '') +
+                                        ' href="/?focus=' + s.id + '"' +
+                                        ' title="Show ' + esc(s.climb) + ' on the map">' +
                                         '<span class="grade-pill' + tagClass + '">' +
                                         esc(s.grade) + '</span>' +
                                         '<span class="climber-send-main">' +
@@ -384,7 +389,7 @@
                                         '<span>' + triesWord(s.tries) + ' · ' +
                                         esc(date) + '</span></span>' +
                                         '<span class="climber-send-points">' +
-                                        s.points + ' pts</span></div>';
+                                        s.points + ' pts</span></a>';
                                 };
                                 const rows = sends.map(
                                     (s, index) => sendRow(s, index >= visible)).join('');

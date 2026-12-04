@@ -41,6 +41,13 @@
             card.style.setProperty('--shine-y', current.sy.toFixed(1) + '%');
             card.style.setProperty(
                 '--shine-tilt', (current.ry * 0.8).toFixed(2) + 'deg');
+            // How hard the card is turned, 0..1: the granite glints use
+            // it so the specks only sparkle when the stone is moved.
+            var strength = Math.min(1,
+                (Math.abs(current.rx) + Math.abs(current.ry)) / (MAX_TILT * 1.3));
+            card.style.setProperty('--tilt-strength', strength.toFixed(3));
+            card.style.setProperty(
+                '--glint-opacity', (0.1 + strength * 0.9).toFixed(3));
         }
 
         function settled() {

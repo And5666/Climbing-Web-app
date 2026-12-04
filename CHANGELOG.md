@@ -103,6 +103,19 @@
 
 ## Unreleased notes
 
+- A send in a climber's popup and in Stats is a link again: it opens the
+  map centred on that climb's marker with a pulsing ring, without
+  opening the climb sheet. The new `?focus=<id>` deep link does it.
+- Slate's shine is turned down again; it was reading brighter than the
+  metal above it.
+- Granite is simplified and procedural: a pale stone base, one tiled
+  field of randomly placed crystals, and a separate glint field masked
+  to the moving highlight that brightens as the card tilts. No photo.
+- Platinum gains an engraved inner frame with four studs, marking it as
+  the card above silver.
+- The card shine moved from calc() gradients to positioned background
+  tiles, which also keeps the WeasyPrint render test working.
+- Service worker cache v47.
 - The card drops the tier name printed twice: the corner tag is gone and
   the footer still says "Gold card".
 - Recent sends in Stats and in a climber's popup use the climb's tag
