@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.4.1
+
+- The profile page is just Profile now, and it is ordered by what people
+  come for: the card, then sharing it, then the collection, then the
+  account. The "move your phone" hint and the Diamond year-card note are
+  gone.
+- Sharing the card is a lit share dock under the card: native share
+  where the browser has it, a copied link where it does not, and the
+  invite sheet one tap away. The old Invite section at the foot of the
+  page is gone.
+- The leaderboard podium sits level again — first, second and third are
+  one height — but first place keeps the weight: a gold rim, the gold
+  number, the bigger face and the gold medal.
+- The Main Wall / The Cave switch is a full-width two-up switch on its
+  own row, with climb counts on each side, so it reads as the control
+  that changes the whole board.
+- Card pass: the diamond's bands are hue variables driven by the viewing
+  angle, so its blue, lilac and pink slide at different rates as the
+  card turns. Both its speck fields are masked to the reflection. The
+  granite crystals are denser, crisper and brighter. Platinum loses its
+  blue centre, silver loses its baked chrome bands — its shading now
+  comes only from the tilt — and gold is unchanged.
+- A send link's ring on the map arrives once and is dismissed by the
+  first touch; it no longer pulses, and the marker keeps its own border.
+- Spray wall, light themes: a lit climb now sits under a sheet of
+  tracing paper. The wall is washed back behind a white veil and the
+  climb is drawn on top at full strength, with a heavy white cut-out
+  ring on every hold it uses, so a problem reads as a set of holds
+  instead of a few thin outlines among 400 others. Dark themes keep
+  their existing dim.
+- Spray wall: no flash of a second surface behind the climb popup when
+  it opens or closes on the board.
+- Summit v1.4.1. Service worker cache v52.
+
 ## 1.4.0
 
 - New app shell: a desktop app bar and a five-item phone tab bar
@@ -100,8 +134,6 @@
   card for the set highlights and grade spread. Empty boards explain
   themselves.
 - Service worker cache v21.
-
-## Unreleased notes
 
 - The card shine is calculated now, not a blob. JS puts a point light
   and the eye over the card's plane, samples the specular over the face

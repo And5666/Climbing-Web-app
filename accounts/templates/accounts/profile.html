@@ -1,24 +1,48 @@
 {% extends "climbs/base.html" %}
 {% load static humanize %}
 
-{% block title %}Settings{% endblock %}
+{% block title %}Profile{% endblock %}
 
 {% block content %}
 <div class="settings-page">
     <header class="settings-head">
         <div>
             <span class="page-eyebrow">Your account</span>
-            <h1 class="page-title">Settings</h1>
-            <p class="page-sub">Profile, appearance and account.</p>
+            <h1 class="page-title">Profile</h1>
+            <p class="page-sub">Your card, your season and your account.</p>
         </div>
         <div class="settings-head-actions">
+            {% if user.is_staff %}
+                <a class="btn btn-sm btn-secondary" href="{% url 'climbs:climb-admin' %}">Admin</a>
+            {% endif %}
             <a class="btn btn-sm btn-secondary" href="{% url 'climbs:leaderboard' %}">Leaderboard</a>
             <a class="btn btn-sm" href="{% url 'accounts:stats' %}">Full stats</a>
         </div>
     </header>
 
     {% include "accounts/_profile_card.html" with card_user=user total_sends=total_sends total_points=total_points best_grade=best_grade rank_lines=rank_lines card_tier=card_tier is_owner=True %}
-    <p class="profile-card-hint">Move your phone — or drag the card — and the light follows. On iPhone, tap the card once to switch motion on.</p>
+
+    {% comment %}
+        Sharing first: this is the page where people come to show the
+        card off, so the two actions that do it sit directly under it,
+        not buried in an "Invite" section near the bottom.
+    {% endcomment %}
+    <section class="share-dock" aria-labelledby="share-dock-title">
+        <span class="share-dock-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 13.4 7.2 4.2M15.6 6.4l-7.2 4.2"/></svg>
+        </span>
+        <div class="share-dock-copy">
+            <h2 id="share-dock-title">Share your card</h2>
+            <p>Your card page is public. Send the link, or show the QR at the wall.</p>
+        </div>
+        <div class="share-dock-actions">
+            <button class="btn btn-md share-dock-btn" id="share-card-btn" type="button"
+                    data-share-url="{% url 'accounts:climber-card' user.username %}">Share card</button>
+            <button class="btn btn-md btn-secondary share-dock-btn" data-invite-open type="button">Invite</button>
+        </div>
+        <p class="share-dock-note" id="share-card-note" role="status" aria-live="polite"></p>
+        <a class="share-dock-link" href="{% url 'accounts:climber-card' user.username %}">See what other climbers see →</a>
+    </section>
 
     <section class="card card-collection" aria-labelledby="card-collection-title">
         <div class="card-collection-head">
@@ -42,22 +66,29 @@
                 </article>
             {% endfor %}
         </div>
-        <p class="card-collection-note">Diamond is the year card — about three quarters of every set for twelve months.</p>
     </section>
 
     <section class="card profile-sheet">
-        {% if user.is_staff %}
-            <p class="stats-link"><a class="btn btn-md btn-secondary" href="{% url 'climbs:climb-admin' %}">Admin tools</a></p>
-        {% endif %}
-
-        <div class="sheet-section" id="invite-section">
-            <h3>Invite a climber</h3>
-            <p class="muted">Send the link to someone who climbs here.</p>
-            <button class="btn btn-md btn-secondary" data-invite-open type="button">Share Summit Map</button>
+        <div class="sheet-section" id="profile-photo">
+            <h3>Your details</h3>
+            <form method="post" action="{% url 'accounts:profile-update' %}" enctype="multipart/form-data" id="profile-form">
+                {% csrf_token %}
+                <label for="id_username">Username</label>
+                {{ profile_form.username }}
+                <label for="id_avatar">Profile picture</label>
+                <div class="avatar-pick-row">
+                    <button type="button" class="btn btn-md btn-secondary avatar-pick" id="avatar-pick">Choose picture</button>
+                    {{ profile_form.avatar }}
+                    {{ profile_form.remove_avatar }}
+                    <button type="button" class="btn btn-md btn-secondary avatar-unpick" id="avatar-remove"{% if user.avatar %} data-stored="1"{% else %} hidden{% endif %}>Remove photo</button>
+                </div>
+                <p class="muted" id="avatar-note">Square JPG, PNG or GIF — shrunk to 256px on your phone before upload.</p>
+                <button class="btn btn-md" type="submit">Save profile</button>
+            </form>
         </div>
 
         <div class="sheet-section">
-            <h3>Display</h3>
+            <h3>Appearance</h3>
             <p class="muted">Theme applies instantly and is saved on this device.</p>
             <div class="theme-toggle" role="group" aria-label="Colour theme">
                 <button type="button" class="btn btn-md theme-btn" data-theme-set="abyss" aria-pressed="true">Abyss</button>
@@ -87,24 +118,6 @@
             {% if user.install_prompt_dismissed %}
                 <p><button class="btn btn-sm btn-secondary" id="install-remind-again" type="button">Show install reminders again</button></p>
             {% endif %}
-        </div>
-
-        <div class="sheet-section" id="profile-photo">
-            <h3>Profile</h3>
-            <form method="post" action="{% url 'accounts:profile-update' %}" enctype="multipart/form-data" id="profile-form">
-                {% csrf_token %}
-                <label for="id_username">Username</label>
-                {{ profile_form.username }}
-                <label for="id_avatar">Profile picture</label>
-                <div class="avatar-pick-row">
-                    <button type="button" class="btn btn-md btn-secondary avatar-pick" id="avatar-pick">Choose picture</button>
-                    {{ profile_form.avatar }}
-                    {{ profile_form.remove_avatar }}
-                    <button type="button" class="btn btn-md btn-secondary avatar-unpick" id="avatar-remove"{% if user.avatar %} data-stored="1"{% else %} hidden{% endif %}>Remove photo</button>
-                </div>
-                <p class="muted" id="avatar-note">Square JPG, PNG or GIF — shrunk to 256px on your phone before upload.</p>
-                <button class="btn btn-md" type="submit">Save profile</button>
-            </form>
         </div>
 
         <div class="sheet-section">
@@ -399,6 +412,39 @@
         });
     }
     paintAvatar();
+</script>
+<script>
+    // Share the card: the native sheet where it exists, a copied link
+    // where it doesn't, and the raw link on screen if the clipboard is
+    // blocked (plain http on a LAN address has no clipboard access).
+    (function () {
+        const btn = document.getElementById('share-card-btn');
+        const note = document.getElementById('share-card-note');
+        if (!btn) return;
+        const url = new URL(btn.dataset.shareUrl || '/', location.origin).href;
+        if (!btn.dataset.shareUrl) return;
+        btn.addEventListener('click', async function () {
+            try {
+                if (navigator.share) {
+                    await navigator.share({
+                        title: 'My Summit Map card',
+                        text: 'My climber card on Summit Map',
+                        url: url
+                    });
+                    if (note) note.textContent = 'Shared.';
+                    return;
+                }
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(url);
+                    if (note) note.textContent = 'Card link copied.';
+                    return;
+                }
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+            }
+            if (note) note.textContent = url;
+        });
+    })();
 </script>
 <script>
     // Profile card: jump from the avatar to the editable photo controls.

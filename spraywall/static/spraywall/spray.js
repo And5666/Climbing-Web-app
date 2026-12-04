@@ -471,6 +471,11 @@
     var listScrollTop = 0;
     var panelOpen = false;
     var panelReturnFocus = null;
+    // Keep the sheet's JS timing in step with its transition in spray.css:
+    // the transform/visibility pair runs for 280ms, so the panel must not be
+    // display:none'd, nor its content swapped, until that slide has finished.
+    var SHEET_MS = 280;
+    var sheetCloseTimer = 0;
 
     var deepLinkId = (function () {
         var match = /[?&]problem=(\d+)/.exec(location.search);
@@ -587,6 +592,40 @@
             panel.removeAttribute('aria-hidden');
         }
         if ('inert' in panel) panel.inert = !!hidden;
+    }
+
+    function showScrim() {
+        // The backdrop is its own surface, so it has to move with the sheet
+        // rather than pop on the frame before it. Fading the scrim over the
+        // same duration keeps the wall dimming in step with the slide-up; the
+        // stylesheet only toggles its display, so the opacity is set here.
+        if (!scrim) return;
+        var wasHidden = scrim.hidden;
+        scrim.hidden = false;
+        if (wasHidden) {
+            scrim.style.transition = 'none';
+            scrim.style.opacity = '0';
+            void scrim.offsetWidth;   // flush the transparent first frame
+        }
+        scrim.style.transition = 'opacity ' + SHEET_MS +
+            'ms cubic-bezier(0.32, 0.72, 0.35, 1)';
+        scrim.style.opacity = '1';
+    }
+
+    function fadeScrimOut() {
+        // Fade instead of hiding: hiding on the first frame of the close made
+        // the map snap bright underneath a sheet that was still sliding away.
+        if (!scrim) return;
+        scrim.style.transition = 'opacity ' + SHEET_MS +
+            'ms cubic-bezier(0.32, 0.72, 0.35, 1)';
+        scrim.style.opacity = '0';
+    }
+
+    function clearScrim() {
+        if (!scrim) return;
+        scrim.hidden = true;
+        scrim.style.transition = '';
+        scrim.style.opacity = '';
     }
 
     function panelTitleFor(name) {
@@ -723,6 +762,11 @@
         if (!panel) return;
         if (opener) panelReturnFocus = opener;
         panelOpen = true;
+        if (sheetCloseTimer) {
+            clearTimeout(sheetCloseTimer);
+            sheetCloseTimer = 0;
+        }
+        document.body.classList.remove('spray-sheet-closing');
         if (isDesktop()) {
             setPanelHidden(false);
             panel.hidden = false;
@@ -733,24 +777,45 @@
         panel.hidden = false;
         void panel.offsetHeight;   // let the slide-up transition run
         panel.classList.add('open');
-        if (scrim) scrim.hidden = false;
+        showScrim();
         syncSheetTrigger();
     }
 
     function closePanel() {
         if (!panel) return;
         if (isDesktop()) { panelOpen = true; return; }
-        if (viewName !== 'list') setView('list');
+        // Freeze the sheet's content while it slides away. This used to set
+        // the view back to the climbs list before removing .open, so the list
+        // — a taller, fully populated surface — was painted inside the sheet
+        // for the whole 280ms dismissal: a second sheet flashing where the
+        // climb popup had been. The reset now happens once it is off screen.
+        var closingView = viewName;
+        var wasVisible = !panel.hidden;
         panelOpen = false;
         panel.classList.remove('open');
-        if (scrim) scrim.hidden = true;
+        if (wasVisible) {
+            // The app tab bar is z-index 140 in the shared stylesheet, above
+            // the sheet's 95: without this it slides up over the sheet's
+            // bottom edge while the sheet is still closing. spray.css parks
+            // it under the sheet for this window.
+            document.body.classList.add('spray-sheet-closing');
+        }
+        fadeScrimOut();
         syncSheetTrigger();
-        window.setTimeout(function () {
-            if (!panelOpen) {
-                panel.hidden = true;
-                setPanelHidden(true);
+        if (sheetCloseTimer) clearTimeout(sheetCloseTimer);
+        sheetCloseTimer = window.setTimeout(function () {
+            sheetCloseTimer = 0;
+            if (panelOpen) return;
+            panel.hidden = true;
+            setPanelHidden(true);
+            document.body.classList.remove('spray-sheet-closing');
+            clearScrim();
+            // Only reset the view if nothing else (the editor, a new sheet)
+            // took over while this sheet was sliding away.
+            if (viewName === closingView && closingView !== 'list') {
+                setView('list');
             }
-        }, 240);
+        }, SHEET_MS + 20);
     }
 
     function openSheetFor(view) {
@@ -3266,7 +3331,10 @@
                     closePanel();
                     return;
                 }
-                if (viewName !== 'list') {
+                // A sheet that is already sliding away keeps its content until
+                // it is gone (see closePanel); don't swap the view underneath
+                // it on a second Escape.
+                if (viewName !== 'list' && !sheetCloseTimer) {
                     setView('list');
                     focusListTarget();
                     return;

@@ -10,7 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://summit.andw.net"><b>summit.andw.net</b></a>
+  <a href="https://summit.andw.net"><b>summit.andw.net</b></a><br>
+  <sub>Current release: <b>v1.4.1</b></sub>
 </p>
 
 <p align="center">
@@ -50,13 +51,20 @@ and of everyone climbing it.
   Style filters can combine — pick Crimpy and Powerful to see both — and
   the spray wall has its own climber leaderboard. Progress, ratings and
   grade votes are personal; spray problems never enter the circuit
-  leaderboard.
+  leaderboard. On the paper themes a selected problem gets its own
+  misted-board treatment, so the holds of the climb read at a glance.
 - **Board resets that keep history.** Staff upload the new wall SVG in
   Admin, take a new board live, move one back to draft or revert to an old
   board. Climbers switch between the current and old boards; old boards are
   read-only but keep every problem and ascent attached to them.
 - **Your own stats.** Sends, points and best grade over 6 months,
   12 months or all time, per wall.
+- **A climber card.** Eight metals — chalk, slate, granite, bronze,
+  silver, gold, platinum and diamond — earned on all-time circuit
+  points. The card is a physical object: it tilts, a calculated specular
+  reflection sweeps across the face as you turn it, and each metal has
+  its own grain, flecks and colour of light. Your profile page carries
+  the card, the collection, and one tap to share it.
 - **Installable app.** A real PWA — home-screen install with the
   "Install app" button on your profile, plus a QR code and share link on
   the leaderboard.
@@ -73,9 +81,13 @@ and of everyone climbing it.
   <tr>
     <td colspan="2"><img src="docs/screenshots/spray.png" alt="The spray wall with Kilter-style green, cyan, yellow and magenta role rings"></td>
   </tr>
+  <tr>
+    <td><img src="docs/screenshots/profile.png" alt="The profile page: the climber card, sharing it, and the card collection"></td>
+    <td><img src="docs/screenshots/card.png" alt="A diamond climber card with its prismatic foil and specular glints"></td>
+  </tr>
 </table>
 
-<p align="center"><sub>Leaderboard: points, sends and places for each wall &nbsp;·&nbsp; Forum: posts, pins and comments &nbsp;·&nbsp; Spray wall: the selected problem lit in the Kilter role colours, with its style and Share button</sub></p>
+<p align="center"><sub>Leaderboard: points, sends and places for each wall &nbsp;·&nbsp; Forum: posts, pins and comments &nbsp;·&nbsp; Spray wall: the selected problem lit in the Kilter role colours, with its style and Share button &nbsp;·&nbsp; Profile: the card and how to share it &nbsp;·&nbsp; The diamond card</sub></p>
 
 ## Stack
 
@@ -108,7 +120,8 @@ python manage.py runserver
 Then open <http://127.0.0.1:8000>. Debug mode is on by default
 (`DJANGO_DEBUG=True`), so static files and tracebacks just work.
 
-Run the test suite — 200-plus tests across climbs and accounts:
+Run the test suite — 290 tests across the wall, the spray board and
+accounts:
 
 ```sh
 python manage.py test

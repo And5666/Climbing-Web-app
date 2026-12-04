@@ -4454,3 +4454,60 @@ body:has(#spray-attempts:not([hidden])) #install-nudge {
         box-shadow: 0 1px 0 var(--border-soft);
     }
 }
+
+/* ==========================================================================
+   Spray sheet transitions: keep the app's tab bar behind the sheet
+   --------------------------------------------------------------------------
+   The shared tab bar is z-index 140 and the spray sheet 95, so while the two
+   share the screen the tab icons paint as a strip across the bottom of the
+   sheet — another surface over the climb popup for the length of the slide.
+   The sheet is a modal on phones, so nothing should show through it: park
+   the tab bar under it (and under the 90 scrim) while the sheet is open, and
+   for the closing animation via .spray-sheet-closing, which spray.js sets on
+   <body> until the sheet has finished sliding away.
+   ========================================================================== */
+@media (max-width: 999px) {
+    body:has(#spray-panel.open) .tabbar,
+    body.spray-sheet-closing .tabbar {
+        z-index: 80;
+    }
+}
+
+/* ==========================================================================
+   Paper themes: a lit climb sits under a sheet of tracing paper
+   --------------------------------------------------------------------------
+   On the light themes the wall is as bright as the climb, so a problem
+   marked only by its rings disappeared among the other 400 holds. The wall
+   is washed back behind a white veil and the climb is drawn on top of it at
+   full strength, with a heavy white cut-out ring on every hold it uses.
+   The wall itself is untouched: desaturating it turned the hold colours to
+   mud, and fading it left pale ghosts of every hold showing through.
+   Dark themes keep their existing dim, which already reads well.
+   ========================================================================== */
+
+:root:is([data-theme="modern"], [data-theme="blueprint"], [data-theme="clay"], [data-theme="notebook"]) .spray-ring-halo {
+    stroke: #ffffff;
+    stroke-width: calc(8px * var(--spray-ring-scale, 1));
+}
+
+:root:is([data-theme="modern"], [data-theme="blueprint"], [data-theme="clay"], [data-theme="notebook"]) .spray-ring-colour {
+    stroke-width: calc(3.4px * var(--spray-ring-scale, 1));
+}
+
+:root:is([data-theme="modern"], [data-theme="blueprint"], [data-theme="clay"], [data-theme="notebook"]) .spray-wall.is-lighting {
+    opacity: 1;
+    filter: none;
+}
+
+:root:is([data-theme="modern"], [data-theme="blueprint"], [data-theme="clay"], [data-theme="notebook"]) .spray-wall.is-lighting::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #ffffff;
+    opacity: 0.58;
+    pointer-events: none;
+}
+
+:root:is([data-theme="modern"], [data-theme="blueprint"], [data-theme="clay"], [data-theme="notebook"]) .spray-lit-holds {
+    filter: drop-shadow(0 0 3px rgba(255, 255, 255, 1));
+}

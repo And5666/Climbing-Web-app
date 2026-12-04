@@ -7649,6 +7649,108 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
 .settings-head .page-sub { margin-top: 6px; max-width: 46ch; }
 .settings-head-actions { display: flex; gap: 8px; flex-shrink: 0; }
 
+/* --- Share dock ------------------------------------------------------
+   The card is the thing people come to this page to show off, so the
+   two actions that share it sit right under it in a lit panel instead
+   of in an invite section at the foot of the page. */
+.share-dock {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 4px 12px;
+    overflow: hidden;
+    margin: 14px 0 20px;
+    padding: 16px 18px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.1);
+}
+
+/* An accent wash from the top-left, painted rather than mixed so the
+   panel keeps its own surface colour on every theme. */
+.share-dock::before {
+    content: "";
+    position: absolute;
+    inset: -70% -20% auto;
+    height: 200%;
+    background: radial-gradient(52% 120% at 14% 0%,
+        var(--accent), transparent 70%);
+    opacity: 0.18;
+    pointer-events: none;
+}
+
+.share-dock > * { position: relative; }
+
+.share-dock-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-radius: 12px;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16);
+}
+
+.share-dock-icon svg { width: 19px; height: 19px; }
+
+.share-dock-copy { min-width: 0; }
+
+.share-dock-copy h2 {
+    margin: 0 0 2px;
+    font-family: var(--font-display);
+    font-size: 1.02rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+
+.share-dock-copy p {
+    margin: 0;
+    max-width: 48ch;
+    color: var(--muted);
+    font-size: 0.76rem;
+    line-height: 1.4;
+}
+
+.share-dock-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.share-dock-actions .share-dock-btn {
+    flex: 1 1 150px;
+    margin-top: 0;
+}
+
+.share-dock-note {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.72rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.share-dock-note:empty { display: none; }
+
+.share-dock-link {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 0.72rem;
+    text-decoration: none;
+    border-bottom: 1px solid var(--border);
+}
+
+.share-dock-link:hover { color: var(--text); border-color: var(--text); }
+
 .settings-page .profile-sheet {
     padding: 0;
     overflow: hidden;
@@ -7811,9 +7913,15 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
 
 @media (max-width: 640px) {
     .settings-page { width: 100%; padding: 20px 16px 36px; }
-    .settings-head { flex-direction: column; align-items: flex-start; gap: 12px; }
-    .settings-head-actions { width: 100%; }
-    .settings-head-actions .btn { width: 100%; }
+    .settings-head { flex-direction: column; align-items: flex-start; gap: 10px; }
+    /* Compact pills: two full-width blocks under the title read as the
+       page's main actions, and they are not. */
+    .settings-head-actions { width: auto; flex-wrap: wrap; gap: 6px; }
+    .settings-head-actions .btn {
+        width: auto;
+        padding: 0.34rem 0.7rem;
+        font-size: 0.68rem;
+    }
     .settings-page .theme-toggle { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .settings-page .profile-head, .settings-page .profile-stats,
     .settings-page .sheet-section { padding-left: 16px; padding-right: 16px; }
@@ -8134,7 +8242,9 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
 .podium-card.rank-2 { border-color: #b9c3cf; }
 .podium-card.rank-3 { border-color: #c98b5e; }
 
-.podium-card.is-you { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* The me-line above the podium already says which one is you; an
+   outline here just adds a second ring around the gold first place. */
+.podium-card.is-you { outline: none; }
 
 /* The whole podium step is the button, not just the name. */
 .podium-card[role="button"] {
@@ -10269,19 +10379,6 @@ button.profile-card-avatar:focus-visible { outline: 2px solid var(--accent); out
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 .card-tier-tile.is-current .card-tier-tile-state { color: var(--accent); }
-.card-collection-note {
-    margin: 12px 0 0;
-    color: var(--muted);
-    font-size: 0.62rem;
-    line-height: 1.4;
-}
-.profile-card-hint {
-    margin: -5px 2px 14px;
-    color: var(--muted);
-    font-size: 0.64rem;
-    line-height: 1.4;
-}
-
 @media (min-width: 700px) {
     .card-tier-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
@@ -10765,6 +10862,80 @@ button.profile-card-avatar:focus-visible { outline: 2px solid var(--accent); out
     height: 100%;
 }
 
+/* Level, then raise first place a step and give it gold — the same star
+   colour the rest of the app uses for a top rating — rather than a
+   second accent ring, which read like a pressed button. The extra space
+   above the strip means the lifted card never reaches the me-line. */
+.podium-card.place-1,
+.podium-card.place-2,
+.podium-card.place-3 {
+    transform: none;
+}
+
+.ranks-podium { margin-top: 18px; }
+
+/* Eight pixels up: visible as a step, far from the line above. */
+.podium-card.place-1 {
+    transform: translateY(-8px);
+}
+
+@media (max-width: 420px) {
+    .podium-card.place-1 { transform: translateY(-6px); }
+    .ranks-podium { margin-top: 15px; }
+}
+
+.podium-card.rank-1 {
+    border-color: var(--star);
+    background: var(--surface);
+    box-shadow: 0 7px 20px rgba(0, 0, 0, 0.13);
+}
+
+.podium-card.rank-1::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    border-radius: 2px 2px 0 0;
+    background: linear-gradient(90deg,
+        transparent, var(--star) 20%, var(--star) 80%, transparent);
+}
+
+.podium-card.rank-1 .podium-avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 1.02rem;
+    border: 2px solid var(--star);
+}
+
+.podium-card.rank-1 .podium-points {
+    font-size: 1.08rem;
+    color: var(--star);
+}
+
+.podium-card.rank-1 .podium-name { font-weight: 800; }
+
+.podium-card.rank-1 .podium-gap { color: var(--muted); }
+
+.podium-card.rank-1 .podium-medal {
+    width: 21px;
+    height: 21px;
+    font-size: 0.6rem;
+    background: var(--star);
+    color: #16120a;
+}
+
+.podium-card.rank-1 .podium-crown { display: none; }
+
+/* Three giant cards stretched across a desktop board read as three
+   empty boxes; the podium keeps a human width and stays centred. */
+@media (min-width: 760px) {
+    .ranks-podium {
+        max-width: 620px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+}
+
 @media (max-width: 420px) {
     .podium-card.place-1,
     .podium-card.place-2,
@@ -10773,6 +10944,93 @@ button.profile-card-avatar:focus-visible { outline: 2px solid var(--accent); out
         padding-bottom: 7px;
         min-height: 86px;
     }
+    .podium-card.rank-1 .podium-avatar { width: 36px; height: 36px; }
+    .podium-card.rank-1 .podium-crown { width: 16px; height: 16px; top: -8px; }
+}
+
+/* --- Leaderboard: the wall switch ----------------------------------- */
+
+/* One row, full width, name and climb count on each side. It is the
+   control that swaps the whole board, so it reads as a switch rather
+   than as tabs buried in the header. */
+.wall-switch {
+    display: flex;
+    width: 100%;
+    gap: 6px;
+    margin: 0 0 var(--s4);
+    padding: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.07);
+}
+
+.wall-switch-label {
+    display: flex;
+    align-items: center;
+    padding: 0 8px 0 6px;
+    color: var(--muted);
+    font-family: var(--font-display);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.wall-switch-tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 54px;
+    padding: 6px 8px;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid transparent;
+    border-radius: 11px;
+    cursor: pointer;
+}
+
+.wall-switch-tab .wall-switch-name {
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+}
+
+.wall-switch-tab .wall-switch-meta {
+    color: var(--muted);
+    font-size: 0.62rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.wall-switch-tab:hover {
+    border-color: var(--border);
+}
+
+.wall-switch-tab:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.wall-switch-tab[aria-selected="true"] {
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+}
+
+.wall-switch-tab[aria-selected="true"] .wall-switch-meta {
+    color: var(--accent-ink);
+    opacity: 0.82;
+}
+
+@media (max-width: 480px) {
+    .wall-switch-label { display: none; }
+    .wall-switch-tab { min-height: 50px; }
 }
 
 /* --- Shine detail per metal ------------------------------------------ */

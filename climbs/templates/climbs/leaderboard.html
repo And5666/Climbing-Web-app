@@ -11,18 +11,27 @@
             <h1 class="page-title">Leaderboard</h1>
             <p class="page-sub">Current standings for the Main Wall and The Cave.</p>
         </div>
-        <div class="ranks-head-tools">
-            <div class="wall-tabs" role="tablist" aria-label="Wall">
-                {% for wall in walls %}
-                    <button type="button" role="tab" id="wall-tab-{{ wall.wall }}" data-wall-tab="{{ wall.wall }}" aria-controls="board-{{ wall.wall }}" aria-selected="{% if wall.wall == selected_wall %}true{% else %}false{% endif %}">{{ wall.wall_display }}</button>
-                {% endfor %}
-            </div>
-            <button class="btn btn-sm ranks-invite" data-invite-open type="button" aria-label="Invite climbers">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 13.4 7.2 4.2M15.6 6.4l-7.2 4.2"/></svg>
-                <span>Invite climbers</span>
-            </button>
-        </div>
+        <button class="btn btn-sm ranks-invite" data-invite-open type="button" aria-label="Invite climbers">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 13.4 7.2 4.2M15.6 6.4l-7.2 4.2"/></svg>
+            <span>Invite climbers</span>
+        </button>
     </header>
+
+    {% comment %}
+        The wall switch sits on its own row, full width, with the climb
+        count on each side: it is the one control that changes the whole
+        page, so it has to look like a switch and not like a tab strip
+        tucked into the header.
+    {% endcomment %}
+    <div class="wall-switch wall-tabs" role="tablist" aria-label="Choose wall">
+        <span class="wall-switch-label" aria-hidden="true">Wall</span>
+        {% for wall in walls %}
+            <button type="button" role="tab" class="wall-switch-tab" id="wall-tab-{{ wall.wall }}" data-wall-tab="{{ wall.wall }}" aria-controls="board-{{ wall.wall }}" aria-selected="{% if wall.wall == selected_wall %}true{% else %}false{% endif %}">
+                <span class="wall-switch-name">{{ wall.wall_display }}</span>
+                <span class="wall-switch-meta">{{ wall.climb_count }} climb{{ wall.climb_count|pluralize }}</span>
+            </button>
+        {% endfor %}
+    </div>
     <div class="board-columns">
         {% for wall in walls %}
             <section class="board board-ranks" data-wall="{{ wall.wall }}" id="board-{{ wall.wall }}"{% if wall.wall != selected_wall %} hidden{% endif %}>
