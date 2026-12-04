@@ -9399,10 +9399,24 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     pointer-events: none;
 }
 
-/* The light on the card, in layers: a main spot, a wide coloured
-   bounce, an anamorphic streak like light on brushed metal, and a rim
-   light along the edges. Positions come from the reflected tilt angle,
-   so the whole set slides across the face as the card turns. */
+/* As the card turns away from the light, one side falls into shade.
+   JS sets the direction and strength from the normal, so the metal has
+   real depth instead of a glow pasted on it. */
+.profile-card-shade {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    background: linear-gradient(var(--shade-angle, 180deg),
+        rgba(0, 0, 0, var(--shade-alpha, 0)) 0%,
+        rgba(0, 0, 0, 0) 64%);
+    mix-blend-mode: multiply;
+    pointer-events: none;
+}
+
+/* Ambient light and the rim. The real highlight is the calculated
+   glare below; these layers give the metal its colour bounce and the
+   bright edge that catches when the card turns. */
 .profile-card-shine {
     position: absolute;
     inset: 0;
@@ -9410,10 +9424,7 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     overflow: hidden;
     border-radius: inherit;
     background-image:
-        radial-gradient(circle,
-            rgba(255, 255, 255, var(--shine-white, 0.9)) 0%, transparent 68%),
-        radial-gradient(circle, var(--shine-a) 0%, transparent 72%),
-        radial-gradient(ellipse, var(--streak-colour) 0%, transparent 70%),
+        radial-gradient(circle, var(--shine-a) 0%, transparent 74%),
         linear-gradient(90deg,
             var(--rim-colour) 0%, transparent 11%,
             transparent 89%, var(--rim-colour) 100%),
@@ -9421,19 +9432,49 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
             var(--rim-colour) 0%, transparent 9%,
             transparent 91%, var(--rim-colour) 100%);
     background-size:
-        var(--shine-size, 160px) var(--shine-size, 160px),
         var(--shine-wide, 320px) var(--shine-wide, 320px),
-        var(--streak-w, 250px) var(--streak-h, 38px),
         100% 100%, 100% 100%;
     background-position:
-        var(--shine-x, 50%) var(--shine-y, 50%),
-        var(--shine2-x, 50%) var(--shine2-y, 50%),
         var(--shine2-x, 50%) var(--shine2-y, 50%),
         center, center;
     background-repeat: no-repeat;
     mix-blend-mode: var(--shine-blend, soft-light);
     opacity: var(--shine-opacity, 0.5);
     pointer-events: none;
+}
+
+/* The calculated specular. JS samples a point light over the card's
+   plane each frame and places this ellipse at the brightest point, with
+   its size and angle from the highlight's spread. It sweeps across the
+   face as the card turns. */
+.profile-card-glare {
+    position: absolute;
+    left: var(--g-x, 50%);
+    top: var(--g-y, 42%);
+    z-index: 0;
+    width: var(--g-w, 34%);
+    height: var(--g-h, 22%);
+    border: 0;
+    border-radius: 50%;
+    background: radial-gradient(closest-side,
+        rgba(255, 255, 255, var(--g-alpha, 0.55)) 0%,
+        rgba(255, 255, 255, 0.3) 26%,
+        rgba(255, 255, 255, 0.14) 58%,
+        transparent 100%);
+    transform: translate(-50%, -50%) rotate(var(--g-rot, 0deg));
+    mix-blend-mode: var(--glare-blend, overlay);
+    opacity: var(--shine-opacity, 0.6);
+    pointer-events: none;
+}
+
+/* The wide second-order reflection: the room, not the bulb. */
+.profile-card-glare.is-wide {
+    width: var(--g2-w, 62%);
+    height: var(--g2-h, 46%);
+    background: radial-gradient(closest-side,
+        var(--glare-wide-colour, rgba(255, 255, 255, 0.22)) 0%,
+        transparent 100%);
+    opacity: calc(var(--shine-opacity, 0.6) * 0.7);
 }
 
 .profile-card-top,
@@ -9746,8 +9787,12 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     background-image: url("../accounts/diamond-glints.svg");
     background-size: 260px 200px;
     background-position: 130px 100px;
+    -webkit-mask-image: radial-gradient(circle at var(--shine-x, 50%) var(--shine-y, 50%),
+        rgba(0, 0, 0, 0.95) 0 24%, transparent 62%);
+    mask-image: radial-gradient(circle at var(--shine-x, 50%) var(--shine-y, 50%),
+        rgba(0, 0, 0, 0.95) 0 24%, transparent 62%);
     filter: drop-shadow(0 0 3px rgba(210, 245, 255, 0.85));
-    opacity: 0.85;
+    opacity: 0.95;
     animation: card-glint-drift 26s linear infinite,
                card-glint 3.2s ease-in-out infinite alternate;
 }
@@ -10745,3 +10790,75 @@ button.profile-card-avatar:focus-visible { outline: 2px solid var(--accent); out
     --streak-colour: rgba(180, 245, 255, 0.5);
     --rim-colour: rgba(200, 240, 255, 0.2);
 }
+
+/* --- Specular specks on every metal ---------------------------------- */
+
+/* Every card has a few flecks that only glint inside the reflection.
+   Density and brightness rise with the tier: chalk is nearly matte,
+   gold and platinum glitter noticeably. Granite and diamond override
+   this layer with their own patterns. */
+.profile-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image: url("../accounts/granite-glints.svg");
+    background-size: var(--specks-size, 560px 440px);
+    -webkit-mask-image: radial-gradient(circle at var(--shine-x, 50%) var(--shine-y, 50%),
+        rgba(0, 0, 0, 0.95) 0 26%, transparent 70%);
+    mask-image: radial-gradient(circle at var(--shine-x, 50%) var(--shine-y, 50%),
+        rgba(0, 0, 0, 0.95) 0 26%, transparent 70%);
+    filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.8));
+    opacity: var(--specks-opacity, 0.22);
+    animation: card-speck-twinkle 4.2s ease-in-out infinite alternate;
+}
+
+@keyframes card-speck-twinkle {
+    0% { filter: brightness(0.7) drop-shadow(0 0 2px rgba(255, 255, 255, 0.65)); }
+    100% { filter: brightness(1.4) drop-shadow(0 0 4px rgba(255, 255, 255, 0.95)); }
+}
+
+.card-tier-chalk {
+    --specks-size: 780px 620px;
+    --specks-opacity: 0.13;
+}
+
+.card-tier-slate {
+    --specks-size: 620px 480px;
+    --specks-opacity: 0.2;
+}
+
+.card-tier-bronze {
+    --specks-size: 470px 370px;
+    --specks-opacity: 0.25;
+}
+
+.card-tier-silver {
+    --specks-size: 390px 310px;
+    --specks-opacity: 0.3;
+}
+
+.card-tier-gold {
+    --specks-size: 330px 260px;
+    --specks-opacity: 0.33;
+}
+
+.card-tier-platinum {
+    --specks-size: 300px 240px;
+    --specks-opacity: 0.32;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .profile-card::after { animation: none; }
+}
+
+/* Each metal reflects the highlight differently. */
+.card-tier-chalk { --glare-blend: soft-light; }
+.card-tier-slate { --glare-blend: screen; }
+.card-tier-granite { --glare-blend: overlay; }
+.card-tier-bronze { --glare-blend: screen; }
+.card-tier-silver { --glare-blend: screen; }
+.card-tier-gold { --glare-blend: screen; }
+.card-tier-platinum { --glare-blend: screen; }
+.card-tier-diamond { --glare-blend: screen; }

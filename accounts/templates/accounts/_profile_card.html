@@ -3,7 +3,10 @@
     <section class="profile-card card-tier-{{ card_tier.key }}{% if not is_owner %} profile-card-public{% endif %}"
              data-card-tier="{{ card_tier.key }}"
              aria-label="{{ card_tier.name }} climber card for {{ card_user.username }}">
+        <span class="profile-card-shade" aria-hidden="true"></span>
         <span class="profile-card-shine" aria-hidden="true"></span>
+        <span class="profile-card-glare is-wide" aria-hidden="true"></span>
+        <span class="profile-card-glare" aria-hidden="true"></span>
         <div class="profile-card-top">
             <span class="profile-card-brand">summit<span>_map</span></span>
         </div>

@@ -25,6 +25,100 @@
         var MAX_TILT = 13;          // degrees, each way
         var current = { rx: 0, ry: 0, sx: 50, sy: 50 };
         var target = { rx: 0, ry: 0, sx: 50, sy: 50 };
+
+        // Card size in CSS px, for the reflection maths. Cached so the
+        // animation never forces a layout read per frame.
+        var cardSize = { w: 1, h: 1 };
+        function measureCard() {
+            cardSize.w = card.offsetWidth || 1;
+            cardSize.h = card.offsetHeight || 1;
+        }
+        measureCard();
+        window.addEventListener('resize', measureCard);
+        if ('ResizeObserver' in window) {
+            new ResizeObserver(measureCard).observe(card);
+        }
+
+        // A point light up and to the left of the card, and the eye.
+        var LIGHT = { x: -0.55, y: -0.85, z: 1.55 };
+        var EYE = { x: 0.05, y: 0.05, z: 2.3 };
+
+        function specularStats(rx, ry, shininess) {
+            var rad = Math.PI / 180;
+            var srx = Math.sin(rx * rad), crx = Math.cos(rx * rad);
+            var sry = Math.sin(ry * rad), cry = Math.cos(ry * rad);
+            // normal after CSS rotateX(rx) rotateY(ry)
+            var nx = sry;
+            var ny = -cry * srx;
+            var nz = cry * crx;
+            var aspect = cardSize.w / cardSize.h || 1;
+            var hy = 1 / aspect;
+            var cols = 13;
+            var rows = 9;
+            var total = 0;
+            var sx = 0;
+            var sy = 0;
+            var power = [];
+            for (var iy = 0; iy < rows; iy += 1) {
+                var y = -hy + 2 * hy * (iy / (rows - 1));
+                for (var ix = 0; ix < cols; ix += 1) {
+                    var x = -1 + 2 * (ix / (cols - 1));
+                    var lx = LIGHT.x - x;
+                    var ly = LIGHT.y - y;
+                    var lz = LIGHT.z;
+                    var ll = Math.hypot(lx, ly, lz) || 1;
+                    var ex = EYE.x - x;
+                    var ey = EYE.y - y;
+                    var ez = EYE.z;
+                    var el = Math.hypot(ex, ey, ez) || 1;
+                    var hx = lx / ll + ex / el;
+                    var hyv = ly / ll + ey / el;
+                    var hz = lz / ll + ez / el;
+                    var hl = Math.hypot(hx, hyv, hz) || 1;
+                    var dot = (nx * hx + ny * hyv + nz * hz) / hl;
+                    if (dot <= 0) continue;
+                    var spec = Math.pow(dot, shininess);
+                    if (spec < 1e-4) continue;
+                    total += spec;
+                    sx += x * spec;
+                    sy += y * spec;
+                    power.push([x, y, spec]);
+                }
+            }
+            if (total <= 1e-6) return null;
+            var cx = sx / total;
+            var cy = sy / total;
+            var vxx = 0;
+            var vyy = 0;
+            var vxy = 0;
+            var peak = 0;
+            for (var i = 0; i < power.length; i += 1) {
+                var dx = power[i][0] - cx;
+                var dy = power[i][1] - cy;
+                var p = power[i][2];
+                vxx += p * dx * dx;
+                vyy += p * dy * dy;
+                vxy += p * dx * dy;
+                if (p > peak) peak = p;
+            }
+            vxx /= total;
+            vyy /= total;
+            vxy /= total;
+            var tr = vxx + vyy;
+            var det = vxx * vyy - vxy * vxy;
+            var disc = Math.sqrt(Math.max(0, tr * tr / 4 - det));
+            var l1 = tr / 2 + disc;
+            var l2 = Math.max(0, tr / 2 - disc);
+            return {
+                xPct: (cx + 1) / 2 * 100,
+                yPct: (cy + hy) / (2 * hy) * 100,
+                spreadX: Math.sqrt(Math.max(l1, 1e-6)),
+                spreadY: Math.sqrt(Math.max(l2, 1e-6)),
+                hy: hy,
+                angle: 0.5 * Math.atan2(2 * vxy, vxx - vyy) / rad,
+                peak: peak
+            };
+        }
         var frame = null;
         var pointerActive = false;
         var sensorSeen = false;
@@ -41,12 +135,44 @@
             card.style.setProperty('--shine-y', current.sy.toFixed(1) + '%');
             card.style.setProperty(
                 '--shine-tilt', (current.ry * 0.8).toFixed(2) + 'deg');
-            // The streak and wide bounce sit a little further along the
-            // reflected direction than the spot.
-            card.style.setProperty(
-                '--shine2-x', (50 - (current.ry / MAX_TILT) * 26).toFixed(1) + '%');
-            card.style.setProperty(
-                '--shine2-y', (50 + (current.rx / MAX_TILT) * 26).toFixed(1) + '%');
+            // Real reflection: where the point light lands on this
+            // orientation, and how it spreads there. The sharp glint and
+            // the wide room reflection are separate shininess values.
+            var sharp = specularStats(current.rx, current.ry, 26);
+            var wide = specularStats(current.rx, current.ry, 5);
+            if (sharp) {
+                card.style.setProperty('--g-x', sharp.xPct.toFixed(1) + '%');
+                card.style.setProperty('--g-y', sharp.yPct.toFixed(1) + '%');
+                card.style.setProperty('--g-w',
+                    Math.max(12, sharp.spreadX * 124).toFixed(1) + '%');
+                card.style.setProperty('--g-h',
+                    Math.max(5, sharp.spreadY / sharp.hy * 46).toFixed(1) + '%');
+                card.style.setProperty('--g-rot', sharp.angle.toFixed(1) + 'deg');
+                card.style.setProperty('--g-alpha',
+                    (0.45 + 0.5 * sharp.peak).toFixed(3));
+                card.style.setProperty('--shine-x', sharp.xPct.toFixed(1) + '%');
+                card.style.setProperty('--shine-y', sharp.yPct.toFixed(1) + '%');
+                // Shade the side facing away from the reflection.
+                var shadeAngle = Math.atan2(
+                    sharp.yPct - 50, sharp.xPct - 50) * 180 / Math.PI + 180;
+                card.style.setProperty(
+                    '--shade-angle', shadeAngle.toFixed(1) + 'deg');
+                var strength = Math.min(1,
+                    (Math.abs(current.rx) + Math.abs(current.ry)) /
+                        (MAX_TILT * 1.3));
+                card.style.setProperty(
+                    '--shade-alpha', (0.02 + strength * 0.22).toFixed(3));
+            } else {
+                card.style.setProperty('--g-alpha', '0');
+            }
+            if (wide) {
+                card.style.setProperty('--g2-w',
+                    Math.max(36, wide.spreadX * 200).toFixed(1) + '%');
+                card.style.setProperty('--g2-h',
+                    Math.max(22, wide.spreadY / wide.hy * 150).toFixed(1) + '%');
+                card.style.setProperty('--shine2-x', wide.xPct.toFixed(1) + '%');
+                card.style.setProperty('--shine2-y', wide.yPct.toFixed(1) + '%');
+            }
             // How hard the card is turned, 0..1: the granite glints use
             // it so the specks only sparkle when the stone is moved.
             var strength = Math.min(1,

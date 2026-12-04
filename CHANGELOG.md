@@ -103,6 +103,19 @@
 
 ## Unreleased notes
 
+- The card shine is calculated now, not a blob. JS puts a point light
+  and the eye over the card's plane, samples the specular over the face
+  every frame and places an elongated glint at the brightest point with
+  the highlight's own spread and angle. It sweeps across the face as the
+  card turns; a wide second-order reflection follows it.
+- The card also shades: the side turning away from the light darkens,
+  with the strength rising as the tilt does.
+- Every metal carries specular flecks that only glint inside the moving
+  reflection, in different amounts per material - chalk barely any,
+  through slate, bronze, silver and gold, to platinum. Granite and
+  diamond keep their own fields; diamond's prismatic glints are masked
+  to the reflection too, so they flare as they drift through it.
+- Service worker cache v50.
 - Diamond carries the granite speckles too, drifting slowly, with a
   second field of prismatic glints moving the other way. Both animations
   travel exactly one tile, so the loop is seamless and never snaps back.
