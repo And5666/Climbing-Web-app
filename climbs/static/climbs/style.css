@@ -10661,3 +10661,36 @@ button.profile-card-avatar:focus-visible { outline: 2px solid var(--accent); out
 @media (prefers-reduced-motion: reduce) {
     .climb-focus-ring { animation: none; opacity: 0.8; }
 }
+
+/* --- Podium: stagger the three places vertically --------------------- */
+
+/* 1st sits at the top of the strip, 2nd a step lower and 3rd lower
+   again, so the order is obvious before you read a number. Real margins
+   rather than transforms, so the strip keeps its height and nothing
+   overlaps the chase line below. */
+.ranks-podium {
+    align-items: start;
+    margin-bottom: 18px;
+}
+
+.podium-card.place-1 { margin-top: 0; }
+
+.podium-card.place-2 {
+    margin-top: 22px;
+}
+
+.podium-card.place-3 {
+    margin-top: 44px;
+}
+
+/* The top step carries a touch more presence. */
+.podium-card.place-1 {
+    padding-top: 10px;
+    padding-bottom: 11px;
+}
+
+@media (max-width: 420px) {
+    .podium-card.place-2 { margin-top: 16px; }
+    .podium-card.place-3 { margin-top: 32px; }
+    .podium-card.place-1 { padding-top: 9px; padding-bottom: 10px; }
+}

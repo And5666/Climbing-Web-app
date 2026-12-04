@@ -103,6 +103,10 @@
 
 ## Unreleased notes
 
+- The podium is stepped again: first sits at the top of the strip, second
+  a step lower and third lower again, so the order reads before the
+  numbers. Real margins, so the chase line below keeps its place.
+- Service worker cache v48.
 - A send in a climber's popup and in Stats is a link again: it opens the
   map centred on that climb's marker with a pulsing ring, without
   opening the climb sheet. The new `?focus=<id>` deep link does it.
