@@ -4473,15 +4473,18 @@ body:has(#spray-attempts:not([hidden])) #install-nudge {
     }
 }
 
+
 /* ==========================================================================
-   Paper themes: a lit climb sits under a sheet of tracing paper
+   Paper themes: a lit climb dims the whole board
    --------------------------------------------------------------------------
    On the light themes the wall is as bright as the climb, so a problem
-   marked only by its rings disappeared among the other 400 holds. The wall
-   is washed back behind a white veil and the climb is drawn on top of it at
-   full strength, with a heavy white cut-out ring on every hold it uses.
-   The wall itself is untouched: desaturating it turned the hold colours to
-   mud, and fading it left pale ghosts of every hold showing through.
+   marked only by its rings disappeared among the other 400 holds. The board
+   now fades back through the same layer opacity the dark themes use, and the
+   climb is drawn on top of it at full strength, with a heavy white cut-out
+   ring on every hold it uses. The two filters the paper themes used to apply
+   (desaturate to a wash, or brighten for contrast) are undone here: a wash
+   turned the hold colours to mud and a fade left pale ghosts of every hold,
+   so this is a straight opacity fade with the colour left alone.
    Dark themes keep their existing dim, which already reads well.
    ========================================================================== */
 
@@ -4495,19 +4498,11 @@ body:has(#spray-attempts:not([hidden])) #install-nudge {
 }
 
 :root:is([data-theme="modern"], [data-theme="blueprint"], [data-theme="clay"], [data-theme="notebook"]) .spray-wall.is-lighting {
-    opacity: 1;
+    opacity: 0.28;
     filter: none;
 }
 
-:root:is([data-theme="modern"], [data-theme="blueprint"], [data-theme="clay"], [data-theme="notebook"]) .spray-wall.is-lighting::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: #ffffff;
-    opacity: 0.58;
-    pointer-events: none;
-}
-
 :root:is([data-theme="modern"], [data-theme="blueprint"], [data-theme="clay"], [data-theme="notebook"]) .spray-lit-holds {
-    filter: drop-shadow(0 0 3px rgba(255, 255, 255, 1));
+    filter: drop-shadow(0 0 3px rgba(255, 255, 255, 1))
+            drop-shadow(0 0 8px rgba(20, 24, 30, 0.35));
 }

@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://summit.andw.net"><b>summit.andw.net</b></a><br>
-  <sub>Current release: <b>v1.4.1</b></sub>
+  <sub>Current release: <b>v1.4.2</b></sub>
 </p>
 
 <p align="center">
@@ -51,8 +51,8 @@ and of everyone climbing it.
   Style filters can combine — pick Crimpy and Powerful to see both — and
   the spray wall has its own climber leaderboard. Progress, ratings and
   grade votes are personal; spray problems never enter the circuit
-  leaderboard. On the paper themes a selected problem gets its own
-  misted-board treatment, so the holds of the climb read at a glance.
+  leaderboard. On the paper themes a selected problem dims the board
+  behind it, so the holds of the climb read at a glance.
 - **Board resets that keep history.** Staff upload the new wall SVG in
   Admin, take a new board live, move one back to draft or revert to an old
   board. Climbers switch between the current and old boards; old boards are

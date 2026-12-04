@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.2
+
+- Changed the paper-theme treatment for a lit spray climb: the board now
+  simply fades back and the climb is drawn on top at full strength with
+  a white cut-out ring on each of its holds. The wash that replaced the
+  fade is gone — it turned the hold colours to mud.
+- Summit v1.4.2. Service worker cache v53.
+
 ## 1.4.1
 
 - The profile page is just Profile now, and it is ordered by what people
@@ -24,12 +32,11 @@
   comes only from the tilt — and gold is unchanged.
 - A send link's ring on the map arrives once and is dismissed by the
   first touch; it no longer pulses, and the marker keeps its own border.
-- Spray wall, light themes: a lit climb now sits under a sheet of
-  tracing paper. The wall is washed back behind a white veil and the
-  climb is drawn on top at full strength, with a heavy white cut-out
-  ring on every hold it uses, so a problem reads as a set of holds
-  instead of a few thin outlines among 400 others. Dark themes keep
-  their existing dim.
+- Spray wall, light themes: a lit climb dims the board and stays drawn
+  on top of it at full strength, with a heavy white cut-out ring on
+  every hold it uses, so a problem reads as a set of holds instead of a
+  few thin outlines among 400 others. Dark themes keep their existing
+  dim.
 - Spray wall: no flash of a second surface behind the climb popup when
   it opens or closes on the board.
 - Summit v1.4.1. Service worker cache v52.
