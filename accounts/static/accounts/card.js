@@ -41,6 +41,12 @@
             card.style.setProperty('--shine-y', current.sy.toFixed(1) + '%');
             card.style.setProperty(
                 '--shine-tilt', (current.ry * 0.8).toFixed(2) + 'deg');
+            // The streak and wide bounce sit a little further along the
+            // reflected direction than the spot.
+            card.style.setProperty(
+                '--shine2-x', (50 - (current.ry / MAX_TILT) * 26).toFixed(1) + '%');
+            card.style.setProperty(
+                '--shine2-y', (50 + (current.rx / MAX_TILT) * 26).toFixed(1) + '%');
             // How hard the card is turned, 0..1: the granite glints use
             // it so the specks only sparkle when the stone is moved.
             var strength = Math.min(1,

@@ -103,6 +103,17 @@
 
 ## Unreleased notes
 
+- Diamond carries the granite speckles too, drifting slowly, with a
+  second field of prismatic glints moving the other way. Both animations
+  travel exactly one tile, so the loop is seamless and never snaps back.
+- Every card's shine is layered now: a main spot, a wide coloured
+  bounce, an anamorphic streak and a rim light along the edges, all
+  sliding with the reflected tilt angle. Each metal has its own streak
+  length, colour and rim.
+- Platinum drops the frame and studs. Its detail is in the metal: a
+  pearl gradient with a cool iris and a warm bounce, a permanent satin
+  sheen, and a longer prismatic streak in the shine.
+- Service worker cache v49.
 - The podium is stepped again: first sits at the top of the strip, second
   a step lower and third lower again, so the order reads before the
   numbers. Real margins, so the chase line below keeps its place.
