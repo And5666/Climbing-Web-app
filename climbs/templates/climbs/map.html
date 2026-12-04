@@ -853,6 +853,16 @@
             });
         })();
 
+        // The ring from a send link is a one-shot: it is drawn once and
+        // then taken away by the first touch on the board, so nothing
+        // pulses behind the climber while they work.
+        function clearFocusRing() {
+            const ring = document.querySelector('.climb-focus-ring');
+            if (ring) ring.remove();
+            document.querySelectorAll('.climb-marker.is-focused')
+                .forEach(m => m.classList.remove('is-focused'));
+        }
+
         // A send-log link: ?focus=<id> centres the board on that climb's
         // marker and rings it, without opening the climb sheet.
         (() => {
@@ -875,7 +885,7 @@
             ring.setAttribute('class', 'climb-focus-ring');
             ring.setAttribute('cx', String(cx));
             ring.setAttribute('cy', String(cy));
-            ring.setAttribute('r', '15');
+            ring.setAttribute('r', '12');
             marker.insertBefore(ring, dot);
             marker.classList.add('is-focused');
             window.requestAnimationFrame(() => {
@@ -924,6 +934,7 @@
         // on-screen size at any zoom, and the hovered/pressed marker
         // comes to the front so overlaps look predictable too.
         async function openClimb(id) {
+            clearFocusRing();
             currentId = id;
             await refreshPopup();
         }
@@ -973,5 +984,14 @@
                 tapDown = null;
             });
         });
+
+        // Any touch on the board — a pan, a zoom, a tap on the wall —
+        // dismisses the arrival ring. Touch only, so the programmatic
+        // centring that follows a send link never clears it instantly.
+        const viewport = document.getElementById('map-viewport');
+        if (viewport) {
+            viewport.addEventListener('pointerdown', clearFocusRing,
+                {passive: true});
+        }
     </script>
 {% endblock %}

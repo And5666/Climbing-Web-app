@@ -127,10 +127,35 @@
             return Math.max(min, Math.min(max, n));
         }
 
+        // The diamond's colour is a function of the viewing angle, the
+        // way a real interference film is: each band carries its own
+        // weight, so the blue, the lilac and the pink slide at
+        // different rates and the card never reads as one flat hue.
+        var isPrism = card.dataset.cardTier === 'diamond';
+        var PRISM = [
+            [187, 1.0],     // cyan
+            [310, 1.35],    // magenta
+            [163, -0.8],    // mint
+            [196, 1.1],     // pale base
+            [258, 1.25]     // lilac
+        ];
+
+        function paintPrism() {
+            if (!isPrism) return;
+            var shift = -current.ry * 2.4 + current.rx * 1.0;
+            for (var i = 0; i < PRISM.length; i += 1) {
+                var h = PRISM[i][0] + shift * PRISM[i][1];
+                h = ((h % 360) + 360) % 360;
+                card.style.setProperty(
+                    '--prism-h' + (i + 1), h.toFixed(1));
+            }
+        }
+
         function paint() {
             frame = null;
             card.style.setProperty('--tilt-x', current.rx.toFixed(2) + 'deg');
             card.style.setProperty('--tilt-y', current.ry.toFixed(2) + 'deg');
+            paintPrism();
             card.style.setProperty('--shine-x', current.sx.toFixed(1) + '%');
             card.style.setProperty('--shine-y', current.sy.toFixed(1) + '%');
             card.style.setProperty(
@@ -179,7 +204,7 @@
                 (Math.abs(current.rx) + Math.abs(current.ry)) / (MAX_TILT * 1.3));
             card.style.setProperty('--tilt-strength', strength.toFixed(3));
             card.style.setProperty(
-                '--glint-opacity', (0.1 + strength * 0.9).toFixed(3));
+                '--glint-opacity', (0.38 + strength * 0.62).toFixed(3));
         }
 
         function settled() {

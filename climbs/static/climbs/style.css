@@ -9575,22 +9575,26 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     --card-shadow: 0 18px 42px rgba(40, 30, 24, 0.3);
 }
 
-/* Only the glints inside the moving highlight come up, and they come up
-   further the harder the card is tilted. */
-.card-tier-granite::after {
+/* The crystals only light up inside the highlight, and they come up
+   further the harder the card is tilted. Two tiles of different sizes
+   are layered so the stone never looks like a repeating pattern. */
+.profile-card.card-tier-granite::after {
     content: "";
     position: absolute;
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    background-image: url("../accounts/granite-glints.svg");
-    background-size: 260px 200px;
-    -webkit-mask-image: radial-gradient(140px 110px at var(--shine-x, 50%) var(--shine-y, 50%),
-        rgba(0, 0, 0, 0.95) 0 26%, transparent 72%);
-    mask-image: radial-gradient(140px 110px at var(--shine-x, 50%) var(--shine-y, 50%),
-        rgba(0, 0, 0, 0.95) 0 26%, transparent 72%);
-    filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.9));
-    opacity: var(--glint-opacity, 0.1);
+    background-image:
+        url("../accounts/granite-glints.svg"),
+        url("../accounts/granite-glints.svg");
+    background-size: 240px 185px, 380px 292px;
+    background-position: 0 0, 70px 40px;
+    -webkit-mask-image: radial-gradient(150px 118px at var(--shine-x, 50%) var(--shine-y, 50%),
+        rgba(0, 0, 0, 0.95) 0 30%, rgba(0, 0, 0, 0.5) 58%, transparent 84%);
+    mask-image: radial-gradient(150px 118px at var(--shine-x, 50%) var(--shine-y, 50%),
+        rgba(0, 0, 0, 0.95) 0 30%, rgba(0, 0, 0, 0.5) 58%, transparent 84%);
+    filter: drop-shadow(0 0 1px rgba(255, 255, 255, 1));
+    opacity: var(--glint-opacity, 0.45);
 }
 
 /* Bronze: warm brushed copper without the direction lines. */
@@ -9621,17 +9625,19 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     --shine-blend: overlay;
 }
 
-/* Silver: cool polished chrome with one hard, narrow highlight. */
+/* Silver: polished chrome. The base is deliberately even — the dark
+   bands that used to be baked in are gone, so all the shading comes
+   from the calculated reflection and the tilt, never from the plate. */
 .card-tier-silver {
-    --canvas-a: #f8fbfe;
-    --canvas-b: #aebbc7;
+    --canvas-a: #f4f8fc;
+    --canvas-b: #c2ccd6;
     --card-bg:
-        radial-gradient(42% 34% at 70% 13%,
-            rgba(255, 255, 255, 0.95), transparent 55%),
-        radial-gradient(58% 58% at 18% 90%,
-            rgba(86, 106, 124, 0.38), transparent 62%),
-        linear-gradient(125deg, #f8fbfe 0%, #c4d0da 26%, #f2f8fc 44%,
-            #9fadb9 66%, #dfe8ef 86%, #b3c0cb 100%);
+        radial-gradient(46% 40% at 72% 12%,
+            rgba(255, 255, 255, 0.6), transparent 62%),
+        radial-gradient(64% 60% at 16% 88%,
+            rgba(120, 140, 158, 0.07), transparent 68%),
+        linear-gradient(126deg, #eef3f9 0%, #dfe7ee 40%, #ebf1f6 60%,
+            #d9e2ea 82%, #e9eff5 100%);
     --tier-color: #6b7b8a;
     --tier-border: rgba(105, 122, 136, 0.46);
     --card-ink: #16202a;
@@ -9693,20 +9699,22 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     --canvas-b: #cdc2ad;
     --card-bg:
         radial-gradient(60% 48% at 76% 10%,
-            rgba(255, 252, 246, 0.92), transparent 60%),
+            rgba(255, 252, 246, 0.94), transparent 60%),
         radial-gradient(56% 54% at 16% 90%,
-            rgba(150, 128, 98, 0.34), transparent 62%),
-        radial-gradient(46% 44% at 42% 34%,
-            rgba(190, 214, 255, 0.4), transparent 62%),
-        radial-gradient(40% 38% at 62% 70%,
-            rgba(255, 214, 236, 0.34), transparent 60%),
+            rgba(150, 128, 98, 0.32), transparent 62%),
+        /* The iris sits out at the edge now: dead centre was reading
+           blue, and pearl should stay warm where the light lands. */
+        radial-gradient(34% 30% at 88% 82%,
+            rgba(216, 226, 248, 0.24), transparent 66%),
+        radial-gradient(28% 24% at 10% 14%,
+            rgba(255, 224, 240, 0.22), transparent 64%),
         linear-gradient(118deg,
             rgba(255, 255, 255, 0.55) 0%, transparent 22%,
-            rgba(226, 236, 255, 0.3) 38%, transparent 52%,
+            rgba(248, 244, 234, 0.34) 38%, transparent 52%,
             rgba(255, 244, 226, 0.4) 68%, transparent 82%,
             rgba(255, 255, 255, 0.3) 100%),
-        linear-gradient(140deg, #fbf8f2 0%, #e7ddcb 28%, #f8f3e9 48%,
-            #d3c6ae 74%, #efe8da 100%);
+        linear-gradient(140deg, #fbf8f2 0%, #ece3d3 28%, #f9f5ec 48%,
+            #dcd1bc 74%, #f2ece0 100%);
     --tier-color: #6f5f45;
     --tier-border: rgba(178, 154, 116, 0.66);
     --card-ink: #241d12;
@@ -9735,28 +9743,41 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
 
 /* Diamond: saturated prismatic foil with a living holo and glitter. */
 .card-tier-diamond {
+    /* Every band's hue is a variable. JS swings them from the card's
+       rotation, so the blue, the lilac and the pink disagree with each
+       other as the card turns — an interference film, not a fixed
+       rainbow. */
+    --prism-h1: 187;
+    --prism-h2: 310;
+    --prism-h3: 163;
+    --prism-h4: 196;
+    --prism-h5: 258;
     --canvas-a: #b8ecff;
     --canvas-b: #d3c4ff;
     --card-bg:
         radial-gradient(90% 80% at 12% 2%,
-            rgba(110, 235, 255, 0.8), transparent 58%),
+            hsla(var(--prism-h1), 100%, 68%, 0.8), transparent 58%),
         radial-gradient(85% 85% at 90% 12%,
-            rgba(255, 130, 235, 0.68), transparent 60%),
+            hsla(var(--prism-h2), 100%, 74%, 0.7), transparent 60%),
         radial-gradient(95% 85% at 44% 100%,
-            rgba(130, 255, 215, 0.55), transparent 58%),
+            hsla(var(--prism-h3), 100%, 70%, 0.58), transparent 58%),
         radial-gradient(60% 55% at 50% 45%,
-            rgba(255, 255, 255, 0.55), transparent 60%),
-        linear-gradient(150deg, #e9fcff 0%, #b0e9ff 24%, #cdbaff 50%,
-            #ffc9f0 74%, #bdf7ff 100%);
+            rgba(255, 255, 255, 0.34), transparent 60%),
+        linear-gradient(150deg,
+            hsl(var(--prism-h4), 100%, 91%) 0%,
+            hsl(var(--prism-h1), 100%, 78%) 24%,
+            hsl(var(--prism-h5), 100%, 81%) 50%,
+            hsl(var(--prism-h2), 100%, 83%) 74%,
+            hsl(var(--prism-h3), 100%, 79%) 100%);
     --tier-color: #1f7f96;
     --tier-border: rgba(190, 240, 255, 0.85);
     --card-ink: #0d2831;
     --card-ink-soft: rgba(13, 40, 49, 0.7);
     --card-line: rgba(28, 72, 86, 0.22);
     --card-surface: rgba(255, 255, 255, 0.6);
-    --card-texture: url("../accounts/granite-specks.svg");
-    --card-texture-size: 260px 200px;
-    --card-texture-opacity: 0.42;
+    --card-texture: none;
+    --card-texture-size: 0 0;
+    --card-texture-opacity: 0;
     --tag-ink: #0f4d5c;
     --shine-size: 270px;
     --shine-wide: 420px;
@@ -9771,14 +9792,37 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
                    0 0 72px rgba(255, 170, 245, 0.26);
 }
 
-/* Diamond glitter: the granite speckles, but they drift, plus a field of
-   prismatic points moving the other way. Both animations travel exactly
-   one tile, so the loop is seamless with no snap back. */
-.card-tier-diamond::before {
-    animation: card-speck-drift 34s linear infinite;
+/* Diamond glitter: the granite crystals, lifted into white glints by
+   a brightness pass, plus a second field of prismatic points moving the
+   other way. Both are cut to the reflection, so a speck only fires when
+   the light is on it, and both travel with the tilt. Each loop moves
+   exactly one tile, so there is no snap back. */
+.profile-card.card-tier-diamond::before {
+    background-image: url("../accounts/granite-specks.svg");
+    background-size: 260px 200px;
+    -webkit-mask-image: radial-gradient(215px 168px at var(--shine-x, 50%) var(--shine-y, 50%),
+        rgba(0, 0, 0, 0.95) 0 24%, rgba(0, 0, 0, 0.4) 58%, transparent 100%);
+    mask-image: radial-gradient(215px 168px at var(--shine-x, 50%) var(--shine-y, 50%),
+        rgba(0, 0, 0, 0.95) 0 24%, rgba(0, 0, 0, 0.4) 58%, transparent 100%);
+    opacity: var(--glint-opacity, 0.6);
+    animation: card-speck-drift 34s linear infinite,
+               card-crystal-glint 3.6s ease-in-out infinite alternate;
 }
 
-.card-tier-diamond::after {
+/* The crystals are grey stone in the texture; this makes them flare
+   white so they read as glitter on the foil. */
+@keyframes card-crystal-glint {
+    0% {
+        filter: brightness(2.4) contrast(1.45)
+                drop-shadow(0 0 2px rgba(215, 250, 255, 0.8));
+    }
+    100% {
+        filter: brightness(3.4) contrast(1.7)
+                drop-shadow(0 0 5px rgba(225, 252, 255, 1));
+    }
+}
+
+.profile-card.card-tier-diamond::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -9787,14 +9831,13 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     background-image: url("../accounts/diamond-glints.svg");
     background-size: 260px 200px;
     background-position: 130px 100px;
-    -webkit-mask-image: radial-gradient(circle at var(--shine-x, 50%) var(--shine-y, 50%),
-        rgba(0, 0, 0, 0.95) 0 24%, transparent 62%);
-    mask-image: radial-gradient(circle at var(--shine-x, 50%) var(--shine-y, 50%),
-        rgba(0, 0, 0, 0.95) 0 24%, transparent 62%);
-    filter: drop-shadow(0 0 3px rgba(210, 245, 255, 0.85));
-    opacity: 0.95;
-    animation: card-glint-drift 26s linear infinite,
-               card-glint 3.2s ease-in-out infinite alternate;
+    -webkit-mask-image: radial-gradient(178px 140px at var(--shine-x, 50%) var(--shine-y, 50%),
+        rgba(0, 0, 0, 0.95) 0 20%, rgba(0, 0, 0, 0.35) 56%, transparent 100%);
+    mask-image: radial-gradient(178px 140px at var(--shine-x, 50%) var(--shine-y, 50%),
+        rgba(0, 0, 0, 0.95) 0 20%, rgba(0, 0, 0, 0.35) 56%, transparent 100%);
+    filter: drop-shadow(0 0 2px rgba(210, 245, 255, 0.95));
+    opacity: var(--glint-opacity, 0.9);
+    animation: card-glint-drift 26s linear infinite;
 }
 
 @keyframes card-speck-drift {
@@ -9807,13 +9850,9 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     to { background-position: -130px -100px; }
 }
 
+/* The diamond's own light breathes; the colour comes from the tilt. */
 .card-tier-diamond .profile-card-shine {
-    animation: card-holo 9s linear infinite,
-               card-shimmer 3.8s ease-in-out infinite alternate;
-}
-
-@keyframes card-holo {
-    to { filter: hue-rotate(360deg); }
+    animation: card-shimmer 3.8s ease-in-out infinite alternate;
 }
 
 /* A living breath in the diamond's light. */
@@ -9825,8 +9864,9 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
 
 @media (prefers-reduced-motion: reduce) {
     .card-tier-diamond .profile-card-shine { animation: none; }
-    .card-tier-diamond::after,
-    .card-tier-granite::after { animation: none; }
+    .profile-card.card-tier-diamond::before,
+    .profile-card.card-tier-diamond::after,
+    .profile-card.card-tier-granite::after { animation: none; }
     .profile-card { transition: none; }
 }
 
@@ -10444,9 +10484,9 @@ button.profile-card-avatar:focus-visible { outline: 2px solid var(--accent); out
     --shine-c: rgba(160, 100, 10, 0.18);
 }
 .card-tier-platinum {
-    --shine-a: rgba(200, 245, 255, 0.34);
-    --shine-b: rgba(255, 210, 250, 0.2);
-    --shine-c: rgba(180, 255, 225, 0.22);
+    --shine-a: rgba(255, 248, 232, 0.34);
+    --shine-b: rgba(255, 226, 246, 0.18);
+    --shine-c: rgba(226, 255, 240, 0.14);
 }
 .card-tier-diamond {
     --shine-a: rgba(140, 240, 255, 0.4);
@@ -10684,60 +10724,55 @@ button.profile-card-avatar:focus-visible { outline: 2px solid var(--accent); out
     outline: none;
 }
 
-/* The focused marker from a send link: a slow ring around the dot. */
+/* The focused marker from a send link: one ring, drawn once, held
+   steady. It fades in on arrival and the map removes it on the next
+   touch, so nothing pulses and the dot keeps its own border. */
 .climb-focus-ring {
     fill: none;
     stroke: var(--accent);
     stroke-width: 2;
     pointer-events: none;
-    animation: climb-focus-pulse 1.7s ease-out infinite;
+    animation: climb-focus-in 0.3s ease-out both;
 }
 
-@keyframes climb-focus-pulse {
-    0% { opacity: 0.95; }
-    70% { opacity: 0.2; }
-    100% { opacity: 0; }
-}
-
-.climb-marker.is-focused .climb-dot {
-    stroke-width: 2;
+@keyframes climb-focus-in {
+    from { opacity: 0; }
+    to { opacity: 0.95; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .climb-focus-ring { animation: none; opacity: 0.8; }
+    .climb-focus-ring { animation: none; opacity: 0.9; }
 }
 
-/* --- Podium: stagger the three places vertically --------------------- */
+/* --- Podium: three across, level tops ------------------------------- */
 
-/* 1st sits at the top of the strip, 2nd a step lower and 3rd lower
-   again, so the order is obvious before you read a number. Real margins
-   rather than transforms, so the strip keeps its height and nothing
-   overlaps the chase line below. */
+/* The three places sit on one line. The step-back is carried by the
+   medal and the type weight, not by dropping cards down the page. */
 .ranks-podium {
-    align-items: start;
-    margin-bottom: 18px;
+    align-items: stretch;
+    margin-bottom: 14px;
 }
 
-.podium-card.place-1 { margin-top: 0; }
-
-.podium-card.place-2 {
-    margin-top: 22px;
-}
-
+/* Stretched, not content-sized: the three cards share one height, so
+   the strip reads as a row rather than a stack. */
+.podium-card.place-1,
+.podium-card.place-2,
 .podium-card.place-3 {
-    margin-top: 44px;
-}
-
-/* The top step carries a touch more presence. */
-.podium-card.place-1 {
-    padding-top: 10px;
-    padding-bottom: 11px;
+    margin-top: 0;
+    padding-top: 7px;
+    padding-bottom: 8px;
+    min-height: 92px;
+    height: 100%;
 }
 
 @media (max-width: 420px) {
-    .podium-card.place-2 { margin-top: 16px; }
-    .podium-card.place-3 { margin-top: 32px; }
-    .podium-card.place-1 { padding-top: 9px; padding-bottom: 10px; }
+    .podium-card.place-1,
+    .podium-card.place-2,
+    .podium-card.place-3 {
+        padding-top: 6px;
+        padding-bottom: 7px;
+        min-height: 86px;
+    }
 }
 
 /* --- Shine detail per metal ------------------------------------------ */
