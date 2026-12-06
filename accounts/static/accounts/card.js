@@ -669,12 +669,12 @@
         var y = -half;
         var index = 0;
         while (y < half) {
-            var thickness = 3 + ((index * 7) % 11);
+            var thickness = 2 + ((index * 7) % 8);
             ctx.fillStyle = index % 3 === 0
-                ? 'rgba(190, 215, 235, 0.055)'
-                : 'rgba(0, 0, 0, 0.11)';
+                ? 'rgba(190, 215, 235, 0.04)'
+                : 'rgba(0, 0, 0, 0.07)';
             ctx.fillRect(-half, y, half * 2, thickness);
-            y += thickness + 10 + ((index * 5) % 13);
+            y += thickness + 16 + ((index * 5) % 15);
             index += 1;
         }
         ctx.restore();
@@ -740,10 +740,30 @@
             ctx.fillStyle = metalLinear(ctx, width, height, cfg.angle, stops);
             ctx.fillRect(0, 0, width, height);
         });
+        if (cfg.aurora) {
+            var aurora = ctx.createRadialGradient(
+                width * cfg.aurora.x, height * cfg.aurora.y, 0,
+                width * cfg.aurora.x, height * cfg.aurora.y,
+                width * cfg.aurora.r);
+            aurora.addColorStop(0, cfg.aurora.inner);
+            aurora.addColorStop(0.42, cfg.aurora.mid);
+            aurora.addColorStop(1, cfg.aurora.end);
+            ctx.fillStyle = aurora;
+            ctx.fillRect(0, 0, width, height);
+        }
         if (cfg.grain) {
             drawBrushedLines(ctx, width, height, cfg.grain.angle || cfg.angle,
                 cfg.grain.step, cfg.grain.light, cfg.grain.dark);
         }
+        (cfg.hairlines || []).forEach(function (line) {
+            var hair = metalLinear(ctx, width, height, cfg.angle, [
+                [line[0], 'rgba(255,255,255,0)'],
+                [line[1], 'rgba(255,255,255,' + line[3] + ')'],
+                [line[2], 'rgba(255,255,255,0)'],
+            ]);
+            ctx.fillStyle = hair;
+            ctx.fillRect(0, 0, width, height);
+        });
         if (cfg.strata) {
             drawStrata(ctx, width, height, cfg.strata);
         }
@@ -836,6 +856,16 @@
             light: 'rgba(255,255,255,0.1)',
             dark: 'rgba(126,112,92,0.04)',
         },
+        aurora: {
+            x: 0.92, y: 0.86, r: 0.5,
+            inner: 'rgba(150,190,250,0.42)',
+            mid: 'rgba(198,168,250,0.16)',
+            end: 'rgba(198,168,250,0)',
+        },
+        hairlines: [
+            [0.44, 0.452, 0.46, 0.68],
+            [0.615, 0.626, 0.636, 0.28],
+        ],
         bevel: [
             [0, 'rgba(52,46,36,0.46)'], [0.25, 'rgba(82,72,56,0.24)'],
             [0.6, 'rgba(100,88,70,0.06)'], [1, 'rgba(100,88,70,0)'],
@@ -847,14 +877,14 @@
     var SLATE_METAL = {
         angle: 68,
         base: [
-            [0, '#56646f'], [0.38, '#38454f'], [0.68, '#232e37'],
-            [1, '#151d24'],
+            [0, '#5d6b77'], [0.38, '#414e59'], [0.68, '#2c3842'],
+            [1, '#1f2830'],
         ],
         layers: [
-            [[0, 'rgba(255,255,255,0.14)'], [0.16, 'rgba(255,255,255,0.02)'],
-             [0.38, 'rgba(0,0,0,0.12)'], [0.54, 'rgba(160,195,220,0.12)'],
-             [0.78, 'rgba(0,0,0,0.22)'], [1, 'rgba(0,0,0,0.3)']],
-            [[0, 'rgba(178,208,232,0.22)'], [0.4, 'rgba(178,208,232,0)']],
+            [[0, 'rgba(255,255,255,0.12)'], [0.16, 'rgba(255,255,255,0.02)'],
+             [0.38, 'rgba(0,0,0,0.08)'], [0.54, 'rgba(160,195,220,0.1)'],
+             [0.78, 'rgba(0,0,0,0.16)'], [1, 'rgba(0,0,0,0.22)']],
+            [[0, 'rgba(178,208,232,0.18)'], [0.4, 'rgba(178,208,232,0)']],
         ],
         strata: 68,
         bevel: [
@@ -921,45 +951,49 @@
         ctx.fillRect(0, 0, width, height);
         var blue = ctx.createRadialGradient(
             width * 0.12, 0, 0, width * 0.12, 0, width * 0.7);
-        blue.addColorStop(0, 'hsla(' + h1 + ',100%,68%,0.8)');
+        blue.addColorStop(0, 'hsla(' + h1 + ',100%,68%,0.72)');
         blue.addColorStop(1, 'hsla(' + h1 + ',100%,68%,0)');
         ctx.fillStyle = blue;
         ctx.fillRect(0, 0, width, height);
         var pink = ctx.createRadialGradient(
             width * 0.9, height * 0.1, 0,
             width * 0.9, height * 0.1, width * 0.65);
-        pink.addColorStop(0, 'hsla(' + h2 + ',100%,74%,0.7)');
+        pink.addColorStop(0, 'hsla(' + h2 + ',100%,74%,0.62)');
         pink.addColorStop(1, 'hsla(' + h2 + ',100%,74%,0)');
         ctx.fillStyle = pink;
         ctx.fillRect(0, 0, width, height);
-        // facet fan from the top right, hard edges like the conic layer.
-        ctx.save();
-        ctx.translate(width * 0.68, height * 0.18);
-        var radius = width * 0.8;
-        for (var i = 0; i < 10; i += 1) {
-            var a0 = (214 + i * 26) * Math.PI / 180;
-            var a1 = (214 + i * 26 + 13) * Math.PI / 180;
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.arc(0, 0, radius, a0, a1);
-            ctx.closePath();
-            ctx.fillStyle = i % 3 === 0
-                ? 'rgba(255,255,255,0.26)'
-                : (i % 3 === 1
-                    ? 'rgba(120,225,255,0.14)'
-                    : 'rgba(255,160,235,0.1)');
-            ctx.fill();
-        }
-        ctx.restore();
-        // two hard cut-edge flashes
-        var flash = metalLinear(ctx, width, height, 26, [
-            [0.31, 'rgba(255,255,255,0)'],
-            [0.38, 'rgba(255,255,255,0.5)'],
-            [0.44, 'rgba(255,255,255,0)'],
-            [0.53, 'rgba(255,255,255,0.2)'],
-            [0.59, 'rgba(255,255,255,0)'],
+        // wide prismatic passes give the foil a roll
+        var passes = metalLinear(ctx, width, height, 30, [
+            [0, 'rgba(255,255,255,0.16)'],
+            [0.18, 'hsla(' + h1 + ',100%,75%,0.16)'],
+            [0.34, 'rgba(255,255,255,0.06)'],
+            [0.52, 'hsla(' + h2 + ',100%,80%,0.18)'],
+            [0.68, 'hsla(' + h5 + ',100%,78%,0.14)'],
+            [0.84, 'hsla(' + h3 + ',100%,76%,0.16)'],
+            [1, 'rgba(255,255,255,0.1)'],
         ]);
-        ctx.fillStyle = flash;
+        ctx.fillStyle = passes;
+        ctx.fillRect(0, 0, width, height);
+        // the long light sheet, tinted as it crosses the foil
+        var sheet = metalLinear(ctx, width, height, 38, [
+            [0.22, 'rgba(255,255,255,0)'],
+            [0.3, 'rgba(255,255,255,0.16)'],
+            [0.36, 'rgba(210,250,255,0.52)'],
+            [0.39, 'rgba(255,255,255,0.7)'],
+            [0.45, 'rgba(255,214,250,0.26)'],
+            [0.54, 'rgba(255,255,255,0)'],
+            [0.64, 'rgba(255,255,255,0)'],
+            [0.69, 'rgba(255,255,255,0.22)'],
+            [0.75, 'rgba(255,255,255,0)'],
+        ]);
+        ctx.fillStyle = sheet;
+        ctx.fillRect(0, 0, width, height);
+        var top = ctx.createRadialGradient(
+            width * 0.24, -height * 0.18, 0,
+            width * 0.24, -height * 0.18, width * 0.7);
+        top.addColorStop(0, 'rgba(255,255,255,0.55)');
+        top.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = top;
         ctx.fillRect(0, 0, width, height);
         // glitter
         var seed = 29;
@@ -974,13 +1008,13 @@
             ctx.fill();
         }
         var bevel = ctx.createLinearGradient(0, height, 0, height * 0.82);
-        bevel.addColorStop(0, 'rgba(24,84,104,0.36)');
-        bevel.addColorStop(0.35, 'rgba(24,84,104,0.14)');
-        bevel.addColorStop(1, 'rgba(24,84,104,0)');
+        bevel.addColorStop(0, 'rgba(20,64,82,0.34)');
+        bevel.addColorStop(0.35, 'rgba(26,80,100,0.14)');
+        bevel.addColorStop(1, 'rgba(26,80,100,0)');
         ctx.fillStyle = bevel;
         ctx.fillRect(0, height * 0.82, width, height * 0.18);
         paintPlateRim(ctx, width, height,
-            'rgba(255,255,255,0.98)', 'rgba(24,84,104,0.36)');
+            'rgba(255,255,255,0.98)', 'rgba(24,84,104,0.32)');
     }
 
     function renderCard(cardEl) {

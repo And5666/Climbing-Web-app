@@ -24,10 +24,11 @@
   launch shows a local offline card instead of a dead end; and the card
   download uses the iOS share sheet so the image can actually be saved.
 - All eight card metals now have the same layered depth as the silver
-  plate, each with its own material: pressed chalk paper, split slate
+  plate, each with its own material: pressed chalk paper, quiet slate
   strata, polished granite, brushed bronze, liquid gold, satin platinum
-  and faceted diamond. The downloaded share card copies the same material
-  for every tier.
+  with a crisp hairline flare, and a prismatic diamond lit by one long
+  light sheet rather than a painted sunburst. The downloaded share card
+  copies the same material for every tier.
 - New `seed_artificial_set` management command builds a reproducible demo
   setting cycle, and `seed_card_tiers` puts one demo climber per card tier
   on a test leaderboard.

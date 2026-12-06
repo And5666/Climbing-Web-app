@@ -1699,7 +1699,7 @@ def manifest_view(request):
 
 
 SERVICE_WORKER_JS = """\
-const CACHE = "summit-map-v56";
+const CACHE = "summit-map-v57";
 // A tiny static offline page. Navigation responses are never cached —
 // they can hold someone's private data — but if the network is down an
 // installed iOS web app otherwise shows WebKit's "cannot open the page"

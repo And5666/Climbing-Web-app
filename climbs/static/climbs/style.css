@@ -9677,26 +9677,27 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     --canvas-b: #1a232a;
     --card-bg:
         radial-gradient(70% 48% at 18% 0%,
-            rgba(178, 208, 232, 0.24), transparent 62%),
+            rgba(178, 208, 232, 0.18), transparent 62%),
         radial-gradient(62% 55% at 88% 104%,
-            rgba(6, 12, 18, 0.55), transparent 66%),
-        /* the strata: thin bright seams and soft dark bedding planes */
+            rgba(6, 12, 18, 0.42), transparent 66%),
+        /* the strata: thin bright seams and soft dark bedding planes.
+           Tuned back so the stone reads as slate, not as stripes. */
         repeating-linear-gradient(173deg,
-            rgba(255, 255, 255, 0.05) 0px,
-            rgba(180, 210, 232, 0.06) 2px,
-            rgba(0, 0, 0, 0.14) 3px,
-            rgba(0, 0, 0, 0.03) 8px,
-            transparent 9px,
-            transparent 22px),
+            rgba(255, 255, 255, 0.03) 0px,
+            rgba(180, 210, 232, 0.04) 2px,
+            rgba(0, 0, 0, 0.075) 3px,
+            rgba(0, 0, 0, 0.02) 7px,
+            transparent 8px,
+            transparent 26px),
         /* one broad wet sheen across the split face */
         linear-gradient(158deg,
-            rgba(255, 255, 255, 0.14) 0%,
+            rgba(255, 255, 255, 0.12) 0%,
             rgba(255, 255, 255, 0.02) 16%,
-            rgba(0, 0, 0, 0.12) 38%,
-            rgba(160, 195, 220, 0.12) 54%,
-            rgba(0, 0, 0, 0.22) 78%,
-            rgba(0, 0, 0, 0.3) 100%),
-        linear-gradient(158deg, #56646f 0%, #38454f 38%, #232e37 68%, #151d24 100%);
+            rgba(0, 0, 0, 0.08) 38%,
+            rgba(160, 195, 220, 0.1) 54%,
+            rgba(0, 0, 0, 0.16) 78%,
+            rgba(0, 0, 0, 0.22) 100%),
+        linear-gradient(158deg, #5d6b77 0%, #414e59 38%, #2c3842 68%, #1f2830 100%);
     --tier-color: #a7bccb;
     --tier-border: rgba(168, 194, 214, 0.42);
     --card-ink: #f0f5f9;
@@ -10047,6 +10048,21 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     --canvas-a: #fbf8f2;
     --canvas-b: #cdc2ad;
     --card-bg:
+        /* the flare: a cool aurora roll in the lower corner and a crisp
+           narrow specular crossing the sheet. Kept thin so the card still
+           reads as clean platinum, not a rainbow. */
+        radial-gradient(40% 36% at 92% 86%,
+            rgba(150, 190, 250, 0.42), rgba(198, 168, 250, 0.16) 42%,
+            transparent 72%),
+        linear-gradient(126deg,
+            transparent 44%,
+            rgba(255, 255, 255, 0.68) 45.2%,
+            rgba(255, 255, 255, 0.1) 46%,
+            transparent 46.8%),
+        linear-gradient(126deg,
+            transparent 61.5%,
+            rgba(255, 255, 255, 0.28) 62.6%,
+            transparent 63.6%),
         radial-gradient(60% 44% at 74% 4%,
             rgba(255, 254, 252, 1), transparent 54%),
         radial-gradient(56% 52% at 12% 96%,
@@ -10117,7 +10133,7 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
                    inset 0 1px 0 rgba(255, 255, 255, 0.98),
                    inset 0 -3px 7px rgba(102, 82, 52, 0.3),
                    inset 0 0 40px rgba(200, 186, 160, 0.2),
-                   0 0 34px rgba(220, 200, 160, 0.3);
+                   0 0 30px rgba(190, 205, 240, 0.26);
 }
 
 /* Diamond: saturated prismatic foil with a living holo and glitter. */
@@ -10134,39 +10150,46 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     --canvas-a: #b8ecff;
     --canvas-b: #d3c4ff;
     --card-bg:
-        /* hard facet planes, the thing no metal here has: three cut
-           faces with crisp edges, each catching a different hue */
-        repeating-conic-gradient(from 214deg at 68% 18%,
-            rgba(255, 255, 255, 0.44) 0deg,
-            rgba(255, 255, 255, 0.36) 12deg,
-            rgba(120, 205, 240, 0.12) 12deg,
-            rgba(255, 255, 255, 0) 16deg,
-            rgba(255, 255, 255, 0) 26deg,
-            rgba(120, 220, 255, 0.3) 26deg,
-            rgba(255, 150, 235, 0.16) 33deg,
-            rgba(140, 225, 255, 0.2) 38deg,
-            rgba(255, 255, 255, 0) 42deg,
-            rgba(255, 255, 255, 0) 52deg),
-        /* the cut edges: two hard light flashes across the face */
-        linear-gradient(206deg,
-            transparent 31%,
-            rgba(255, 255, 255, 0.55) 38%,
-            transparent 44%,
-            rgba(255, 255, 255, 0.22) 53%,
-            transparent 59%),
-        linear-gradient(26deg,
-            transparent 64%,
-            rgba(255, 255, 255, 0.3) 70%,
-            transparent 75%),
         /* prismatic foil */
         radial-gradient(90% 80% at 12% 2%,
-            hsla(var(--prism-h1), 100%, 68%, 0.8), transparent 58%),
+            hsla(var(--prism-h1), 100%, 68%, 0.72), transparent 58%),
         radial-gradient(85% 85% at 90% 12%,
-            hsla(var(--prism-h2), 100%, 74%, 0.7), transparent 60%),
+            hsla(var(--prism-h2), 100%, 74%, 0.62), transparent 60%),
         radial-gradient(95% 85% at 44% 100%,
-            hsla(var(--prism-h3), 100%, 70%, 0.58), transparent 58%),
+            hsla(var(--prism-h3), 100%, 70%, 0.5), transparent 58%),
         radial-gradient(60% 55% at 50% 45%,
-            rgba(255, 255, 255, 0.34), transparent 60%),
+            rgba(255, 255, 255, 0.3), transparent 60%),
+        /* one broad silver-like light sheet, tinted as it crosses the
+           foil — depth rather than a painted sunburst */
+        linear-gradient(142deg,
+            transparent 22%,
+            rgba(255, 255, 255, 0.16) 30%,
+            rgba(210, 250, 255, 0.52) 36%,
+            rgba(255, 255, 255, 0.7) 39%,
+            rgba(255, 214, 250, 0.26) 45%,
+            transparent 54%),
+        /* a fine secondary catch light lower down */
+        linear-gradient(142deg,
+            transparent 64%,
+            rgba(255, 255, 255, 0.22) 69%,
+            transparent 75%),
+        /* wide prismatic passes so the foil has a roll, not a wash */
+        linear-gradient(150deg,
+            rgba(255, 255, 255, 0.16) 0%,
+            hsla(var(--prism-h1), 100%, 75%, 0.16) 18%,
+            rgba(255, 255, 255, 0.06) 34%,
+            hsla(var(--prism-h2), 100%, 80%, 0.18) 52%,
+            hsla(var(--prism-h5), 100%, 78%, 0.14) 68%,
+            hsla(var(--prism-h3), 100%, 76%, 0.16) 84%,
+            rgba(255, 255, 255, 0.1) 100%),
+        /* lit top roll */
+        radial-gradient(120% 70% at 24% -18%,
+            rgba(255, 255, 255, 0.55), transparent 55%),
+        /* bottom bevel into cool shade */
+        linear-gradient(to top,
+            rgba(20, 64, 82, 0.34) 0%,
+            rgba(26, 80, 100, 0.14) 3%,
+            transparent 13%),
         linear-gradient(150deg,
             hsl(var(--prism-h4), 100%, 91%) 0%,
             hsl(var(--prism-h1), 100%, 78%) 24%,
@@ -10189,15 +10212,14 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     --shine-a: rgba(150, 245, 255, 0.9);
     --shine-b: rgba(255, 170, 245, 0.7);
     --shine-c: rgba(255, 245, 170, 0.62);
-    --shine-opacity: 0.92;
+    --shine-opacity: 0.82;
     --shine-blend: screen;
     --card-shadow: 0 22px 50px rgba(20, 70, 90, 0.34),
                    0 2px 9px rgba(18, 60, 80, 0.26),
                    inset 0 1px 0 rgba(255, 255, 255, 0.98),
                    inset 0 -3px 7px rgba(24, 84, 104, 0.34),
-                   inset 0 0 44px rgba(170, 235, 255, 0.18),
-                   0 0 42px rgba(120, 225, 255, 0.42),
-                   0 0 72px rgba(255, 170, 245, 0.26);
+                   inset 0 0 40px rgba(170, 235, 255, 0.14),
+                   0 0 30px rgba(120, 225, 255, 0.3);
 }
 
 /* Diamond glitter: the granite crystals, lifted into white glints by
