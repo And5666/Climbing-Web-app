@@ -24,7 +24,6 @@ from climbs.models import GRADE_CHOICES, grade_number
 from .models import (
     ROLE_COLOURS,
     ROLES,
-    SEND_STYLES,
     STYLE_CHOICES,
     Hold,
     SprayAscent,
@@ -56,8 +55,11 @@ from .services import (
 )
 
 GRADE_VALUES = [grade for grade, _ in GRADE_CHOICES]
-ASCENT_STYLE_VALUES = [style for style, _ in SprayAscent._meta.get_field(
-    "style").choices]
+# Legacy rows and clients exist with counts above five (the live data has
+# sends with 2–10 tries), so the API keeps accepting 1–99 and only derives
+# "flash" at exactly one try. The UI stepper stops at 5 and shows 5+.
+MIN_ATTEMPTS = 1
+MAX_ATTEMPTS = 99
 
 
 def _login_required_json(request):
@@ -213,9 +215,9 @@ def problems_api(request):
         else:
             qs = qs.filter(status="draft", setter=request.user)
     elif status in ("sent", "unsent") and request.user.is_authenticated:
+        # Every ascent row is a send now, whatever its try count.
         sent = Exists(SprayAscent.objects.filter(
-            problem=OuterRef("pk"), user=request.user,
-            style__in=SEND_STYLES))
+            problem=OuterRef("pk"), user=request.user))
         qs = qs.annotate(viewer_sent=sent)
         qs = qs.filter(viewer_sent=(status == "sent"))
     elif status == "retired":
@@ -391,23 +393,30 @@ def problem_log_api(request, problem_id):
     data, error = _json_body(request)
     if error:
         return error
-    style = data.get("style", "attempt")
-    if style not in ASCENT_STYLE_VALUES:
-        return JsonResponse(
-            {"error": "Style must be attempt, send, flash or repeat."},
+    # The stored kind is gone. Old clients send {"style": "flash"} — say so
+    # plainly instead of silently ignoring the field and logging a send.
+    if "style" in data:
+        return JsonResponse({
+            "error": "This log no longer takes a style. Send attempts "
+                     "(1 means a flash); every log is a send."},
             status=400)
     try:
         attempts = int(data.get("attempts", 1))
     except (TypeError, ValueError):
-        return JsonResponse({"error": "Attempts must be a number."}, status=400)
-    if attempts < 1 or attempts > 99:
+        return JsonResponse({"error": "Tries must be a number."}, status=400)
+    if attempts < MIN_ATTEMPTS or attempts > MAX_ATTEMPTS:
         return JsonResponse(
-            {"error": "Attempts must be between 1 and 99."}, status=400)
+            {"error": f"Tries must be between {MIN_ATTEMPTS} and "
+                      f"{MAX_ATTEMPTS}."},
+            status=400)
     ascent, _ = SprayAscent.objects.update_or_create(
         problem=problem, user=request.user,
-        defaults={"style": style, "attempts": attempts})
+        defaults={"attempts": attempts})
     return JsonResponse({
-        "my_ascent": {"style": ascent.style, "attempts": ascent.attempts},
+        "my_ascent": {
+            "attempts": ascent.attempts,
+            "is_flash": ascent.is_flash,
+        },
         "stats": problem_stats(problem),
     })
 

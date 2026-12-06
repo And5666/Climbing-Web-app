@@ -50,15 +50,15 @@ board, plus a staff-only board manager at `/spray/admin/`:
 1. **Browse** — board fitted to the viewport, problem list beside it on
    desktop and in a bottom sheet on mobile. Selecting a problem lights its
    rings and opens its detail card.
-2. **Problem detail** — name, grade, setter, stars, ascents, description,
+2. **Problem detail** — name, grade, setter, stars, sends, description,
    grade votes, log controls. Opens as a sheet over the board on mobile and
    as a side panel on wide screens.
 3. **Create / edit** — role bar (Start, Hand, Foot, Finish), tap holds to
    assign the active role, tap again to clear, undo, name + grade + style,
    save draft or publish. Only the owner or staff can edit the current
    board; drafts are private.
-4. **Logbook** — the signed-in climber's sends, flashes, attempts and
-   highest grade, from `GET /spray/api/logbook/`.
+4. **Logbook** — the signed-in climber's sends, flashes (a send on the
+   first try) and highest grade, from `GET /spray/api/logbook/`.
 5. **Ranks** — the spray wall's own leaderboard for the selected board,
    from `GET /spray/api/leaderboard/`.
 
@@ -114,7 +114,8 @@ class ProblemHold(models.Model):
     unique_together = (problem, hold)
 
 class SprayAscent(models.Model):
-    problem, user, style (attempt/send/flash/repeat), attempts, logged_at
+    # every row is a send; a flash is derived from attempts == 1
+    problem, user, attempts, logged_at
     unique_together = (problem, user)
 
 class SprayRating(models.Model):     # 1-5 stars
@@ -163,8 +164,8 @@ elements carry `data-hold-id` matching `Hold.key`.
   "status": "published", "style": "crimpy", "style_label": "Crimpy",
   "wall_slug": "spray", "wall_name": "Spray Wall", "wall_is_current": true,
   "stars": 4.2, "star_count": 12,
-  "ascent_count": 34, "send_count": 30, "flash_count": 8,
-  "my_ascent": {"style": "send", "attempts": 3},
+  "ascent_count": 34, "send_count": 34, "flash_count": 8,
+  "my_ascent": {"attempts": 3, "is_flash": false},
   "my_rating": 4, "my_grade": "V4",
   "can_edit": false, "hold_count": 9
 }
@@ -174,8 +175,8 @@ elements carry `data-hold-id` matching `Hold.key`.
 
 Summary plus `description`, `holds` (`[{"id": 12, "role": "start"}]`),
 `grade_votes` (`[{"grade": "V3", "count": 2}]`) and `recent_ascents`
-(`[{"user": "sam", "style": "flash"}]`). Drafts are visible only to their
-setter and staff.
+(`[{"user": "sam", "attempts": 1, "is_flash": true}]`). Every ascent row is
+a send. Drafts are visible only to their setter and staff.
 
 ### Writes
 
@@ -184,7 +185,7 @@ setter and staff.
 | `POST /spray/api/problems/` | `{name, grade, description, holds:[{id, role}], status}` | owner = request.user |
 | `POST /spray/api/problems/<id>/update/` | same | owner/staff |
 | `POST /spray/api/problems/<id>/retire/` | `{}` | owner/staff |
-| `POST /spray/api/problems/<id>/log/` | `{style, attempts}` | style in attempt/send/flash/repeat |
+| `POST /spray/api/problems/<id>/log/` | `{attempts}` | every row is a send; `attempts == 1` is a flash. The stored style is gone and legacy `{style}` bodies get a 400. |
 | `DELETE /spray/api/problems/<id>/log/` | — | clears the ascent |
 | `POST /spray/api/problems/<id>/rate/` | `{stars: 1-5}` | 0 or DELETE clears |
 | `POST /spray/api/problems/<id>/grade/` | `{grade: "V4"}` | empty clears |
@@ -243,7 +244,7 @@ item, not a v1 promise.
 
 ## 9. Built
 
-- Django app `spraywall`: models, migrations, JSON API, admin, 32 tests.
+- Django app `spraywall`: models, migrations, JSON API, admin, 43 tests.
 - Page `/spray/` with the Kilter-style board, list, detail, create/edit,
   styles and multi-style filter, logbook, spray leaderboard and the four
   role colours. Own CSS/JS; no front-end dependency.

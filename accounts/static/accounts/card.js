@@ -22,9 +22,17 @@
 
         // The card turns like a physical object: a finger drag, the mouse,
         // or the phone's own tilt all feed the same rotation and light.
-        var MAX_TILT = 13;          // degrees, each way
+        var MAX_TILT = 18;          // degrees, each way
+        var DRAG_LERP = 0.3;        // share of the gap closed each frame
+        var RETURN_LERP = 0.18;     // a touch slower on the way back to rest
         var current = { rx: 0, ry: 0, sx: 50, sy: 50 };
         var target = { rx: 0, ry: 0, sx: 50, sy: 50 };
+
+        // A touch that starts on the card belongs to the card. Without
+        // this, iOS hands the gesture to the page mid-drag, pointermove
+        // stops arriving and the card feels dead. Browsers without
+        // pointer events keep the old pan-y behaviour.
+        if (window.PointerEvent) card.classList.add('has-tilt');
 
         // Card size in CSS px, for the reflection maths. Cached so the
         // animation never forces a layout read per frame.
@@ -121,6 +129,8 @@
         }
         var frame = null;
         var pointerActive = false;
+        var activePointer = null;
+        var restTimer = null;
         var sensorSeen = false;
 
         function clamp(n, min, max) {
@@ -215,10 +225,11 @@
         }
 
         function tick() {
-            current.rx += (target.rx - current.rx) * 0.14;
-            current.ry += (target.ry - current.ry) * 0.14;
-            current.sx += (target.sx - current.sx) * 0.16;
-            current.sy += (target.sy - current.sy) * 0.16;
+            var lerp = pointerActive ? DRAG_LERP : RETURN_LERP;
+            current.rx += (target.rx - current.rx) * lerp;
+            current.ry += (target.ry - current.ry) * lerp;
+            current.sx += (target.sx - current.sx) * (lerp + 0.04);
+            current.sy += (target.sy - current.sy) * (lerp + 0.04);
             paint();
             if (settled() && !pointerActive) {
                 current.rx = target.rx;
@@ -258,40 +269,166 @@
             if (!box.width || !box.height) return;
             var xPct = ((event.clientX - box.left) / box.width) * 100;
             var yPct = ((event.clientY - box.top) / box.height) * 100;
-            // dragging the top of the card away tips it back and turns
-            // it towards the pointer; the light follows the angle only
-            aim(-(yPct - 50) / 50 * MAX_TILT,
-                (xPct - 50) / 50 * MAX_TILT);
+            // Dragging the top of the card away tips it back and turns
+            // it towards the pointer; the light follows the angle only.
+            // The gain lets the outer half of the card reach the full
+            // angle, so a short drag at the edge still feels alive.
+            aim(-(yPct - 50) / 50 * MAX_TILT * 1.25,
+                (xPct - 50) / 50 * MAX_TILT * 1.25);
         }
+
+        function capturePointer(event) {
+            if (!card.setPointerCapture) return;
+            try {
+                card.setPointerCapture(event.pointerId);
+            } catch (err) { /* track the drag without capture */ }
+        }
+
+        function releasePointer(event) {
+            if (!card.releasePointerCapture) return;
+            try {
+                card.releasePointerCapture(event.pointerId);
+            } catch (err) { /* capture already gone */ }
+        }
+
+        var downAt = 0;
+        var downX = 0;
+        var downY = 0;
+        var pointerCaptured = false;
 
         card.addEventListener('pointerdown', function (event) {
             if (event.pointerType === 'mouse' && event.button !== 0) return;
+            if (activePointer !== null) {
+                // A second finger belongs to the page, not the card —
+                // unless the first pointer got lost (no up/cancel came
+                // back), in which case take the card over again.
+                if (Date.now() - downAt < 5000) return;
+                endPointer(null, false);
+            }
+            activePointer = event.pointerId;
             pointerActive = true;
+            downAt = Date.now();
+            downX = event.clientX;
+            downY = event.clientY;
+            pointerCaptured = false;
+            if (restTimer) {
+                window.clearTimeout(restTimer);
+                restTimer = null;
+            }
             card.classList.add('is-dragging');
+            // No capture yet: a tap has to reach the avatar button
+            // inside the card. Capture on the first real movement below.
             fromPointer(event);
             askForSensor();
         });
 
         card.addEventListener('pointermove', function (event) {
-            if (event.pointerType === 'mouse' || pointerActive) {
+            if (pointerActive) {
+                if (event.pointerId !== activePointer) return;
+                if (!pointerCaptured &&
+                        Math.hypot(event.clientX - downX,
+                            event.clientY - downY) > 4) {
+                    // Once the gesture is a drag, take the pointer so the
+                    // card keeps receiving moves even outside its box.
+                    capturePointer(event);
+                    pointerCaptured = true;
+                }
                 fromPointer(event);
+                return;
             }
+            if (event.pointerType === 'mouse') fromPointer(event);
         });
 
-        function release(event) {
-            if (!pointerActive) return;
+        // If the first move lands outside the card (a flick from the
+        // edge), capture it anyway rather than losing the drag.
+        window.addEventListener('pointermove', function (event) {
+            if (!pointerActive || event.pointerId !== activePointer) return;
+            if (!pointerCaptured) {
+                capturePointer(event);
+                pointerCaptured = true;
+            }
+            fromPointer(event);
+        }, { passive: true });
+
+        function endPointer(event, cancelled) {
+            if (activePointer === null) return;
+            if (event && event.pointerId !== activePointer) return;
+            activePointer = null;
             pointerActive = false;
-            if (event && event.pointerType !== 'touch') return; // mouse settles on leave
+            pointerCaptured = false;
+            card.classList.remove('is-dragging');
+            if (event) releasePointer(event);
+            if (!event) {
+                rest();
+                return;
+            }
+            if (event.pointerType === 'mouse') {
+                // The mouse keeps its angle while it stays over the card,
+                // so a click does not flip it flat; it settles on leave.
+                var box = card.getBoundingClientRect();
+                if (event.clientX < box.left || event.clientX > box.right ||
+                        event.clientY < box.top || event.clientY > box.bottom) {
+                    rest();
+                }
+                return;
+            }
+            if (cancelled) {
+                // The browser took the gesture away (system swipe, scroll
+                // takeover, app switch). Hold the angle for a beat, then
+                // ease home instead of slapping the card flat while the
+                // finger may still be down.
+                if (restTimer) window.clearTimeout(restTimer);
+                restTimer = window.setTimeout(function () {
+                    restTimer = null;
+                    rest();
+                }, 500);
+                return;
+            }
             rest();
         }
 
-        card.addEventListener('pointerup', release);
-        card.addEventListener('pointercancel', release);
+        card.addEventListener('pointerup', function (event) {
+            endPointer(event, false);
+        });
+        card.addEventListener('pointercancel', function (event) {
+            endPointer(event, true);
+        });
+
+        // Capture can be lost on iOS when a system gesture wins; treat
+        // that as a cancelled drag rather than a stuck one. Only react
+        // when the card itself held the capture: a child element's
+        // implicit touch capture also fires this as it bubbles up.
+        card.addEventListener('lostpointercapture', function (event) {
+            if (event.target !== card) return;
+            endPointer(event, true);
+        });
+
+        // If capture silently failed the release lands on the page, not
+        // the card. The activePointer guard makes this copy a no-op when
+        // the card already handled it.
+        ['pointerup', 'pointercancel'].forEach(function (name) {
+            window.addEventListener(name, function (event) {
+                endPointer(event, name === 'pointercancel');
+            }, { passive: true });
+        });
+
+        window.addEventListener('blur', function () {
+            endPointer(null, false);
+        });
+
         card.addEventListener('pointerleave', function (event) {
             if (event.pointerType === 'touch') return;
             if (pointerActive) return;
             rest();
         });
+
+        // Some iOS versions ignore touch-action: once a drag has started
+        // on the card, keep the page still. Taps and swipes that start
+        // anywhere else are untouched.
+        card.addEventListener('touchmove', function (event) {
+            if (!pointerActive) return;
+            if (event.cancelable) event.preventDefault();
+        }, { passive: false });
 
         /* Device tilt. iOS gates the sensor behind a gesture, so the
            first press on the card asks; elsewhere listening is free. */
@@ -387,6 +524,108 @@
         return true;
     }
 
+    /* The downloaded silver card is the same plate as the one on the
+       page: a diagonal base roll, the broad brushed passes, a specular
+       band laid along the brushing, and the dark inner bevel at the
+       bottom edge. Colours/positions mirror .card-tier-silver in
+       style.css, so the share image never looks flatter than the card. */
+    function paintSilverMetal(ctx, width, height) {
+        var base = ctx.createLinearGradient(0, 0, width * 0.58, height);
+        base.addColorStop(0, '#f9fbfd');
+        base.addColorStop(0.1, '#e9eef3');
+        base.addColorStop(0.22, '#cfd8e0');
+        base.addColorStop(0.32, '#fdfeff');
+        base.addColorStop(0.37, '#f4f7fa');
+        base.addColorStop(0.42, '#dce4ea');
+        base.addColorStop(0.54, '#aebac5');
+        base.addColorStop(0.64, '#8a99a6');
+        base.addColorStop(0.74, '#b3bfc9');
+        base.addColorStop(0.88, '#7a8a97');
+        base.addColorStop(1, '#61717e');
+        ctx.fillStyle = base;
+        ctx.fillRect(0, 0, width, height);
+
+        // Brushing runs up to the right, the way the 158deg grain in
+        // the CSS does; the bands below live in that rotated frame.
+        var phi = 22 * Math.PI / 180;
+        var axis = width * Math.sin(phi) + height * Math.cos(phi);
+        var halfX = (width * Math.cos(phi) + height * Math.sin(phi)) / 2;
+        var halfY = axis / 2;
+        ctx.save();
+        ctx.translate(width / 2, height / 2);
+        ctx.rotate(-phi);   // stripes along local x
+
+        // Wide bright and shadow passes.
+        var passes = ctx.createLinearGradient(0, -halfY, 0, halfY);
+        passes.addColorStop(0, 'rgba(255,255,255,0.2)');
+        passes.addColorStop(0.12, 'rgba(255,255,255,0.02)');
+        passes.addColorStop(0.24, 'rgba(58,76,94,0.2)');
+        passes.addColorStop(0.36, 'rgba(255,255,255,0.12)');
+        passes.addColorStop(0.47, 'rgba(255,255,255,0.02)');
+        passes.addColorStop(0.58, 'rgba(58,76,94,0.24)');
+        passes.addColorStop(0.7, 'rgba(255,255,255,0.13)');
+        passes.addColorStop(0.8, 'rgba(255,255,255,0.02)');
+        passes.addColorStop(0.91, 'rgba(58,76,94,0.18)');
+        passes.addColorStop(1, 'rgba(255,255,255,0.07)');
+        ctx.fillStyle = passes;
+        ctx.fillRect(-halfX, -halfY, halfX * 2, halfY * 2);
+
+        // Fine brushed grain, one line every few pixels.
+        for (var y = -halfY; y < halfY; y += 4) {
+            ctx.strokeStyle = Math.round(y / 4) % 2 === 0
+                ? 'rgba(255,255,255,0.07)'
+                : 'rgba(74,92,110,0.06)';
+            ctx.beginPath();
+            ctx.moveTo(-halfX, y);
+            ctx.lineTo(halfX, y);
+            ctx.stroke();
+        }
+
+        // The specular band and the thinner catch light below it.
+        var band = ctx.createLinearGradient(0, -halfY, 0, halfY);
+        band.addColorStop(0.26, 'rgba(255,255,255,0)');
+        band.addColorStop(0.35, 'rgba(255,255,255,0.14)');
+        band.addColorStop(0.4, 'rgba(255,255,255,0.62)');
+        band.addColorStop(0.43, 'rgba(255,255,255,0.95)');
+        band.addColorStop(0.47, 'rgba(255,255,255,0.36)');
+        band.addColorStop(0.56, 'rgba(255,255,255,0)');
+        band.addColorStop(0.635, 'rgba(255,255,255,0.3)');
+        band.addColorStop(0.67, 'rgba(255,255,255,0.04)');
+        band.addColorStop(0.71, 'rgba(255,255,255,0)');
+        ctx.fillStyle = band;
+        ctx.fillRect(-halfX, -halfY, halfX * 2, halfY * 2);
+        ctx.restore();
+
+        // Bottom bevel: the plate curls away from the light.
+        var bevel = ctx.createLinearGradient(0, height, 0, height * 0.84);
+        bevel.addColorStop(0, 'rgba(22,36,50,0.5)');
+        bevel.addColorStop(0.25, 'rgba(34,50,64,0.22)');
+        bevel.addColorStop(0.6, 'rgba(50,66,80,0.05)');
+        bevel.addColorStop(1, 'rgba(50,66,80,0)');
+        ctx.fillStyle = bevel;
+        ctx.fillRect(0, height * 0.84, width, height * 0.16);
+
+        // Crisp rim: bright across the top, dark along the bottom.
+        var rim = ctx.createLinearGradient(0, 0, 0, height);
+        rim.addColorStop(0, 'rgba(255,255,255,0.95)');
+        rim.addColorStop(0.008, 'rgba(255,255,255,0.55)');
+        rim.addColorStop(0.02, 'rgba(255,255,255,0)');
+        rim.addColorStop(0.97, 'rgba(255,255,255,0)');
+        rim.addColorStop(0.993, 'rgba(30,44,58,0.28)');
+        rim.addColorStop(1, 'rgba(20,34,48,0.48)');
+        ctx.fillStyle = rim;
+        ctx.fillRect(0, 0, width, height);
+
+        // A slim catch light down the sides.
+        var edges = ctx.createLinearGradient(0, 0, width, 0);
+        edges.addColorStop(0, 'rgba(255,255,255,0.3)');
+        edges.addColorStop(0.012, 'rgba(255,255,255,0)');
+        edges.addColorStop(0.988, 'rgba(60,78,94,0.16)');
+        edges.addColorStop(1, 'rgba(40,56,70,0.32)');
+        ctx.fillStyle = edges;
+        ctx.fillRect(0, 0, width, height);
+    }
+
     function renderCard(cardEl) {
         var card = cardEl;
         var width = 1080;
@@ -423,57 +662,63 @@
         var mono = window.getComputedStyle(
             card.querySelector('.profile-card-brand')).fontFamily;
 
-        // Ground: theme surface, a wash of accent, and the card's dots.
-        var ground = ctx.createLinearGradient(0, 0, width, height);
-        ground.addColorStop(0, surface);
-        ground.addColorStop(1, surface2);
-        ctx.fillStyle = ground;
-        ctx.fillRect(0, 0, width, height);
+        // Ground: silver paints its own plate, so the saved image carries
+        // the same rolled, brushed metal as the page card. Every other
+        // tier keeps the theme surface, accent wash and dot field.
+        if (card.dataset.cardTier === 'silver') {
+            paintSilverMetal(ctx, width, height);
+        } else {
+            var ground = ctx.createLinearGradient(0, 0, width, height);
+            ground.addColorStop(0, surface);
+            ground.addColorStop(1, surface2);
+            ctx.fillStyle = ground;
+            ctx.fillRect(0, 0, width, height);
 
-        var glow = ctx.createRadialGradient(940, -40, 0, 940, -40, 520);
-        glow.addColorStop(0, accent);
-        glow.addColorStop(1, 'transparent');
-        ctx.globalAlpha = 0.18;
-        ctx.fillStyle = glow;
-        ctx.fillRect(0, 0, width, height);
-        ctx.globalAlpha = 1;
+            var glow = ctx.createRadialGradient(940, -40, 0, 940, -40, 520);
+            glow.addColorStop(0, accent);
+            glow.addColorStop(1, 'transparent');
+            ctx.globalAlpha = 0.18;
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 0, width, height);
+            ctx.globalAlpha = 1;
 
-        ctx.fillStyle = text;
-        ctx.globalAlpha = 0.06;
-        for (var dotX = 760; dotX < width; dotX += 26) {
-            for (var dotY = 28; dotY < 300; dotY += 26) {
-                ctx.beginPath();
-                ctx.arc(dotX, dotY, 1.4, 0, Math.PI * 2);
-                ctx.fill();
+            ctx.fillStyle = text;
+            ctx.globalAlpha = 0.06;
+            for (var dotX = 760; dotX < width; dotX += 26) {
+                for (var dotY = 28; dotY < 300; dotY += 26) {
+                    ctx.beginPath();
+                    ctx.arc(dotX, dotY, 1.4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
             }
+            ctx.globalAlpha = 1;
+
+            // Tier foil: the higher the card, the more it catches the light.
+            var tierGlow = ctx.createRadialGradient(950, 30, 0, 950, 30, 460);
+            tierGlow.addColorStop(0, tierColor);
+            tierGlow.addColorStop(1, 'transparent');
+            ctx.globalAlpha = Math.min(0.16, tierShine * 0.2);
+            ctx.fillStyle = tierGlow;
+            ctx.fillRect(0, 0, width, height);
+            ctx.globalAlpha = 1;
+
+            var foil = ctx.createLinearGradient(0, height, width, 0);
+            foil.addColorStop(0.3, 'transparent');
+            foil.addColorStop(0.46, tierColor);
+            foil.addColorStop(0.54, 'transparent');
+            ctx.globalAlpha = Math.min(0.11, tierShine * 0.16);
+            ctx.fillStyle = foil;
+            ctx.fillRect(0, 0, width, height);
+            ctx.globalAlpha = 1;
+
+            ctx.strokeStyle = tierColor;
+            ctx.globalAlpha = 0.20;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(1010, 20, 150, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
         }
-        ctx.globalAlpha = 1;
-
-        // Tier foil: the higher the card, the more it catches the light.
-        var tierGlow = ctx.createRadialGradient(950, 30, 0, 950, 30, 460);
-        tierGlow.addColorStop(0, tierColor);
-        tierGlow.addColorStop(1, 'transparent');
-        ctx.globalAlpha = Math.min(0.16, tierShine * 0.2);
-        ctx.fillStyle = tierGlow;
-        ctx.fillRect(0, 0, width, height);
-        ctx.globalAlpha = 1;
-
-        var foil = ctx.createLinearGradient(0, height, width, 0);
-        foil.addColorStop(0.3, 'transparent');
-        foil.addColorStop(0.46, tierColor);
-        foil.addColorStop(0.54, 'transparent');
-        ctx.globalAlpha = Math.min(0.11, tierShine * 0.16);
-        ctx.fillStyle = foil;
-        ctx.fillRect(0, 0, width, height);
-        ctx.globalAlpha = 1;
-
-        ctx.strokeStyle = tierColor;
-        ctx.globalAlpha = 0.20;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(1010, 20, 150, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
 
         var pad = 64;
 
@@ -642,6 +887,60 @@
         return canvas;
     }
 
+    function isIOSDevice() {
+        // iPadOS reports a Mac platform, so touch points are the tell.
+        return /iphone|ipad|ipod/i.test(navigator.userAgent || '') ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function dataUrlToBlob(dataUrl) {
+        var parts = String(dataUrl || '').split(',');
+        if (parts.length !== 2) return null;
+        var mime = (/:(.*?);/.exec(parts[0]) || [])[1] || 'image/png';
+        try {
+            var binary = window.atob(parts[1]);
+            var bytes = new Uint8Array(binary.length);
+            for (var i = 0; i < binary.length; i += 1) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return new Blob([bytes], {type: mime});
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function shareCard(canvas, filename) {
+        // An <a download> on an installed iPhone PWA opens a bare image with
+        // no browser chrome to get back from, or quietly does nothing. The
+        // share sheet writes the PNG to Photos/Files instead. The File is
+        // built synchronously in the click so iOS keeps the user gesture.
+        if (!isIOSDevice() || !navigator.canShare || typeof File !== 'function') {
+            return false;
+        }
+        var blob = dataUrlToBlob(canvas.toDataURL('image/png'));
+        if (!blob) return false;
+        var file;
+        try {
+            file = new File([blob], filename, {type: 'image/png'});
+        } catch (error) {
+            return false;
+        }
+        if (!navigator.canShare({files: [file]})) return false;
+        navigator.share({files: [file], title: 'Summit Map card'})
+            .then(function () {
+                if (window.summitToast) {
+                    window.summitToast('Card ready to save or share');
+                }
+            })
+            .catch(function (error) {
+                if (error && error.name === 'AbortError') return;
+                if (window.summitToast) {
+                    window.summitToast('Could not share the card', 'error');
+                }
+            });
+        return true;
+    }
+
     function downloadCard(button) {
         var wrap = button.closest('.climber-card-wrap');
         var cardEl = (wrap && wrap.querySelector('.profile-card')) ||
@@ -649,11 +948,13 @@
         if (!cardEl) return;
         var username = (button.dataset.cardUser || 'climber')
             .replace(/[^a-z0-9_-]+/gi, '-');
+        var filename = 'summit-map-' + username + '.png';
         try {
             var canvas = renderCard(cardEl);
+            if (shareCard(canvas, filename)) return;
             var link = document.createElement('a');
             link.href = canvas.toDataURL('image/png');
-            link.download = 'summit-map-' + username + '.png';
+            link.download = filename;
             document.body.appendChild(link);
             link.click();
             link.remove();

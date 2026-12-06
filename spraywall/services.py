@@ -1,7 +1,6 @@
 """Serialisation, visibility and validation for the spray wall API."""
 
-from django.db.models import Avg, Count, IntegerField, OuterRef, Q, Subquery, Sum
-from django.db.models.functions import Coalesce
+from django.db.models import Avg, Count, Q
 
 from climbs.models import GRADE_CHOICES, grade_number
 
@@ -12,7 +11,6 @@ from .models import (
     ProblemHold,
     ROLE_KEYS,
     ROLES,
-    SEND_STYLES,
     STYLE_CHOICES,
     STYLE_KEYS,
     SprayAscent,
@@ -88,25 +86,15 @@ def wall_cards(walls):
 def problem_queryset(user):
     """The list endpoint's base queryset with the counts it needs.
 
-    The attempt total is a subquery, not another join: with ratings and
-    holds also joined a plain Sum would multiply attempts by both."""
-    attempt_total = (
-        SprayAscent.objects
-        .filter(problem=OuterRef("pk"), style="attempt")
-        .values("problem")
-        .annotate(total=Sum("attempts"))
-        .values("total")[:1])
+    Every ascent row is a send, and a flash is a send with one try. The two
+    counts come from the same joined rows, so ratings and holds cannot
+    multiply them: each is a distinct count of ascent ids.
+    """
     return visible_problems(user).annotate(
-        ascent_total=Count(
-            "ascents", filter=Q(ascents__style__in=SEND_STYLES), distinct=True),
-        send_total=Count(
-            "ascents", filter=Q(ascents__style="send"), distinct=True),
+        ascent_total=Count("ascents", distinct=True),
+        send_total=Count("ascents", distinct=True),
         flash_total=Count(
-            "ascents", filter=Q(ascents__style="flash"), distinct=True),
-        repeat_total=Count(
-            "ascents", filter=Q(ascents__style="repeat"), distinct=True),
-        attempt_total=Coalesce(
-            Subquery(attempt_total, output_field=IntegerField()), 0),
+            "ascents", filter=Q(ascents__attempts=1), distinct=True),
         star_avg=Avg("ratings__stars"),
         star_count=Count("ratings", distinct=True),
         hold_total=Count("problem_holds", distinct=True),
@@ -122,7 +110,9 @@ def viewer_maps(user, problem_ids):
     for ascent in SprayAscent.objects.filter(
             user=user, problem_id__in=problem_ids):
         maps["ascent"][ascent.problem_id] = {
-            "style": ascent.style, "attempts": ascent.attempts}
+            "attempts": ascent.attempts,
+            "is_flash": ascent.is_flash,
+        }
     for rating in SprayRating.objects.filter(
             user=user, problem_id__in=problem_ids):
         maps["rating"][rating.problem_id] = rating.stars
@@ -175,8 +165,6 @@ def problem_summary(problem, user, maps=None):
         "ascent_count": getattr(problem, "ascent_total", 0) or 0,
         "send_count": getattr(problem, "send_total", 0) or 0,
         "flash_count": getattr(problem, "flash_total", 0) or 0,
-        "repeat_count": getattr(problem, "repeat_total", 0) or 0,
-        "attempt_count": getattr(problem, "attempt_total", 0) or 0,
         "hold_count": getattr(problem, "hold_total", 0) or 0,
         "my_ascent": maps["ascent"].get(problem.id),
         "my_rating": maps["rating"].get(problem.id),
@@ -208,8 +196,8 @@ def recent_ascents(problem, limit=12):
     return [
         {
             "user": row.user.username,
-            "style": row.style,
             "attempts": row.attempts,
+            "is_flash": row.is_flash,
             "when": row.logged_at.isoformat(),
         }
         for row in rows
@@ -261,23 +249,21 @@ def board_payload(wall):
 
 
 def problem_stats(problem):
+    """Stats returnable after any log write. Every row is a send; the flash
+    share is derived from the try count, never stored separately."""
     stats = problem.ascents.aggregate(
-        sends=Count("id", filter=Q(style__in=SEND_STYLES)),
-        send_count=Count("id", filter=Q(style="send")),
-        flashes=Count("id", filter=Q(style="flash")),
-        attempts=Sum("attempts", filter=Q(style="attempt"), default=0),
-        total=Count("id"),
+        sends=Count("id"),
+        flashes=Count("id", filter=Q(attempts=1)),
     )
     ratings = problem.ratings.aggregate(
         avg=Avg("stars"), count=Count("id"))
     return {
         "ascent_count": stats["sends"] or 0,
-        "send_count": stats["send_count"] or 0,
+        "send_count": stats["sends"] or 0,
         "flash_count": stats["flashes"] or 0,
-        "attempt_count": stats["attempts"] or 0,
         "stars": round(float(ratings["avg"]), 1) if ratings["avg"] else None,
         "star_count": ratings["count"] or 0,
-        "logged_count": stats["total"] or 0,
+        "logged_count": stats["sends"] or 0,
     }
 
 
@@ -376,20 +362,21 @@ def save_problem_holds(problem, resolved):
     ])
 
 
-def send_points(style, grade):
+def send_points(attempts, grade):
     """A simple, transparent spray score: harder sends are worth more and
-    flashes get a small bonus. Self-set, so it is for the spray board only."""
+    flashes (a send on the first try) get a small bonus. Self-set, so it is
+    for the spray board only."""
     points = 10 + 5 * (grade_number(grade) or 0)
-    if style == "flash":
+    if attempts == 1:
         points += 5
     return points
 
 
 def leaderboard_payload(wall):
     """Rank climbers on one board. One row per climber, built from their
-    current send/attempt entry per problem (the model keeps it unique)."""
+    current send entry per problem (the model keeps it unique)."""
     ascents = (SprayAscent.objects
-               .filter(problem__wall=wall, style__in=SEND_STYLES)
+               .filter(problem__wall=wall)
                .exclude(user__leaderboard_hidden=True)
                .select_related("user", "problem"))
     by_user = {}
@@ -408,9 +395,9 @@ def leaderboard_payload(wall):
             }
             by_user[ascent.user_id] = row
         row["sends"] += 1
-        if ascent.style == "flash":
+        if ascent.is_flash:
             row["flashes"] += 1
-        row["points"] += send_points(ascent.style, ascent.problem.grade)
+        row["points"] += send_points(ascent.attempts, ascent.problem.grade)
         number = ascent.problem.grade_number
         if number > row["best_number"]:
             row["best_number"] = number
@@ -439,12 +426,10 @@ def logbook_payload(user):
     ascents = (SprayAscent.objects.filter(user=user)
                .select_related("problem").order_by("-logged_at"))
     totals = ascents.aggregate(
-        sends=Count("id", filter=Q(style__in=SEND_STYLES)),
-        flashes=Count("id", filter=Q(style="flash")),
-        attempts=Sum("attempts", filter=Q(style="attempt"), default=0),
-        logged=Count("id"),
+        sends=Count("id"),
+        flashes=Count("id", filter=Q(attempts=1)),
     )
-    sent = [row for row in ascents if row.style in SEND_STYLES]
+    sent = list(ascents)
     highest = None
     highest_number = -1
     for row in sent:
@@ -456,19 +441,18 @@ def logbook_payload(user):
             "problem_id": row.problem_id,
             "name": row.problem.name,
             "grade": row.problem.grade,
-            "style": row.style,
             "attempts": row.attempts,
+            "is_flash": row.is_flash,
             "when": row.logged_at.isoformat(),
         }
-        for row in ascents[:20]
+        for row in sent[:20]
     ]
     return {
         "totals": {
             "problems": len({row.problem_id for row in sent}),
             "sends": totals["sends"] or 0,
             "flashes": totals["flashes"] or 0,
-            "attempts": totals["attempts"] or 0,
-            "logged": totals["logged"] or 0,
+            "logged": totals["sends"] or 0,
             "highest_grade": highest,
         },
         "recent": recent,

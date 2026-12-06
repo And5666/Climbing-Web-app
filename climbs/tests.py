@@ -3988,6 +3988,11 @@ class PwaTests(TestCase):
         # ...but HTML/navigations are never cached.
         self.assertIn("navigate", body)
         self.assertIn("/static/", body)
+        # ...navigation failures fall back to a static offline screen
+        # instead of WebKit's no-way-back error page in an installed
+        # iOS web app (the page never contains private data).
+        self.assertIn("OFFLINE_HTML", body)
+        self.assertIn("data-offline-fallback", body)
 
     def test_base_template_links_manifest_and_registers_sw(self):
         response = self.client.get(reverse("climbs:map"))
@@ -3997,6 +4002,13 @@ class PwaTests(TestCase):
         self.assertContains(response, 'name="theme-color"')
         self.assertContains(response, "apple-touch-icon")
         self.assertContains(response, "apple-mobile-web-app-capable")
+        # iOS tints the status bar from theme-color only in "default"
+        # mode; black-translucent is always light text over the themed
+        # app bar, which is unreadable on the light themes.
+        self.assertContains(
+            response,
+            'apple-mobile-web-app-status-bar-style" content="default"')
+        self.assertNotContains(response, "black-translucent")
 
 
 class LeaderboardShareTests(ClimbTestMixin, TestCase):

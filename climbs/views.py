@@ -1699,7 +1699,34 @@ def manifest_view(request):
 
 
 SERVICE_WORKER_JS = """\
-const CACHE = "summit-map-v54";
+const CACHE = "summit-map-v55";
+// A tiny static offline page. Navigation responses are never cached —
+// they can hold someone's private data — but if the network is down an
+// installed iOS web app otherwise shows WebKit's "cannot open the page"
+// screen with no address bar to recover in. This page is generated from
+// a constant, so it never contains private data.
+const OFFLINE_HTML = "<!doctype html><html lang=\\"en\\"><head>" +
+  "<meta charset=\\"utf-8\\">" +
+  "<meta name=\\"viewport\\" content=\\"width=device-width, initial-scale=1, viewport-fit=cover\\">" +
+  "<meta name=\\"theme-color\\" content=\\"#070c13\\">" +
+  "<title>Offline · Summit Map</title><style>" +
+  ":root{color-scheme:dark light}" +
+  "body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;" +
+  "font:16px/1.5 ui-monospace,Menlo,monospace;background:#eef1f5;color:#141c22;" +
+  "padding:24px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}" +
+  "@media(prefers-color-scheme:dark){body{background:#0f141a;color:#e9eff5}}" +
+  "main{max-width:22rem;text-align:center}" +
+  "h1{font-size:1.15rem;margin:0 0 .5rem}" +
+  "p{margin:0 0 1.25rem;opacity:.75}" +
+  "button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:.8rem 1.2rem;" +
+  "background:#2b7aa3;color:#fff}button:active{transform:translateY(1px)}" +
+  "</style></head><body data-offline-fallback><main>" +
+  "<h1>You're offline</h1>" +
+  "<p>Summit Map needs a connection for the wall and your logbook. " +
+  "Cached files are still on this device — reconnect and try again.</p>" +
+  "<button type=\\"button\\" onclick=\\"location.reload()\\">Try again</button>" +
+  "</main><script>addEventListener(\\"online\\",function(){location.reload()})</script>" +
+  "</body></html>";
 // only cache static files from our own site. never cache html because
 // it might have someones private data. skip non get and other origins
 self.addEventListener("install", (event) => {
@@ -1721,7 +1748,21 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (req.mode === "navigate") return;
+  if (req.mode === "navigate") {
+    // Network first, and never cache the response: pages can hold
+    // private data. Only a network failure falls back to the static
+    // offline screen above.
+    event.respondWith(
+      fetch(req).catch(() => new Response(OFFLINE_HTML, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      }))
+    );
+    return;
+  }
   if (
     url.pathname === "/manifest.webmanifest" ||
     url.pathname.indexOf("/static/") === 0

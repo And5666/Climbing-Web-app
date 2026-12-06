@@ -44,9 +44,13 @@ class SprayProblemAdmin(admin.ModelAdmin):
 
 @admin.register(SprayAscent)
 class SprayAscentAdmin(admin.ModelAdmin):
-    list_display = ("problem", "user", "style", "attempts", "logged_at")
-    list_filter = ("style",)
+    list_display = ("problem", "user", "attempts", "is_flash", "logged_at")
+    list_filter = ("problem__grade",)
     search_fields = ("problem__name", "user__username")
+
+    @admin.display(boolean=True, description="Flash")
+    def is_flash(self, obj):
+        return obj.is_flash
 
 
 @admin.register(SprayRating)

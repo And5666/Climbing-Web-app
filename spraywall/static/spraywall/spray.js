@@ -7,7 +7,7 @@
  *   POST /spray/api/problems/               full detail back, top level
  *   POST /spray/api/problems/<id>/update/   full detail back, top level
  *   POST /spray/api/problems/<id>/retire/
- *   POST /spray/api/problems/<id>/log/      {style, attempts}
+ *   POST /spray/api/problems/<id>/log/      {attempts}
  *   DELETE /spray/api/problems/<id>/log/
  *   POST /spray/api/problems/<id>/rate/     {stars}
  *   POST /spray/api/problems/<id>/grade/    {grade}
@@ -159,30 +159,19 @@
             (DEFAULT_ROLES[role] && DEFAULT_ROLES[role].label) || role;
     }
 
-    function styleWord(style) {
-        var words = {
-            attempt: 'Attempt', send: 'Send', flash: 'Flash', repeat: 'Repeat',
-        };
-        return words[style] || 'Ascent';
+    function ascentIsFlash(ascent) {
+        if (!ascent || typeof ascent !== 'object') return false;
+        if (ascent.is_flash !== undefined) return !!ascent.is_flash;
+        // Older payloads only had attempts; derive the same way the server does.
+        return intOr(ascent.attempts, 0) === 1;
     }
 
-    function ascentWord(style) {
-        if (style === 'flash') return 'Flashed';
-        if (style === 'attempt') return 'Tried';
-        if (style === 'repeat') return 'Repeated';
-        return 'Sent';
-    }
-
-    function triesLabel(attempts) {
+    function triesText(attempts) {
         var n = intOr(attempts, 0);
         if (n <= 0) return '';
+        // The stepper stops at 5; legacy rows can carry a higher count.
         if (n >= 5) return '5+ tries';
-        if (n === 1) return 'flash';
-        return n + ' tries';
-    }
-
-    function attemptsWord(count) {
-        return count === 1 ? 'attempt' : 'attempts';
+        return n + (n === 1 ? ' try' : ' tries');
     }
 
     function gradeNumber(grade) {
@@ -456,6 +445,11 @@
     var tapTimer = 0;
 
     var logAttempts = 1;
+    // Legacy live rows can carry more than the stepper's five tries (up to
+    // 10 in the real data). Opening the sheet shows 5+; confirming without
+    // touching the stepper must not silently rewrite the count down to 5.
+    var logOriginalAttempts = 0;
+    var logTriesTouched = false;
     var writeBusy = false;
     var savingProblem = false;
 
@@ -987,27 +981,47 @@
     // injected. The grade is an affine colour matrix, and alpha blending is
     // linear, so baked paints composite to the same pixels; the board is now
     // a plain layer that zooms without any filter work.
+    //
+    // A lit climb on a paper theme gets a second, darker bake: the
+    // unselected holds are the paper grade pushed down in brightness (see
+    // DIM_*), at full opacity, while the lit holds are cloned raw into the
+    // overlay. No opacity fade and no CSS filter on the board — the two
+    // things that made the light board either wash out or stutter.
     var PAPER_THEMES = {
         modern: 1, blueprint: 1, clay: 1, notebook: 1,
     };
     var PAPER_BRIGHTNESS = 0.94;
     var PAPER_SATURATE = 1.06;
     var PAPER_CONTRAST = 1.07;
-    var PAPER_MATRIX = (function () {
-        var s = PAPER_SATURATE;
+    var PAPER_MATRIX = colourMatrix(PAPER_SATURATE, PAPER_BRIGHTNESS);
+    // Start values; tuned against screenshots on all four paper themes.
+    // 0.68 keeps the holds clearly painted instead of washing them out and
+    // leaves the lit climb's raw colours to read as the bright thing.
+    var DIM_BRIGHTNESS = 0.68;
+    var DIM_SATURATE = 0.92;
+    var DIM_MATRIX = colourMatrix(DIM_SATURATE, DIM_BRIGHTNESS);
+    var paintCache = Object.create(null);
+
+    function colourMatrix(saturate, brightness) {
+        var s = saturate;
         return [
             0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s,
             0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s,
             0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s,
-        ].map(function (value) { return value * PAPER_BRIGHTNESS; });
-    })();
-    var gradeCache = Object.create(null);
+        ].map(function (value) { return value * brightness; });
+    }
 
     function isPaperTheme() {
         return !!PAPER_THEMES[document.documentElement.dataset.theme];
     }
 
-    function gradeColour(raw) {
+    function isBoardDimmed() {
+        // Only paper themes bake the dim; dark themes keep the layer fade.
+        return isPaperTheme() && !!wallEl &&
+            wallEl.classList.contains('is-lighting');
+    }
+
+    function applyMatrix(raw, matrix, contrast) {
         var match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(raw || '');
         if (!match) return raw;
         var hex = match[1];
@@ -1018,11 +1032,11 @@
         var rgb = [(value >> 16) & 255, (value >> 8) & 255, value & 255];
         var out = [];
         for (var row = 0; row < 3; row += 1) {
-            var channel = PAPER_MATRIX[row * 3] * rgb[0] +
-                PAPER_MATRIX[row * 3 + 1] * rgb[1] +
-                PAPER_MATRIX[row * 3 + 2] * rgb[2];
-            // contrast pivots around mid grey, matching the CSS filter.
-            channel = (channel / 255 - 0.5) * PAPER_CONTRAST + 0.5;
+            var channel = (matrix[row * 3] * rgb[0] +
+                matrix[row * 3 + 1] * rgb[1] +
+                matrix[row * 3 + 2] * rgb[2]) / 255;
+            // Contrast pivots around mid grey, matching the old CSS filter.
+            channel = (channel - 0.5) * (contrast || 1) + 0.5;
             out.push(Math.round(Math.max(0, Math.min(1, channel)) * 255));
         }
         return '#' + out.map(function (channel) {
@@ -1030,12 +1044,18 @@
         }).join('');
     }
 
-    function gradePaint(raw) {
-        if (gradeCache[raw] === undefined) gradeCache[raw] = gradeColour(raw);
-        return gradeCache[raw];
+    function boardColour(raw, paper, dim) {
+        var key = (paper ? 'p' : '') + (dim ? 'd' : '') + raw;
+        if (paintCache[key] === undefined) {
+            var out = raw;
+            if (paper) out = applyMatrix(out, PAPER_MATRIX, PAPER_CONTRAST);
+            if (dim) out = applyMatrix(out, DIM_MATRIX);
+            paintCache[key] = out;
+        }
+        return paintCache[key];
     }
 
-    function paintElement(el, paper) {
+    function paintElement(el, paper, dim) {
         if (!el || el.nodeType !== 1) return;
         ['fill', 'stroke'].forEach(function (attr) {
             var value = el.getAttribute(attr);
@@ -1043,17 +1063,19 @@
             var key = attr === 'fill' ? '__sprayRawFill' : '__sprayRawStroke';
             // Re-theming repaints from the raw value kept on the element.
             if (el[key] === undefined) el[key] = value;
-            el.setAttribute(attr, paper ? gradePaint(el[key]) : el[key]);
+            el.setAttribute(attr, boardColour(el[key], paper, dim));
         });
     }
 
-    function paintBoard(paper) {
+    function paintBoard() {
         if (!wallEl) return;
         var svg = wallEl.querySelector('svg');
         if (!svg) return;
+        var paper = isPaperTheme();
+        var dim = isBoardDimmed();
         var nodes = svg.querySelectorAll('[fill], [stroke]');
         for (var i = 0; i < nodes.length; i += 1) {
-            paintElement(nodes[i], paper);
+            paintElement(nodes[i], paper, dim);
         }
     }
 
@@ -1178,10 +1200,13 @@
         // No problem selected: every hold stays normal. While setting a
         // problem the board stays fully visible so the next hold is easy
         // to find; only browsing a selected problem dims the rest.
-        if (wallEl) {
-            wallEl.classList.toggle(
-                'is-lighting', entries.length > 0 && mode !== 'edit');
-        }
+        if (!wallEl) return;
+        wallEl.classList.toggle(
+            'is-lighting', entries.length > 0 && mode !== 'edit');
+        // Dark themes dim the whole layer in CSS. Paper themes instead bake
+        // a darker grade into the unselected holds and stay at opacity 1,
+        // so the repaint has to happen when the class flips.
+        if (isPaperTheme()) paintBoard();
     }
 
     function clearBoardLighting() {
@@ -1408,7 +1433,7 @@
                         wallEl.appendChild(svg);
                     }
                     buildHoldElements(svg);
-                    paintBoard(isPaperTheme());
+                    paintBoard();
                     positionKickLine(svg);
                     boardLoading = false;
                     hideBoardStates();
@@ -1640,19 +1665,17 @@
     }
 
     function marksHtml(item) {
-        var style = item.my_ascent && item.my_ascent.style;
-        if (style === 'flash') {
+        var ascent = item && item.my_ascent;
+        if (!ascent || typeof ascent !== 'object') return '';
+        if (ascentIsFlash(ascent)) {
             return '<span class="spray-mark spray-mark-flash" role="img" aria-label="Flashed">' +
                 '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
                 '<path d="M13 2 4.5 13.5H11L9.5 22 19.5 10H13l1-8Z"/></svg></span>';
         }
-        if (style === 'send' || style === 'repeat') {
-            return '<span class="spray-mark spray-mark-send" role="img" aria-label="Sent">' +
-                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-                'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" ' +
-                'aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg></span>';
-        }
-        return '';
+        return '<span class="spray-mark spray-mark-send" role="img" aria-label="Sent">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+            'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" ' +
+            'aria-hidden="true"><path d="m5 13 4 4L19 7"/></svg></span>';
     }
 
     function mergeSummary(target, detail) {
@@ -1992,18 +2015,18 @@
                 'No ascents logged yet.</li></ul>';
         }
         var rows = ascents.slice(0, 12).map(function (ascent) {
-            var style = normaliseRole(ascent && ascent.style) ?
-                ascent.style : String((ascent && ascent.style) || 'send');
+            var flash = ascentIsFlash(ascent);
             var user = ascent && ascent.user;
             if (user && typeof user === 'object') user = user.username || '';
             user = user || 'climber';
-            var attempts = intOr(ascent && ascent.attempts, 0);
+            var tries = triesText(intOr(ascent && ascent.attempts, 0));
             return '<li class="spray-ascent">' +
                 '<span><strong>' + esc(user) + '</strong>' +
-                (attempts > 1 ? ' <span class="spray-ascent-sub">' +
-                    attempts + ' attempts</span>' : '') +
+                (tries ? ' <span class="spray-ascent-sub">' + esc(tries) +
+                    '</span>' : '') +
                 '</span><span class="spray-ascent-style spray-style-' +
-                esc(style) + '">' + esc(styleWord(style)) + '</span></li>';
+                (flash ? 'flash' : 'send') + '">' +
+                esc(flash ? 'Flash' : 'Send') + '</span></li>';
         }).join('');
         return '<ul class="spray-ascents">' + rows + '</ul>';
     }
@@ -2029,7 +2052,6 @@
         var retired = status === 'retired';
         var draft = status === 'draft';
         var sends = intOr(detail.send_count, intOr(detail.ascent_count, 0));
-        var flashes = intOr(detail.flash_count, 0);
         var styleKeys = asArray(detail.styles);
         var styleLabels = asArray(detail.style_labels);
         if (!styleKeys.length && detail.style) styleKeys = [detail.style];
@@ -2082,8 +2104,6 @@
                 '</strong> <span class="spray-muted">(' + starCount + ')</span>' :
                 '<span class="spray-muted">No ratings</span>'));
         metaBits.push('<span>' + sends + (sends === 1 ? ' send' : ' sends') + '</span>');
-        if (flashes) metaBits.push('<span>' + flashes + ' flash' +
-            (flashes === 1 ? '' : 'es') + '</span>');
         metaBits.push('<span>' + totalHolds + ' holds</span>');
         html.push('<div class="spray-detail-meta">' +
             metaBits.join('<span class="spray-detail-dot">·</span>') + '</div>');
@@ -2109,10 +2129,13 @@
             html.push('<p class="spray-detail-note">Draft — only you and staff can ' +
                 'see it until it is published.</p>');
         } else if (myAscent) {
+            // One row per climb: a first-try send is a flash, anything else
+            // is a send with its try count. No stored kind, no double duty.
+            var myFlash = ascentIsFlash(myAscent);
             html.push('<div class="spray-detail-log is-logged">' +
                 '<span class="spray-logged-pill">✓ ' +
-                esc(ascentWord(String(myAscent.style || 'send'))) +
-                ' · ' + esc(triesLabel(intOr(myAscent.attempts, 0))) +
+                esc(myFlash ? 'Flashed' :
+                    'Send · ' + triesText(intOr(myAscent.attempts, 0))) +
                 '</span>' +
                 '<button type="button" class="spray-link-btn" data-action="log">' +
                 'Change log</button></div>');
@@ -2177,16 +2200,17 @@
         var ascents = asArray(detail.recent_ascents);
         if (ascents.length) {
             var row = function (ascent) {
-                var style = String((ascent && ascent.style) || 'send');
+                var flash = ascentIsFlash(ascent);
                 var user = ascent && ascent.user;
                 if (user && typeof user === 'object') user = user.username || '';
                 user = user || 'climber';
-                var attempts = intOr(ascent && ascent.attempts, 0);
+                var tries = triesText(intOr(ascent && ascent.attempts, 0));
                 return '<li class="spray-ascent"><span><strong>' + esc(user) +
                     '</strong> <span class="spray-ascent-sub">' +
-                    esc(triesLabel(attempts)) + '</span></span>' +
-                    '<span class="spray-ascent-style spray-style-' + esc(style) + '">' +
-                    esc(styleWord(style)) + '</span></li>';
+                    esc(tries) + '</span></span>' +
+                    '<span class="spray-ascent-style spray-style-' +
+                    (flash ? 'flash' : 'send') + '">' +
+                    esc(flash ? 'Flash' : 'Send') + '</span></li>';
             };
             var shown = ascents.slice(0, 3).map(row).join('');
             var extra = ascents.slice(3).map(row).join('');
@@ -2387,7 +2411,7 @@
                 }
             });
         }
-        ['ascent_count', 'send_count', 'flash_count', 'attempt_count',
+        ['ascent_count', 'send_count', 'flash_count',
             'stars', 'star_count'].forEach(function (key) {
             if (payload && payload[key] !== undefined) {
                 selectedDetail[key] = payload[key];
@@ -2426,24 +2450,6 @@
             writeBusy = false;
             if (button && button.isConnected) button.disabled = false;
             if (mode === 'edit') renderEditState();
-        });
-    }
-
-    function logStyle(style, button) {
-        if (!AUTHED || !selectedId) {
-            showSignIn();
-            return;
-        }
-        var id = selectedId;
-        withWrite(button, function () {
-            return api('problems/' + id + '/log/', {
-                method: 'POST',
-                body: {style: style, attempts: clampInt(logAttempts, 1, 20)},
-            }).then(function (payload) {
-                applyStats(payload, id);
-                toast(styleWord(style) + ' logged.', 'ok');
-                loadDetail(id, {quiet: true});
-            });
         });
     }
 
@@ -2587,21 +2593,6 @@
         }
     }
 
-    function onDetailStepper(event) {
-        var button = event.target.closest('[data-action="attempts"]');
-        if (!button || !detailEl.contains(button)) return;
-        var delta = intOr(button.getAttribute('data-delta'), 0);
-        logAttempts = clampInt(logAttempts + delta, 1, 20);
-        var valueEl = $('spray-attempts-val');
-        var wordEl = $('spray-attempts-word');
-        if (valueEl) valueEl.textContent = String(logAttempts);
-        if (wordEl) wordEl.textContent = attemptsWord(logAttempts);
-        var minus = detailEl.querySelector('[data-action="attempts"][data-delta="-1"]');
-        var plus = detailEl.querySelector('[data-action="attempts"][data-delta="1"]');
-        if (minus) minus.disabled = logAttempts <= 1;
-        if (plus) plus.disabled = logAttempts >= 20;
-    }
-
     /* --- spray ranks ----------------------------------------------------- */
 
     function leaderboardSkeletonHtml() {
@@ -2643,7 +2634,6 @@
             order.map(function (index) {
                 var row = top[index];
                 var place = intOr(row.rank, index + 1);
-                var flashes = intOr(row.flashes, 0);
                 return '<article class="spray-podium-card place-' + place + '" ' +
                     'aria-label="' + place + ' place, ' +
                     esc(row.user || 'climber') + '">' +
@@ -2655,8 +2645,7 @@
                     '<span class="spray-podium-points">' + intOr(row.points, 0) +
                     ' <small>pts</small></span>' +
                     '<span class="spray-podium-meta">' + intOr(row.sends, 0) +
-                    ' sends · ' + flashes + ' flash' +
-                    (flashes === 1 ? '' : 'es') + '</span>' +
+                    ' sends</span>' +
                     '<span class="spray-podium-best">Best ' +
                     esc(row.best_grade || '—') + '</span></article>';
             }).join('') + '</div>';
@@ -2764,7 +2753,10 @@
         if (logBtn) {
             logBtn.classList.toggle('is-logged', !!ascent);
             logBtn.setAttribute('aria-label', ascent ?
-                'Logged — change or clear your log' : 'Log this climb');
+                (ascentIsFlash(ascent) ?
+                    'Flashed — change or clear your log' :
+                    'Send logged — change or clear your log') :
+                'Log this climb');
         }
         var index = detailIndex();
         if (climbPrev) climbPrev.disabled = index <= 0;
@@ -2835,6 +2827,9 @@
             return;
         }
         var ascent = item && item.my_ascent;
+        logOriginalAttempts = ascent && ascent.attempts ?
+            intOr(ascent.attempts, 0) : 0;
+        logTriesTouched = false;
         if (ascent && ascent.attempts) {
             logAttempts = clampInt(ascent.attempts, 1, 5);
         }
@@ -2862,21 +2857,23 @@
         logSheetReturn = null;
     }
 
-    function confirmLog(style) {
+    function confirmLog() {
         var id = selectedId;
         if (!id) return;
         var attempts = clampInt(logAttempts, 1, 5);
+        if (!logTriesTouched && logOriginalAttempts > 5) {
+            attempts = logOriginalAttempts;
+        }
         var label = attempts === 1 ? 'Flash' : 'Send';
         if (attemptsConfirm) attemptsConfirm.disabled = true;
         api('problems/' + id + '/log/', {
             method: 'POST',
-            body: {style: style, attempts: attempts},
+            body: {attempts: attempts},
         }).then(function (payload) {
             applyStats(payload, id);
             updateBar();
             closeLogSheet();
-            toast(style === 'attempt' ?
-                'Attempt logged.' : (label + ' logged.'), 'ok');
+            toast(label + ' logged.', 'ok');
             loadDetail(id, {quiet: true});
         }).catch(function (error) {
             toast(errorLines(error)[0], 'error');
@@ -3380,19 +3377,21 @@
         }
         if (attemptsMinus) {
             attemptsMinus.addEventListener('click', function () {
+                logTriesTouched = true;
                 logAttempts = clampInt(logAttempts - 1, 1, 5);
                 renderAttempts();
             });
         }
         if (attemptsPlus) {
             attemptsPlus.addEventListener('click', function () {
+                logTriesTouched = true;
                 logAttempts = clampInt(logAttempts + 1, 1, 5);
                 renderAttempts();
             });
         }
         if (attemptsConfirm) {
             attemptsConfirm.addEventListener('click', function () {
-                confirmLog(logAttempts === 1 ? 'flash' : 'send');
+                confirmLog();
             });
         }
         if (attemptsClear) {
@@ -3763,7 +3762,7 @@
         // grade; repaint it in place, leaving the zoom and the lit climb alone.
         if (window.MutationObserver && document.documentElement) {
             new MutationObserver(function () {
-                paintBoard(isPaperTheme());
+                paintBoard();
             }).observe(document.documentElement, {
                 attributes: true,
                 attributeFilter: ['data-theme'],

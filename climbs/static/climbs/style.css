@@ -5392,6 +5392,19 @@ button.user-chip:hover {
 .sheet-share:focus-visible { outline: none; box-shadow: var(--focus); }
 .sheet-share svg { width: 15px; height: 15px; }
 
+/* --- Compact landscape -------------------------------------------------- */
+/* A rotated iPhone in the installed web app is wider than the phone
+   breakpoint but still carries the notch's side safe-area padding.
+   That padding leaves too little room for the full nav plus the
+   action icons, and they used to overlap the Chat link. Keep the
+   mark and menu labels, drop the wordmark and the account name. */
+@media (max-width: 999px) and (orientation: landscape) and (pointer: coarse) {
+    .appbar .brand-word { display: none; }
+    .appbar .account-pill .account-name { display: none; }
+    .appbar .appbar-link { padding: 0 8px; }
+    .appbar .appbar-nav { margin-left: var(--s2); }
+}
+
 /* --- Phone shell -------------------------------------------------------- */
 @media (max-width: 820px) {
     :root {
@@ -9484,17 +9497,28 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     box-shadow: var(--card-shadow);
     transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
     transform-style: flat;
-    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.3, 1),
-                box-shadow 0.3s ease;
+    /* JS eases the rotation every frame; a CSS transform transition on
+       top of it lagged a beat behind the finger. */
+    transition: box-shadow 0.3s ease;
     will-change: transform;
-    /* Vertical scroll stays native; a sideways drag tilts the card. */
+    /* Vertical scroll stays native; the tilt handler switches this to
+       none once it is ready to own a touch that starts on the card. */
     touch-action: pan-y;
     -webkit-user-select: none;
     user-select: none;
 }
 
+/* A touch that starts on the card has to stay with the card, or iOS
+   cancels the pointer stream mid-drag and the tilt dies. Pages still
+   scroll normally from anywhere outside the card. */
+.profile-card.has-tilt {
+    touch-action: none;
+    -webkit-touch-callout: none;
+    cursor: grab;
+}
+
 .profile-card.is-dragging {
-    transition: transform 0.08s linear;
+    cursor: grabbing;
 }
 
 /* Per-tier surface texture, painted under the shine and the content. */
@@ -9735,37 +9759,92 @@ body:has(.forum-modal[aria-hidden="false"]) .tabbar {
     --shine-blend: overlay;
 }
 
-/* Silver: polished chrome. The base is deliberately even — the dark
-   bands that used to be baked in are gone, so all the shading comes
-   from the calculated reflection and the tilt, never from the plate. */
+/* Silver: a polished plate, not a pale wash. One shallow diagonal
+   governs everything: wide brushed passes, a fine grain, and the
+   specular band the sheet reflects. It rolls from the lit top-left
+   into a darker room-shade at the bottom edge, where the inner bevel
+   and the crisp top rim give the plate thickness. */
 .card-tier-silver {
-    --canvas-a: #f4f8fc;
-    --canvas-b: #c2ccd6;
+    --canvas-a: #eef3f8;
+    --canvas-b: #aab8c4;
     --card-bg:
-        radial-gradient(46% 40% at 72% 12%,
-            rgba(255, 255, 255, 0.6), transparent 62%),
-        radial-gradient(64% 60% at 16% 88%,
-            rgba(120, 140, 158, 0.07), transparent 68%),
-        linear-gradient(126deg, #eef3f9 0%, #dfe7ee 40%, #ebf1f6 60%,
-            #d9e2ea 82%, #e9eff5 100%);
-    --tier-color: #6b7b8a;
-    --tier-border: rgba(105, 122, 136, 0.46);
-    --card-ink: #16202a;
-    --card-ink-soft: rgba(22, 32, 42, 0.66);
-    --card-line: rgba(38, 52, 64, 0.2);
-    --card-surface: rgba(255, 255, 255, 0.52);
-    --card-texture: none;
-    --card-texture-opacity: 0;
-    --tag-ink: #3a4854;
-    --shine-size: 150px;
+        /* fine and mid brushing, laid on top of the reflection */
+        repeating-linear-gradient(158deg,
+            rgba(255, 255, 255, 0.08) 0px,
+            rgba(255, 255, 255, 0.02) 3px,
+            rgba(74, 92, 110, 0.05) 5px,
+            rgba(255, 255, 255, 0.045) 8px,
+            rgba(74, 92, 110, 0.02) 10px,
+            transparent 14px),
+        /* the specular band: one long light-box reflection */
+        linear-gradient(158deg,
+            transparent 26%,
+            rgba(255, 255, 255, 0.14) 35%,
+            rgba(255, 255, 255, 0.62) 40%,
+            rgba(255, 255, 255, 0.95) 43%,
+            rgba(255, 255, 255, 0.36) 47%,
+            transparent 56%),
+        /* a thinner secondary catch light below it */
+        linear-gradient(158deg,
+            transparent 60%,
+            rgba(255, 255, 255, 0.3) 63.5%,
+            rgba(255, 255, 255, 0.04) 67%,
+            transparent 71%),
+        /* wide bright and shadow passes across the brushing */
+        linear-gradient(158deg,
+            rgba(255, 255, 255, 0.2) 0%,
+            rgba(255, 255, 255, 0.02) 12%,
+            rgba(58, 76, 94, 0.2) 24%,
+            rgba(255, 255, 255, 0.12) 36%,
+            rgba(255, 255, 255, 0.02) 47%,
+            rgba(58, 76, 94, 0.24) 58%,
+            rgba(255, 255, 255, 0.13) 70%,
+            rgba(255, 255, 255, 0.02) 80%,
+            rgba(58, 76, 94, 0.18) 91%,
+            rgba(255, 255, 255, 0.07) 100%),
+        /* lit roll-off at the top */
+        radial-gradient(110% 70% at 30% -25%,
+            rgba(255, 255, 255, 0.88), transparent 55%),
+        /* bottom bevel: the plate curls away into shade */
+        linear-gradient(to top,
+            rgba(22, 36, 50, 0.52) 0%,
+            rgba(34, 50, 64, 0.24) 2.8%,
+            rgba(50, 66, 80, 0.04) 7%,
+            transparent 13%),
+        /* base roll: lit sky, specular middle, room-shade below */
+        linear-gradient(150deg,
+            #f9fbfd 0%, #e9eef3 10%, #cfd8e0 22%,
+            #fdfeff 32%, #f4f7fa 37%, #dce4ea 42%,
+            #aebac5 54%, #8a99a6 64%, #b3bfc9 74%,
+            #7a8a97 88%, #61717e 100%);
+    --tier-color: #61717f;
+    --tier-border: rgba(72, 88, 102, 0.55);
+    --card-ink: #15202a;
+    --card-ink-soft: rgba(21, 32, 42, 0.85);
+    --card-line: rgba(38, 52, 64, 0.26);
+    --card-surface: rgba(255, 255, 255, 0.46);
+    --card-texture: repeating-linear-gradient(158deg,
+        rgba(255, 255, 255, 0.5) 0 0.5px,
+        rgba(84, 100, 116, 0.06) 0.5px 1.1px,
+        rgba(255, 255, 255, 0.16) 1.1px 1.8px,
+        rgba(84, 100, 116, 0.08) 1.8px 2.7px);
+    --card-texture-size: 100% 100%;
+    --card-texture-opacity: 0.52;
+    --tag-ink: #33434f;
+    --shine-size: 175px;
     --shine-white: 1;
-    --shine-a: rgba(220, 242, 255, 0.7);
-    --shine-b: rgba(255, 255, 255, 0.55);
-    --shine-c: rgba(150, 175, 200, 0.28);
-    --shine-opacity: 0.72;
+    --shine-a: rgba(255, 255, 255, 0.9);
+    --shine-b: rgba(226, 242, 255, 0.66);
+    --shine-c: rgba(118, 143, 166, 0.32);
+    --shine-opacity: 0.6;
     --shine-blend: overlay;
-    --card-shadow: 0 18px 40px rgba(40, 52, 62, 0.26),
-                   0 0 26px rgba(150, 185, 210, 0.2);
+    --glare-wide-colour: rgba(255, 255, 255, 0.16);
+    --card-shadow: 0 20px 44px rgba(38, 52, 66, 0.3),
+                   0 2px 8px rgba(30, 42, 54, 0.18),
+                   0 0 30px rgba(160, 196, 224, 0.24),
+                   inset 0 1px 0 rgba(255, 255, 255, 0.95),
+                   inset 0 -2px 4px rgba(36, 50, 64, 0.26),
+                   inset 0 0 36px rgba(60, 78, 94, 0.1);
 }
 
 /* Gold: smooth radial foil — no rays, just depth and a warm glare. */
@@ -10571,9 +10650,9 @@ button.profile-card-avatar:focus-visible { outline: 2px solid var(--accent); out
     --shine-c: rgba(120, 60, 20, 0.16);
 }
 .card-tier-silver {
-    --shine-a: rgba(255, 255, 255, 0.42);
-    --shine-b: rgba(210, 232, 255, 0.26);
-    --shine-c: rgba(140, 165, 190, 0.22);
+    --shine-a: rgba(255, 255, 255, 0.9);
+    --shine-b: rgba(226, 242, 255, 0.66);
+    --shine-c: rgba(118, 143, 166, 0.32);
 }
 .card-tier-gold {
     --shine-a: rgba(255, 244, 190, 0.4);
@@ -11067,7 +11146,7 @@ button.profile-card-avatar:focus-visible { outline: 2px solid var(--accent); out
     --streak-w: 270px;
     --streak-h: 26px;
     --streak-colour: rgba(255, 255, 255, 0.55);
-    --rim-colour: rgba(210, 235, 255, 0.18);
+    --rim-colour: rgba(255, 255, 255, 0.5);
 }
 
 .card-tier-gold {
@@ -11155,3 +11234,21 @@ button.profile-card-avatar:focus-visible { outline: 2px solid var(--accent); out
 .card-tier-gold { --glare-blend: screen; }
 .card-tier-platinum { --glare-blend: screen; }
 .card-tier-diamond { --glare-blend: screen; }
+
+/* --- iOS Safari / installed web app fixes ------------------------------ */
+/* iOS Safari zooms the whole page when a form control smaller than 16px
+   takes focus, and never zooms back out on its own. That made the climb
+   comment box, the map search, the forum composer and the profile forms
+   jump to a zoomed page on iPhone, which is worse inside the installed
+   web app because there is no address bar to tap. Keep the design size
+   on every other platform; only bump the controls on iOS, where the
+   browser's focus-zoom is measured from the computed font size.
+   -webkit-touch-callout is WebKit-only, so this block never reaches
+   Chrome on Android or a desktop browser. */
+@supports (-webkit-touch-callout: none) {
+    body textarea,
+    body select,
+    body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]) {
+        font-size: 16px !important;
+    }
+}

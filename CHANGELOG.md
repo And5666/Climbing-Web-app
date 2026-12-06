@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.5.0
+
+- The spray wall logs one thing now: a send. Flash, attempt and repeat are
+  no longer stored kinds — every log row is a send with a try count, and it
+  reads "Flashed" when that count is 1. The migration removes attempt-only
+  entries and keeps every existing send and flash as history. One try
+  stepper replaces the old style buttons.
+- Light spray themes: selecting a climb darkens the unselected holds in
+  place instead of fading the whole board to ghosts, and the white cut-out
+  ring is half its old thickness. The grade is still baked into the hold
+  paint rather than a CSS filter, so the board keeps zooming smoothly.
+- The silver climber card is a brushed plate now: fine brush grain,
+  mid-scale streaks, a long specular band, a lit top roll-off and a dark
+  bottom bevel, on the card page and in the downloaded image.
+- Turning the card by touch is reliable on iPhone: the gesture is captured
+  on the first movement, a cancelled gesture holds its angle for a beat
+  before easing home, and the tilt follows the finger directly (18 degrees,
+  faster easing).
+- iPhone installed web app: the status bar tints from the theme instead of
+  white-on-white on light themes; form controls no longer trigger Safari's
+  focus zoom; the app bar clears notch side insets in landscape; an offline
+  launch shows a local offline card instead of a dead end; and the card
+  download uses the iOS share sheet so the image can actually be saved.
+- New `seed_artificial_set` management command builds a reproducible demo
+  setting cycle for testing.
+- Summit v1.5.0. Service worker cache v55.
+
 ## 1.4.3
 
 - Spray wall on a laptop or desktop: clicking a climb in the docked column

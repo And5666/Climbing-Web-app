@@ -75,7 +75,13 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Summit Map">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    {% comment %}
+        "default" lets iOS tint the status bar from theme-color. With
+        black-translucent the status bar text is always light, which was
+        unreadable over the light themes (modern, blueprint, clay,
+        notebook). The app bar keeps its safe-area padding either way.
+    {% endcomment %}
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="apple-touch-icon" href="{% static 'climbs/icons/apple-touch-icon.png' %}">
     <link rel="icon" type="image/svg+xml" href="{% static 'climbs/icons/mark.svg' %}">
     <link rel="icon" type="image/png" sizes="192x192" href="{% static 'climbs/icons/icon-192.png' %}">

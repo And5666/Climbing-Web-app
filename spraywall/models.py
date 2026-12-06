@@ -62,13 +62,6 @@ STYLE_CHOICES = [
     ("endurance", "Endurance"),
 ]
 STYLE_KEYS = [key for key, _ in STYLE_CHOICES]
-SEND_STYLES = ("send", "flash", "repeat")
-ASCENT_STYLES = [
-    ("attempt", "Attempt"),
-    ("send", "Send"),
-    ("flash", "Flash"),
-    ("repeat", "Repeat"),
-]
 
 MAX_HOLDS = 60
 MAX_NAME = 120
@@ -251,10 +244,13 @@ class ProblemHold(models.Model):
 
 
 class SprayAscent(models.Model):
-    """One logged attempt/send per problem per climber.
+    """One send per problem per climber, with the try count that took it.
 
-    Kilter keeps an ascent row with attempt count and style; we do the same
-    and upsert on repeat logging, so the logbook always has one current row.
+    There is no stored kind: every row is a send. A flash is derived from
+    ``attempts == 1`` rather than stored, so the same climb can never be both
+    a flash and a send and there is no separate "attempt" row to filter out of
+    the counts. The row is upserted on repeat logging, so the logbook always
+    has one current entry per problem.
     """
 
     problem = models.ForeignKey(
@@ -262,7 +258,6 @@ class SprayAscent(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
         related_name="spray_ascents")
-    style = models.CharField(max_length=10, choices=ASCENT_STYLES)
     attempts = models.PositiveSmallIntegerField(default=1)
     logged_at = models.DateTimeField(auto_now_add=True)
 
@@ -274,11 +269,12 @@ class SprayAscent(models.Model):
         ordering = ["-logged_at"]
 
     def __str__(self):
-        return f"{self.user} {self.style} {self.problem}"
+        return f"{self.user} {self.problem}"
 
     @property
-    def is_send(self):
-        return self.style in SEND_STYLES
+    def is_flash(self):
+        """A first-try send. The only kind distinction the model keeps."""
+        return self.attempts == 1
 
 
 class SprayRating(models.Model):

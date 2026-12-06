@@ -13,11 +13,16 @@ from django.core.management.base import BaseCommand, CommandError
 
 from spraywall.models import (
     ProblemHold,
+    SprayAscent,
     SprayProblem,
     SprayWall,
 )
 
 SAMPLE_PREFIX = "Sample problem — replace it with a real set."
+# One sample send per sample problem, for the setter. The try count is the
+# kind: 1 is a flash, anything higher is a send. The models tests use the
+# same derivation, so the demo board shows both labels and a ranked set.
+DEMO_TRIES = [1, 2, 1, 3, 1, 2, 1, 4, 2, 1]
 SAMPLES = [
     ("Warm-up Traverse", "V0", "juggy"),
     ("Big Jug Ladder", "V1", "juggy"),
@@ -149,6 +154,10 @@ class Command(BaseCommand):
                 from django.utils.timezone import now
                 problem.published_at = now()
                 problem.save(update_fields=["published_at"])
+            # A sends-only row: the try count derives flash vs send.
+            SprayAscent.objects.update_or_create(
+                problem=problem, user=setter,
+                defaults={"attempts": DEMO_TRIES[index % len(DEMO_TRIES)]})
             made += 1
 
         self.stdout.write(self.style.SUCCESS(

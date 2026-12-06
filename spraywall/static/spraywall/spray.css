@@ -145,21 +145,17 @@
    full strength in the rings overlay (see .spray-lit-holds). Recolouring
    or filtering hundreds of per-hold groups inside the 1.29MB board made
    every selection re-rasterise the whole wall, which is what stuttered on
-   a phone; this keeps it to one blend. */
+   a phone; this keeps it to one blend. Dark themes use this layer fade.
+
+   Paper themes do not: they bake a darker grade into the unselected holds
+   at opacity 1 (spray.js paintBoard / DIM_MATRIX), because a fade turned
+   their pale holds into ghosts. See the paper-theme block at the end. */
 .spray-wall {
     transition: opacity 0.18s ease;
 }
 
 .spray-wall.is-lighting {
     opacity: 0.34;
-}
-
-/* Paper themes are not a dark board, so they keep a gentler dim. */
-:root[data-theme="modern"] .spray-wall.is-lighting,
-:root[data-theme="blueprint"] .spray-wall.is-lighting,
-:root[data-theme="clay"] .spray-wall.is-lighting,
-:root[data-theme="notebook"] .spray-wall.is-lighting {
-    opacity: 0.42;
 }
 
 /* The lit holds, cloned from the board into the overlay. One filter on
@@ -4501,22 +4497,28 @@ body:has(#spray-attempts:not([hidden])) #install-nudge {
 
 
 /* ==========================================================================
-   Paper themes: a lit climb dims the whole board
+   Paper themes: a lit climb darkens the unselected holds, not the layer
    --------------------------------------------------------------------------
    On the light themes the wall is as bright as the climb, so a problem
-   marked only by its rings disappeared among the other 400 holds. The board
-   now fades back through the same layer opacity the dark themes use, and the
-   climb is drawn on top of it at full strength, with a heavy white cut-out
-   ring on every hold it uses. The two filters the paper themes used to apply
-   (desaturate to a wash, or brighten for contrast) are undone here: a wash
-   turned the hold colours to mud and a fade left pale ghosts of every hold,
-   so this is a straight opacity fade with the colour left alone.
-   Dark themes keep their existing dim, which already reads well.
+   marked only by its rings disappeared among the other 400 holds. The
+   old answer faded the whole board through layer opacity, which left pale
+   ghosts of every hold; the newer answer applies a CSS filter to the SVG,
+   which re-rasterised the board at every zoom step. Neither is used now.
+
+   The board stays at opacity 1. spray.js bakes the paper grade into every
+   hold's fill/stroke, and while a climb is lit it bakes a second, darker
+   grade over the unselected holds (DIM_MATRIX: brightness 0.68, saturate
+   0.92). The lit holds are cloned into the overlay at full strength, and
+   the board is a plain unfiltered layer that zooms on the compositor.
+
+   The white cut-out ring on a lit hold is half the old thickness: 8px read
+   as a border on the light themes rather than a halo, and at 4px the 3.4px
+   colour ring still carries the role colour at fit and at deep zoom.
    ========================================================================== */
 
 :root:is([data-theme="modern"], [data-theme="blueprint"], [data-theme="clay"], [data-theme="notebook"]) .spray-ring-halo {
     stroke: #ffffff;
-    stroke-width: calc(8px * var(--spray-ring-scale, 1));
+    stroke-width: calc(4px * var(--spray-ring-scale, 1));
 }
 
 :root:is([data-theme="modern"], [data-theme="blueprint"], [data-theme="clay"], [data-theme="notebook"]) .spray-ring-colour {
@@ -4524,7 +4526,8 @@ body:has(#spray-attempts:not([hidden])) #install-nudge {
 }
 
 :root:is([data-theme="modern"], [data-theme="blueprint"], [data-theme="clay"], [data-theme="notebook"]) .spray-wall.is-lighting {
-    opacity: 0.28;
+    /* The dim is painted into the holds; the layer itself stays solid. */
+    opacity: 1;
     filter: none;
 }
 

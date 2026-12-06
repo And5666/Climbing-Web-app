@@ -5,7 +5,9 @@ from pathlib import Path
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import User
@@ -162,11 +164,15 @@ class SprayWallAPITests(TestCase):
         problem = make_problem(self.wall, self.user, name="Sent One")
         make_problem(self.wall, self.user, name="Not Sent")
         self.client.force_login(self.user)
+        # Every ascent row is a send, whatever the try count.
         SprayAscent.objects.create(
-            problem=problem, user=self.user, style="send", attempts=2)
+            problem=problem, user=self.user, attempts=2)
         sent = self.client.get(
             reverse("spraywall:problems") + "?status=sent").json()
         self.assertEqual([p["name"] for p in sent["problems"]], ["Sent One"])
+        unsent = self.client.get(
+            reverse("spraywall:problems") + "?status=unsent").json()
+        self.assertEqual([p["name"] for p in unsent["problems"]], ["Not Sent"])
 
     # create / edit ---------------------------------------------------------
 
@@ -271,29 +277,107 @@ class SprayWallAPITests(TestCase):
         problem = make_problem(self.wall, self.user)
         self.client.force_login(self.user)
         response = self.post_json(
-            "spraywall:problem-log", {"style": "send", "attempts": 3},
-            args=[problem.id])
+            "spraywall:problem-log", {"attempts": 3}, args=[problem.id])
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["stats"]["ascent_count"], 1)
+        payload = response.json()
+        self.assertEqual(payload["my_ascent"],
+                         {"attempts": 3, "is_flash": False})
+        self.assertEqual(payload["stats"]["ascent_count"], 1)
+        self.assertEqual(payload["stats"]["send_count"], 1)
+        self.assertEqual(payload["stats"]["flash_count"], 0)
         logbook = self.client.get(reverse("spraywall:logbook")).json()
         self.assertEqual(logbook["totals"]["sends"], 1)
+        self.assertEqual(logbook["totals"]["flashes"], 0)
         self.assertEqual(logbook["totals"]["highest_grade"], "V4")
+        self.assertNotIn("attempts", logbook["totals"])
         self.assertEqual(len(logbook["recent"]), 1)
+        self.assertEqual(logbook["recent"][0]["attempts"], 3)
+        self.assertFalse(logbook["recent"][0]["is_flash"])
         deleted = self.client.delete(
             reverse("spraywall:problem-log", args=[problem.id]))
         self.assertEqual(deleted.status_code, 200)
         self.assertEqual(deleted.json()["stats"]["ascent_count"], 0)
 
-    def test_log_attempt_does_not_count_as_an_ascent(self):
+    def test_log_first_try_derives_a_flash(self):
         problem = make_problem(self.wall, self.user)
         self.client.force_login(self.user)
         response = self.post_json(
-            "spraywall:problem-log", {"style": "attempt", "attempts": 2},
-            args=[problem.id])
-        self.assertEqual(response.json()["stats"]["ascent_count"], 0)
-        self.assertEqual(response.json()["stats"]["attempt_count"], 2)
+            "spraywall:problem-log", {"attempts": 1}, args=[problem.id])
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["my_ascent"],
+                         {"attempts": 1, "is_flash": True})
+        self.assertEqual(payload["stats"]["send_count"], 1)
+        self.assertEqual(payload["stats"]["flash_count"], 1)
+        logbook = self.client.get(reverse("spraywall:logbook")).json()
+        self.assertEqual(logbook["totals"]["sends"], 1)
+        self.assertEqual(logbook["totals"]["flashes"], 1)
+        self.assertTrue(logbook["recent"][0]["is_flash"])
+        detail = self.client.get(
+            reverse("spraywall:problem-detail", args=[problem.id])).json()
+        self.assertEqual(detail["my_ascent"],
+                         {"attempts": 1, "is_flash": True})
+        self.assertTrue(detail["recent_ascents"][0]["is_flash"])
+        self.assertEqual(detail["recent_ascents"][0]["attempts"], 1)
 
-    def test_attempt_count_is_not_multiplied_by_ratings_and_holds(self):
+    def test_log_without_attempts_defaults_to_a_flash(self):
+        problem = make_problem(self.wall, self.user)
+        self.client.force_login(self.user)
+        payload = self.post_json(
+            "spraywall:problem-log", {}, args=[problem.id]).json()
+        self.assertEqual(payload["my_ascent"],
+                         {"attempts": 1, "is_flash": True})
+
+    def test_log_high_try_count_is_kept_and_is_not_a_flash(self):
+        # Live rows exist with counts above the UI's 5; the API keeps them.
+        problem = make_problem(self.wall, self.user)
+        self.client.force_login(self.user)
+        payload = self.post_json(
+            "spraywall:problem-log", {"attempts": 10},
+            args=[problem.id]).json()
+        self.assertEqual(payload["my_ascent"],
+                         {"attempts": 10, "is_flash": False})
+        self.assertEqual(payload["stats"]["flash_count"], 0)
+        self.assertEqual(SprayAscent.objects.get(
+            problem=problem, user=self.user).attempts, 10)
+
+    def test_legacy_style_payload_is_rejected(self):
+        problem = make_problem(self.wall, self.user)
+        self.client.force_login(self.user)
+        response = self.post_json(
+            "spraywall:problem-log", {"style": "flash", "attempts": 1},
+            args=[problem.id])
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("style", response.json()["error"].lower())
+        self.assertFalse(SprayAscent.objects.filter(
+            problem=problem, user=self.user).exists())
+
+    def test_attempts_must_be_in_range(self):
+        problem = make_problem(self.wall, self.user)
+        self.client.force_login(self.user)
+        for value in (0, 100, "many"):
+            response = self.post_json(
+                "spraywall:problem-log", {"attempts": value},
+                args=[problem.id])
+            self.assertEqual(response.status_code, 400, value)
+
+    def test_logging_twice_keeps_one_row_not_two_counts(self):
+        problem = make_problem(self.wall, self.user)
+        self.client.force_login(self.user)
+        self.post_json("spraywall:problem-log", {"attempts": 4},
+                       args=[problem.id])
+        payload = self.post_json("spraywall:problem-log", {"attempts": 2},
+                                 args=[problem.id]).json()
+        self.assertEqual(payload["my_ascent"],
+                         {"attempts": 2, "is_flash": False})
+        self.assertEqual(SprayAscent.objects.filter(
+            problem=problem, user=self.user).count(), 1)
+        self.assertEqual(payload["stats"]["ascent_count"], 1)
+        self.assertEqual(payload["stats"]["send_count"], 1)
+        logbook = self.client.get(reverse("spraywall:logbook")).json()
+        self.assertEqual(logbook["totals"]["sends"], 1)
+
+    def test_counts_are_not_multiplied_by_ratings_and_holds(self):
         problem = make_problem(
             self.wall, self.user, roles=("start", "hand", "hand", "finish"))
         other = User.objects.create_user(
@@ -302,11 +386,17 @@ class SprayWallAPITests(TestCase):
         SprayRating.objects.create(problem=problem, user=other, stars=2)
         self.client.force_login(self.user)
         self.post_json("spraywall:problem-log",
-                       {"style": "attempt", "attempts": 2},
-                       args=[problem.id])
+                       {"attempts": 3}, args=[problem.id])
         payload = self.client.get(
             reverse("spraywall:problems")).json()["problems"][0]
-        self.assertEqual(payload["attempt_count"], 2)
+        self.assertEqual(payload["ascent_count"], 1)
+        self.assertEqual(payload["send_count"], 1)
+        self.assertEqual(payload["flash_count"], 0)
+        self.assertEqual(payload["hold_count"], 4)
+        detail = self.client.get(
+            reverse("spraywall:problem-detail", args=[problem.id])).json()
+        self.assertEqual(detail["send_count"], 1)
+        self.assertEqual(detail["flash_count"], 0)
 
     def test_logbook_requires_login(self):
         response = self.client.get(reverse("spraywall:logbook"))
@@ -446,16 +536,29 @@ class SprayWallAPITests(TestCase):
     def test_leaderboard_orders_by_spray_points(self):
         easy = make_problem(self.wall, self.user, name="Easy", grade="V2")
         hard = make_problem(self.wall, self.other, name="Hard", grade="V5")
+        # A first-try send is a flash; every row is a send.
         SprayAscent.objects.create(
-            problem=easy, user=self.user, style="flash", attempts=1)
+            problem=easy, user=self.user, attempts=1)
         SprayAscent.objects.create(
-            problem=hard, user=self.other, style="send", attempts=2)
+            problem=hard, user=self.other, attempts=2)
         rows = self.client.get(
             reverse("spraywall:leaderboard")).json()["rows"]
         self.assertEqual([row["user"] for row in rows], ["other", "climber"])
         self.assertEqual(rows[0]["points"], 35)  # 10 + 5*5
+        self.assertEqual(rows[0]["sends"], 1)
+        self.assertEqual(rows[0]["flashes"], 0)
         self.assertEqual(rows[1]["points"], 25)  # 10 + 5*2 + flash 5
+        self.assertEqual(rows[1]["sends"], 1)
         self.assertEqual(rows[1]["flashes"], 1)
+
+    def test_leaderboard_flash_is_derived_from_one_try(self):
+        problem = make_problem(self.wall, self.user, name="First Go", grade="V3")
+        SprayAscent.objects.create(
+            problem=problem, user=self.user, attempts=1)
+        row = self.client.get(
+            reverse("spraywall:leaderboard")).json()["rows"][0]
+        self.assertEqual(row["flashes"], 1)
+        self.assertEqual(row["points"], 30)  # 10 + 5*3 + flash 5
 
     def test_staff_can_upload_and_promote_a_board(self):
         self.client.force_login(self.staff)
@@ -524,3 +627,59 @@ class SprayWallAPITests(TestCase):
         self.assertContains(
             response, 'property="og:title" content="Summit Map"', html=False)
         self.assertContains(response, "Spray wall · Summit Map")
+
+
+class SprayAscentMigrationTests(TransactionTestCase):
+    """0005 keeps send/flash/repeat rows and drops the old attempt rows.
+
+    Every remaining row is a send; flash is derived from attempts == 1. The
+    reverse migration re-adds the column, so migrate back down first, seed
+    the old shape, then run the real migration forward.
+    """
+
+    migrate_from = [("spraywall", "0004_sprayproblem_styles")]
+    migrate_to = [("spraywall", "0005_sprayascent_sends_only")]
+
+    def tearDown(self):
+        # Leave the schema at the newest migration whatever the test did.
+        executor = MigrationExecutor(connection)
+        executor.migrate(executor.loader.graph.leaf_nodes())
+        super().tearDown()
+
+    def test_attempt_rows_are_deleted_and_sends_are_kept(self):
+        executor = MigrationExecutor(connection)
+        executor.migrate(self.migrate_from)
+        old_apps = executor.loader.project_state(self.migrate_from).apps
+        Wall = old_apps.get_model("spraywall", "SprayWall")
+        Problem = old_apps.get_model("spraywall", "SprayProblem")
+        Ascent = old_apps.get_model("spraywall", "SprayAscent")
+        # The accounts table is not being migrated down, so insert through
+        # the current model rather than the historical one (which predates
+        # the columns later account migrations added).
+        user = User.objects.create(
+            username="migrator", email="migrator@example.com")
+        wall = Wall.objects.create(name="Migration Wall", slug="migration-wall")
+
+        rows = [
+            ("flash", 1),
+            ("send", 3),
+            ("repeat", 7),
+            ("attempt", 5),
+        ]
+        for index, (style, attempts) in enumerate(rows):
+            problem = Problem.objects.create(
+                wall=wall, name=f"Problem {index}", grade="V4",
+                setter_id=user.id)
+            Ascent.objects.create(
+                problem=problem, user_id=user.id, style=style,
+                attempts=attempts)
+
+        executor = MigrationExecutor(connection)
+        executor.migrate(self.migrate_to)
+        new_apps = executor.loader.project_state(self.migrate_to).apps
+        NewAscent = new_apps.get_model("spraywall", "SprayAscent")
+
+        kept = sorted(NewAscent.objects.values_list("attempts", flat=True))
+        # flash + send + repeat stay as sends; the attempt row is gone.
+        self.assertEqual(kept, [1, 3, 7])
+        self.assertFalse(hasattr(NewAscent, "style"))
