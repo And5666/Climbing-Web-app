@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://summit.andw.net"><b>summit.andw.net</b></a><br>
-  <sub>Current release: <b>v1.4.2</b></sub>
+  <sub>Current release: <b>v1.4.3</b></sub>
 </p>
 
 <p align="center">

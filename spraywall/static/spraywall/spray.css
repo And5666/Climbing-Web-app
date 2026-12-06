@@ -2170,31 +2170,30 @@
 :root[data-theme="modern"] .spray-wall svg .wall,
 :root[data-theme="notebook"] .spray-wall svg .wall { fill: transparent; }
 
-/* Paper themes: deepen the holds a little so they read on paper,
-   without the saturation blow-out that made the wall look pastel. */
-:root[data-theme="blueprint"] .spray-wall,
-:root[data-theme="clay"] .spray-wall,
-:root[data-theme="modern"] .spray-wall,
-:root[data-theme="notebook"] .spray-wall {
-    filter: brightness(0.94) saturate(1.06) contrast(1.07);
-}
+/* Paper themes deepen the holds a little so they read on paper, without
+   the saturation blow-out that made the wall look pastel. That grade used
+   to be a filter on this layer; a filter on the zoomed board made the
+   browser re-rasterise the whole 446-hold SVG at every zoom step, which is
+   what dragged on light themes. spray.js now bakes the identical grade
+   into the board's fills and strokes once, when the board is injected, so
+   the layer zooms like a plain picture. See gradeColour() there. */
 
-/* Dimming on paper is a wash, not a fade: fading the whole layer to 42%
-   left pastel holds as ghosts. Grey them down and let the lit holds
-   keep their colour. The strong dim is paper-only, because on dark
-   boards the plain opacity fade is already clear. */
-:root[data-theme="blueprint"] .spray-wall.is-lighting,
-:root[data-theme="clay"] .spray-wall.is-lighting,
-:root[data-theme="modern"] .spray-wall.is-lighting,
-:root[data-theme="notebook"] .spray-wall.is-lighting {
-    opacity: 1;
-    filter: brightness(1) saturate(0.2) contrast(0.94);
-}
+/* The lit-climb dim for these themes lives at the end of this file, where
+   it replaced the old wash: the board fades back and the climb is drawn
+   over it at full strength. */
 
+/* The outline exists only in CSS, so the board's copy carries the baked
+   grade by hand: the old filter turned rgba(28, 25, 20, .55) into
+   rgba(19, 16, 11, .55). The lit-hold copies are outside the graded board
+   and keep the raw colour — they are the climb at full strength. */
 :root[data-theme="blueprint"] .spray-wall svg .hold-shape,
 :root[data-theme="clay"] .spray-wall svg .hold-shape,
 :root[data-theme="modern"] .spray-wall svg .hold-shape,
-:root[data-theme="notebook"] .spray-wall svg .hold-shape,
+:root[data-theme="notebook"] .spray-wall svg .hold-shape {
+    stroke: rgba(19, 16, 11, 0.55);
+    stroke-width: 1.1;
+}
+
 :root[data-theme="blueprint"] .spray-lit-holds .hold-shape,
 :root[data-theme="clay"] .spray-lit-holds .hold-shape,
 :root[data-theme="modern"] .spray-lit-holds .hold-shape,
@@ -3222,7 +3221,9 @@
     .spray-filter-drawer { padding: 0.9rem 1rem 1.1rem; }
 }
 
-/* Step arrows sit either side of the climb title, not on their own row. */
+/* Step arrows sit either side of the climb title, not on their own row.
+   They are a desktop convenience: a phone already has the climb bar under
+   the wall, so the sheet keeps its single-column header. */
 .spray-detail-head {
     align-items: center;
     gap: 7px;
@@ -3234,6 +3235,10 @@
     flex: 0 0 32px;
     border-color: var(--border-soft);
     background: var(--surface-2);
+}
+
+@media (max-width: 999px) {
+    .spray-detail-head .spray-detail-step { display: none; }
 }
 
 .spray-detail-head .spray-detail-step svg {
@@ -3334,6 +3339,161 @@
 
 /* Desktop uses the same drawer now, so the filter button must stay. */
 .spray-list-bar .spray-filter-toggle { display: inline-flex; }
+
+/* --- log sheet: bottom sheet on a phone, centred dialog on desktop ---- */
+
+.spray-attempts-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background: rgba(4, 8, 12, 0.5);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+}
+
+.spray-attempts-scrim[hidden] { display: none !important; }
+
+.spray-attempts {
+    position: fixed;
+    z-index: 125;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 1rem 1rem 1.1rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.spray-attempts[hidden] { display: none !important; }
+
+.spray-attempts h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+}
+
+.spray-attempts-sub {
+    margin: -0.3rem 0 0;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.spray-attempts-tries {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.2rem;
+    padding: 0.2rem 0 0.1rem;
+}
+
+.spray-attempts-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    border-radius: 16px;
+    font: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.spray-attempts-step:disabled { opacity: 0.3; }
+
+.spray-attempts-value {
+    display: flex;
+    min-width: 74px;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+}
+
+.spray-attempts-value strong {
+    font-family: var(--font-display);
+    font-size: 2rem;
+}
+
+.spray-attempts-value span {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.spray-attempts-hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.76rem;
+    text-align: center;
+}
+
+.spray-attempts-confirm {
+    height: 52px;
+    color: var(--accent-ink);
+    background: var(--accent);
+    border: 0;
+    border-radius: 16px;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.spray-attempts-confirm:disabled { opacity: 0.6; }
+
+.spray-attempts-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem 1rem;
+}
+
+.spray-attempts-links .spray-link-btn {
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.spray-attempts-cancel {
+    align-self: center;
+    padding: 0.3rem 0.6rem;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+
+@media (max-width: 999px) {
+    .spray-attempts {
+        right: 10px;
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        left: 10px;
+    }
+}
+
+/* Desktop has no climb bar, so the same sheet becomes a dialog in the
+   middle of the page instead of a phone sheet glued to the bottom. */
+@media (min-width: 1000px) {
+    .spray-attempts {
+        top: 50%;
+        left: 50%;
+        width: min(420px, calc(100vw - 32px));
+        max-height: calc(100dvh - 48px);
+        overflow-y: auto;
+        transform: translate(-50%, -50%);
+    }
+}
 
 /* ======================================================================
    Phone shell: the wall is the page
@@ -3720,142 +3880,6 @@
         gap: 0.6rem;
     }
 
-    /* --- log sheet ------------------------------------------------------ */
-
-    .spray-attempts-scrim {
-        display: block;
-        position: fixed;
-        inset: 0;
-        z-index: 120;
-        background: rgba(4, 8, 12, 0.5);
-        -webkit-backdrop-filter: blur(2px);
-        backdrop-filter: blur(2px);
-    }
-
-    .spray-attempts-scrim[hidden] { display: none !important; }
-
-    .spray-attempts {
-        position: fixed;
-        right: 10px;
-        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-        left: 10px;
-        z-index: 125;
-        display: flex;
-        flex-direction: column;
-        gap: 0.55rem;
-        padding: 1rem 1rem 1.1rem;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 22px;
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-    }
-
-    .spray-attempts[hidden] { display: none !important; }
-
-    .spray-attempts h3 {
-        margin: 0;
-        font-family: var(--font-display);
-        font-size: 1.05rem;
-    }
-
-    .spray-attempts-sub {
-        margin: -0.3rem 0 0;
-        color: var(--muted);
-        font-size: 0.82rem;
-    }
-
-    .spray-attempts-tries {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 1.2rem;
-        padding: 0.2rem 0 0.1rem;
-    }
-
-    .spray-attempts-step {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 52px;
-        height: 52px;
-        padding: 0;
-        color: var(--text);
-        background: var(--surface-2);
-        border: 1px solid var(--border-soft);
-        border-radius: 16px;
-        font: inherit;
-        font-size: 1.5rem;
-        line-height: 1;
-        cursor: pointer;
-    }
-
-    .spray-attempts-step:disabled { opacity: 0.3; }
-
-    .spray-attempts-value {
-        display: flex;
-        min-width: 74px;
-        flex-direction: column;
-        align-items: center;
-        line-height: 1;
-    }
-
-    .spray-attempts-value strong {
-        font-family: var(--font-display);
-        font-size: 2rem;
-    }
-
-    .spray-attempts-value span {
-        margin-top: 2px;
-        color: var(--muted);
-        font-size: 0.72rem;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-    }
-
-    .spray-attempts-hint {
-        margin: 0;
-        color: var(--muted);
-        font-size: 0.76rem;
-        text-align: center;
-    }
-
-    .spray-attempts-confirm {
-        height: 52px;
-        color: var(--accent-ink);
-        background: var(--accent);
-        border: 0;
-        border-radius: 16px;
-        font-family: var(--font-display);
-        font-size: 1rem;
-        font-weight: 700;
-        cursor: pointer;
-    }
-
-    .spray-attempts-confirm:disabled { opacity: 0.6; }
-
-    .spray-attempts-links {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 0.4rem 1rem;
-    }
-
-    .spray-attempts-links .spray-link-btn {
-        font-size: 0.8rem;
-        color: var(--muted);
-    }
-
-    .spray-attempts-cancel {
-        align-self: center;
-        padding: 0.3rem 0.6rem;
-        color: var(--muted);
-        background: none;
-        border: 0;
-        font: inherit;
-        font-size: 0.8rem;
-        cursor: pointer;
-    }
-
     /* --- the setter dock lives on the wall now ------------------------- */
 
     .spray-setter {
@@ -3951,12 +3975,14 @@
     }
 }
 
-/* Desktop: the docked column already works, so the bars stay out of it. */
+/* Desktop: the docked column already works, so the phone bars stay out of
+   it. The log sheet is the exception — a docked column has no climb bar, so
+   it is the only place a send can be recorded. The sheet's X would close
+   nothing on a docked column, so it goes with them. */
 @media (min-width: 1000px) {
     .spray-bar,
-    .spray-attempts,
-    .spray-attempts-scrim,
-    .spray-sheet-scrim {
+    .spray-sheet-scrim,
+    #spray-sheet-close {
         display: none !important;
     }
 
@@ -4505,4 +4531,8 @@ body:has(#spray-attempts:not([hidden])) #install-nudge {
 :root:is([data-theme="modern"], [data-theme="blueprint"], [data-theme="clay"], [data-theme="notebook"]) .spray-lit-holds {
     filter: drop-shadow(0 0 3px rgba(255, 255, 255, 1))
             drop-shadow(0 0 8px rgba(20, 24, 30, 0.35));
+    /* Give the glow its own composited layer: a zoom then scales the cached
+       blur instead of re-filtering the lit holds at every step. The glow is
+       a blur, so the resting frame is unchanged — only the cost moves. */
+    will-change: filter;
 }

@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.4.3
+
+- Spray wall on a laptop or desktop: clicking a climb in the docked column
+  opens its detail again. The climb bar that carries the detail on a phone
+  is hidden at desktop widths, so the detail — sends, rating, grade votes,
+  Edit and Retire — had no door: a card click only lit the board.
+- Log a send works on desktop. The sheet the phone slides up from the
+  bottom was hidden for everything 1000px and wider, so the button did
+  nothing there; it is now a centred dialog with the same controls.
+- The detail header has previous/next arrows on desktop, where there is
+  no climb bar to step through the list, and the docked column drops the
+  sheet's close X, which had nothing to close.
+- Light themes zoom smoothly. The paper themes graded the whole board with
+  brightness/saturation/contrast, and a filter on the zoomed 446-hold SVG
+  made the browser re-rasterise it at every zoom step. The identical grade
+  is now baked into the holds' paints when the board loads, and the lit
+  climb's glow rides its own composited layer, so the resting picture is
+  unchanged while light themes cost less to move.
+- Summit v1.4.3. Service worker cache v54.
+
 ## 1.4.2
 
 - Changed the paper-theme treatment for a lit spray climb: the board now

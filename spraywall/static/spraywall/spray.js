@@ -977,6 +977,101 @@
         });
     }
 
+    /* --- paper-theme board paint ---------------------------------------- */
+
+    // The paper themes used to sit a colour filter on the whole board:
+    // filter: brightness(0.94) saturate(1.06) contrast(1.07). A filter on
+    // the zoomed SVG makes the browser re-rasterise it at every zoom step,
+    // which is why light themes dragged while the board moved. The same
+    // grade is now baked into each hold's fill and stroke when the board is
+    // injected. The grade is an affine colour matrix, and alpha blending is
+    // linear, so baked paints composite to the same pixels; the board is now
+    // a plain layer that zooms without any filter work.
+    var PAPER_THEMES = {
+        modern: 1, blueprint: 1, clay: 1, notebook: 1,
+    };
+    var PAPER_BRIGHTNESS = 0.94;
+    var PAPER_SATURATE = 1.06;
+    var PAPER_CONTRAST = 1.07;
+    var PAPER_MATRIX = (function () {
+        var s = PAPER_SATURATE;
+        return [
+            0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s,
+            0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s,
+            0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s,
+        ].map(function (value) { return value * PAPER_BRIGHTNESS; });
+    })();
+    var gradeCache = Object.create(null);
+
+    function isPaperTheme() {
+        return !!PAPER_THEMES[document.documentElement.dataset.theme];
+    }
+
+    function gradeColour(raw) {
+        var match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(raw || '');
+        if (!match) return raw;
+        var hex = match[1];
+        if (hex.length === 3) {
+            hex = hex.split('').map(function (ch) { return ch + ch; }).join('');
+        }
+        var value = parseInt(hex, 16);
+        var rgb = [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+        var out = [];
+        for (var row = 0; row < 3; row += 1) {
+            var channel = PAPER_MATRIX[row * 3] * rgb[0] +
+                PAPER_MATRIX[row * 3 + 1] * rgb[1] +
+                PAPER_MATRIX[row * 3 + 2] * rgb[2];
+            // contrast pivots around mid grey, matching the CSS filter.
+            channel = (channel / 255 - 0.5) * PAPER_CONTRAST + 0.5;
+            out.push(Math.round(Math.max(0, Math.min(1, channel)) * 255));
+        }
+        return '#' + out.map(function (channel) {
+            return (channel < 16 ? '0' : '') + channel.toString(16);
+        }).join('');
+    }
+
+    function gradePaint(raw) {
+        if (gradeCache[raw] === undefined) gradeCache[raw] = gradeColour(raw);
+        return gradeCache[raw];
+    }
+
+    function paintElement(el, paper) {
+        if (!el || el.nodeType !== 1) return;
+        ['fill', 'stroke'].forEach(function (attr) {
+            var value = el.getAttribute(attr);
+            if (value === null || value === 'none') return;
+            var key = attr === 'fill' ? '__sprayRawFill' : '__sprayRawStroke';
+            // Re-theming repaints from the raw value kept on the element.
+            if (el[key] === undefined) el[key] = value;
+            el.setAttribute(attr, paper ? gradePaint(el[key]) : el[key]);
+        });
+    }
+
+    function paintBoard(paper) {
+        if (!wallEl) return;
+        var svg = wallEl.querySelector('svg');
+        if (!svg) return;
+        var nodes = svg.querySelectorAll('[fill], [stroke]');
+        for (var i = 0; i < nodes.length; i += 1) {
+            paintElement(nodes[i], paper);
+        }
+    }
+
+    // A lit-hold copy is drawn outside the board, so it must keep the raw
+    // paints a paper board has graded: walk the two trees in step.
+    function restoreRawPaint(original, copy) {
+        if (!original || !copy) return;
+        ['fill', 'stroke'].forEach(function (attr) {
+            var key = attr === 'fill' ? '__sprayRawFill' : '__sprayRawStroke';
+            if (original[key] !== undefined) copy.setAttribute(attr, original[key]);
+        });
+        var from = original.children || [];
+        var to = copy.children || [];
+        for (var i = 0; i < from.length && i < to.length; i += 1) {
+            restoreRawPaint(from[i], to[i]);
+        }
+    }
+
     function resolveHold(ref) {
         if (!ref) return null;
         var key = intOr(ref.key, intOr(ref.id, 0));
@@ -1035,10 +1130,16 @@
         // The lit holds are copies drawn in this overlay at full strength,
         // over a board that dims as one layer. Restyling the holds inside
         // the board instead would re-rasterise the whole 446-hold SVG.
+        // The board's paints are colour-graded on paper themes (see
+        // paintBoard), but the lit copy is the climb at full strength, so
+        // it gets the raw paints back.
         var litLayer = ensureLitHoldLayer();
         entries.forEach(function (entry) {
             var node = holdEls[String(entry.hold.key)];
-            if (node) litLayer.appendChild(node.cloneNode(true));
+            if (!node) return;
+            var copy = node.cloneNode(true);
+            restoreRawPaint(node, copy);
+            litLayer.appendChild(copy);
         });
         var fragment = document.createDocumentFragment();
         // Halos first so no halo paints over a neighbouring colour ring.
@@ -1307,6 +1408,7 @@
                         wallEl.appendChild(svg);
                     }
                     buildHoldElements(svg);
+                    paintBoard(isPaperTheme());
                     positionKickLine(svg);
                     boardLoading = false;
                     hideBoardStates();
@@ -1939,9 +2041,21 @@
 
         var html = [];
 
-        // Header: grade, name, where it lives. No stepper arrows here —
-        // the bar under the wall is where you move between climbs.
+        // Header: grade, name, where it lives. The stepper arrows are a
+        // desktop-only convenience: on a phone the bar under the wall moves
+        // between climbs, but a desktop docks the list and has no bar.
+        var prevStep = '<button type="button" class="spray-detail-step" ' +
+            'data-step-problem="-1" aria-label="Previous climb">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+            'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" ' +
+            'aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>';
+        var nextStep = '<button type="button" class="spray-detail-step" ' +
+            'data-step-problem="1" aria-label="Next climb">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+            'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" ' +
+            'aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>';
         html.push('<div class="spray-detail-head">' +
+            prevStep +
             '<div class="spray-detail-title">' +
             '<h3 tabindex="-1">' + esc(name) + '</h3>' +
             '<p class="spray-detail-sub">' +
@@ -1950,7 +2064,7 @@
             esc(setter || 'unknown') + '</strong>' +
             (formatDate(detail.published_at || detail.created_at) ?
                 ' · ' + esc(formatDate(detail.published_at || detail.created_at)) : '') +
-            '</p></div>' +
+            '</p></div>' + nextStep +
             '<div class="spray-detail-head-actions">' +
             '<button type="button" class="spray-detail-share" data-action="share" ' +
             'aria-label="Share this climb" title="Share">' +
@@ -2188,6 +2302,26 @@
         }
     }
 
+    function focusDetailHeadingNow() {
+        // Focus is only moved when the detail is really on screen; a phone
+        // keeps the climb in the bar until the sheet is asked for.
+        if (!focusDetailHeading || !detailEl) return;
+        var heading = detailEl.querySelector('h3');
+        if (!heading || !heading.focus) return;
+        focusDetailHeading = false;
+        try { heading.focus({preventScroll: true}); } catch (e) { heading.focus(); }
+    }
+
+    function showDesktopDetail() {
+        // A phone reads the climb from the bar under the wall, but a desktop
+        // docks the list and has no bar. Opening the detail in the column is
+        // the only way to read, log, rate or edit the climb there.
+        if (!isDesktop()) return;
+        setView('detail');
+        focusDetailHeading = true;
+        focusDetailHeadingNow();
+    }
+
     function selectProblem(id, options) {
         options = options || {};
         id = intOr(id, 0);
@@ -2197,6 +2331,7 @@
         // Focus only moves into the detail sheet when it is actually shown.
         detailFocusPending = false;
         focusDetailHeading = false;
+        var openDetail = isDesktop() && !options.stayClosed;
         syncUrl(id);
         highlightCards();
         updateBar();
@@ -2211,6 +2346,7 @@
             inlineDetail.id = intOr(inlineDetail.id, id);
             stateFromDetail(inlineDetail);
             renderDetail(inlineDetail);
+            if (openDetail) showDesktopDetail();
             if (!options.skipRefresh) {
                 loadDetail(id, {quiet: true});
             }
@@ -2220,9 +2356,17 @@
         if (cached && cached.data) {
             stateFromDetail(cached.data);
             renderDetail(cached.data);
+            if (openDetail) showDesktopDetail();
             if (Date.now() - cached.at > 30000 && !options.skipRefresh) {
                 loadDetail(id, {quiet: true});
             }
+            return;
+        }
+        if (openDetail) {
+            // The same skeleton and fetch the sheet would get, in the docked
+            // column instead of a modal.
+            setView('detail');
+            focusDetailHeading = true;
             return;
         }
         var skeleton = detailSkeletonHtml();
@@ -3614,6 +3758,17 @@
             toast('You are offline. Changes will not save.', 'error');
         });
         syncOnline();
+
+        // Switching themes changes whether the board's paint needs the paper
+        // grade; repaint it in place, leaving the zoom and the lit climb alone.
+        if (window.MutationObserver && document.documentElement) {
+            new MutationObserver(function () {
+                paintBoard(isPaperTheme());
+            }).observe(document.documentElement, {
+                attributes: true,
+                attributeFilter: ['data-theme'],
+            });
+        }
 
         createWallView();
         setView('list');
