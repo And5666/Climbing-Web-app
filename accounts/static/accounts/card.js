@@ -626,6 +626,363 @@
         ctx.fillRect(0, 0, width, height);
     }
 
+    /* The other seven tiers are painted with the same layered approach as
+       the silver plate: a diagonal base roll, wide light/shadow passes, a
+       material texture (brush, strata, satin, speckle or facet) and a
+       rolled edge. Colours follow the matching .card-tier-* blocks in
+       style.css, so downloads and the page card tell the same story. */
+    function metalLinear(ctx, width, height, angle, stops) {
+        var rad = angle * Math.PI / 180;
+        var half = Math.sqrt(width * width + height * height) / 2;
+        var dx = Math.cos(rad), dy = Math.sin(rad);
+        var grad = ctx.createLinearGradient(
+            width / 2 - dx * half, height / 2 - dy * half,
+            width / 2 + dx * half, height / 2 + dy * half);
+        stops.forEach(function (stop) {
+            grad.addColorStop(stop[0], stop[1]);
+        });
+        return grad;
+    }
+
+    function drawBrushedLines(ctx, width, height, angle, step, light, dark) {
+        var rad = angle * Math.PI / 180;
+        var half = Math.sqrt(width * width + height * height) / 2;
+        ctx.save();
+        ctx.translate(width / 2, height / 2);
+        ctx.rotate(-rad);
+        for (var y = -half; y < half; y += step) {
+            ctx.strokeStyle = Math.round(y / step) % 2 === 0 ? light : dark;
+            ctx.beginPath();
+            ctx.moveTo(-half, y);
+            ctx.lineTo(half, y);
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    function drawStrata(ctx, width, height, angle) {
+        var rad = angle * Math.PI / 180;
+        var half = Math.sqrt(width * width + height * height) / 2;
+        ctx.save();
+        ctx.translate(width / 2, height / 2);
+        ctx.rotate(-rad);
+        var y = -half;
+        var index = 0;
+        while (y < half) {
+            var thickness = 3 + ((index * 7) % 11);
+            ctx.fillStyle = index % 3 === 0
+                ? 'rgba(190, 215, 235, 0.055)'
+                : 'rgba(0, 0, 0, 0.11)';
+            ctx.fillRect(-half, y, half * 2, thickness);
+            y += thickness + 10 + ((index * 5) % 13);
+            index += 1;
+        }
+        ctx.restore();
+    }
+
+    function paintChalk(ctx, width, height) {
+        ctx.fillStyle = metalLinear(ctx, width, height, 22, [
+            [0, '#fcfaf4'], [0.34, '#f5f0e4'],
+            [0.68, '#ece6d8'], [1, '#dfd8c8'],
+        ]);
+        ctx.fillRect(0, 0, width, height);
+        var bloom = ctx.createRadialGradient(
+            width * 0.22, -height * 0.12, 0,
+            width * 0.22, -height * 0.12, width * 0.9);
+        bloom.addColorStop(0, 'rgba(255,255,255,0.9)');
+        bloom.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = bloom;
+        ctx.fillRect(0, 0, width, height);
+        drawBrushedLines(ctx, width, height, 14, 7,
+            'rgba(255,255,255,0.05)', 'rgba(140,125,100,0.035)');
+        var bevel = ctx.createLinearGradient(0, height, 0, height * 0.84);
+        bevel.addColorStop(0, 'rgba(100,88,66,0.24)');
+        bevel.addColorStop(0.3, 'rgba(120,105,80,0.1)');
+        bevel.addColorStop(1, 'rgba(120,105,80,0)');
+        ctx.fillStyle = bevel;
+        ctx.fillRect(0, height * 0.84, width, height * 0.16);
+        paintPlateRim(ctx, width, height,
+            'rgba(255,255,255,0.95)', 'rgba(110,98,76,0.2)');
+    }
+
+    function paintPlateRim(ctx, width, height, top, bottom) {
+        var rim = ctx.createLinearGradient(0, 0, 0, height);
+        rim.addColorStop(0, top);
+        rim.addColorStop(0.008, 'rgba(255,255,255,0.45)');
+        rim.addColorStop(0.02, 'rgba(255,255,255,0)');
+        rim.addColorStop(0.97, 'rgba(255,255,255,0)');
+        rim.addColorStop(0.993, bottom);
+        rim.addColorStop(1, bottom);
+        ctx.fillStyle = rim;
+        ctx.fillRect(0, 0, width, height);
+        var edges = ctx.createLinearGradient(0, 0, width, 0);
+        edges.addColorStop(0, 'rgba(255,255,255,0.22)');
+        edges.addColorStop(0.012, 'rgba(255,255,255,0)');
+        edges.addColorStop(0.988, 'rgba(40,40,36,0.12)');
+        edges.addColorStop(1, 'rgba(30,30,26,0.26)');
+        ctx.fillStyle = edges;
+        ctx.fillRect(0, 0, width, height);
+    }
+
+    function paintMetalPlate(ctx, width, height, cfg) {
+        ctx.fillStyle = metalLinear(ctx, width, height, cfg.angle, cfg.base);
+        ctx.fillRect(0, 0, width, height);
+        if (cfg.cornerShade) {
+            var shade = ctx.createRadialGradient(
+                width * 0.16, -height * 0.04, 0,
+                width * 0.16, -height * 0.04, width * 0.62);
+            shade.addColorStop(0, cfg.cornerShade);
+            shade.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = shade;
+            ctx.fillRect(0, 0, width, height);
+        }
+        (cfg.layers || []).forEach(function (stops) {
+            ctx.fillStyle = metalLinear(ctx, width, height, cfg.angle, stops);
+            ctx.fillRect(0, 0, width, height);
+        });
+        if (cfg.grain) {
+            drawBrushedLines(ctx, width, height, cfg.grain.angle || cfg.angle,
+                cfg.grain.step, cfg.grain.light, cfg.grain.dark);
+        }
+        if (cfg.strata) {
+            drawStrata(ctx, width, height, cfg.strata);
+        }
+        if (cfg.bevel) {
+            var bevel = ctx.createLinearGradient(0, height, 0, height * 0.82);
+            cfg.bevel.forEach(function (stop) {
+                bevel.addColorStop(stop[0], stop[1]);
+            });
+            ctx.fillStyle = bevel;
+            ctx.fillRect(0, height * 0.82, width, height * 0.18);
+        }
+        paintPlateRim(ctx, width, height, cfg.rimTop, cfg.rimBottom);
+    }
+
+    var BRONZE_METAL = {
+        angle: 43,
+        base: [
+            [0, '#d79d69'], [0.18, '#bf864e'], [0.38, '#a66832'],
+            [0.52, '#c98d55'], [0.68, '#965424'], [0.84, '#b07242'],
+            [1, '#7d4419'],
+        ],
+        layers: [
+            [[0, 'rgba(255,232,200,0.12)'], [0.16, 'rgba(110,55,20,0.12)'],
+             [0.31, 'rgba(255,212,170,0.16)'], [0.47, 'rgba(90,44,14,0.18)'],
+             [0.64, 'rgba(255,222,180,0.14)'], [0.83, 'rgba(72,34,8,0.22)'],
+             [1, 'rgba(255,214,168,0.1)']],
+            [[0.24, 'rgba(255,238,210,0)'], [0.32, 'rgba(255,238,210,0.24)'],
+             [0.36, 'rgba(255,247,228,0.5)'], [0.41, 'rgba(255,224,184,0.2)'],
+             [0.5, 'rgba(255,238,210,0)']],
+            [[0, 'rgba(255,246,230,0.54)'], [0.55, 'rgba(255,246,230,0)']],
+        ],
+        grain: {
+            angle: 43, step: 4,
+            light: 'rgba(255,236,208,0.14)',
+            dark: 'rgba(120,62,24,0.07)',
+        },
+        bevel: [
+            [0, 'rgba(56,24,6,0.42)'], [0.25, 'rgba(80,38,14,0.2)'],
+            [0.6, 'rgba(90,45,18,0.04)'], [1, 'rgba(90,45,18,0)'],
+        ],
+        rimTop: 'rgba(255,240,220,0.85)',
+        rimBottom: 'rgba(40,18,4,0.46)',
+        cornerShade: 'rgba(46,20,5,0.34)',
+    };
+
+    var GOLD_METAL = {
+        angle: 32,
+        base: [
+            [0, '#ffe9a3'], [0.16, '#f4cd63'], [0.34, '#d9a832'],
+            [0.48, '#f7da82'], [0.64, '#c48f22'], [0.8, '#e8bb4e'],
+            [1, '#a9741a'],
+        ],
+        layers: [
+            [[0.15, 'rgba(255,250,218,0)'], [0.27, 'rgba(255,250,218,0.28)'],
+             [0.34, 'rgba(255,253,232,0.7)'], [0.4, 'rgba(255,240,176,0.24)'],
+             [0.49, 'rgba(255,250,218,0)']],
+            [[0.58, 'rgba(255,240,176,0)'], [0.63, 'rgba(255,240,176,0.2)'],
+             [0.71, 'rgba(255,240,176,0)']],
+            [[0, 'rgba(255,248,200,0.18)'], [0.18, 'rgba(120,75,10,0.12)'],
+             [0.34, 'rgba(255,236,160,0.2)'], [0.52, 'rgba(130,80,12,0.18)'],
+             [0.68, 'rgba(255,240,190,0.18)'], [0.85, 'rgba(100,60,5,0.22)'],
+             [1, 'rgba(255,235,160,0.1)']],
+            [[0, 'rgba(255,252,225,0.58)'], [0.58, 'rgba(255,252,225,0)']],
+        ],
+        bevel: [
+            [0, 'rgba(78,44,4,0.42)'], [0.25, 'rgba(108,62,9,0.18)'],
+            [0.6, 'rgba(120,75,10,0.04)'], [1, 'rgba(120,75,10,0)'],
+        ],
+        rimTop: 'rgba(255,252,225,0.95)',
+        rimBottom: 'rgba(70,40,4,0.44)',
+    };
+
+    var PLATINUM_METAL = {
+        angle: 40,
+        base: [
+            [0, '#f8f5ee'], [0.16, '#e9e0d2'], [0.3, '#dbd0bf'],
+            [0.44, '#f4eee2'], [0.6, '#cbbda9'], [0.74, '#e6ded1'],
+            [1, '#b9ab96'],
+        ],
+        layers: [
+            [[0, 'rgba(188,208,240,0.24)'], [0.34, 'rgba(214,226,246,0.12)'],
+             [0.56, 'rgba(255,255,255,0)'], [1, 'rgba(196,214,244,0.16)']],
+            [[0, 'rgba(196,214,244,0.26)'], [0.15, 'rgba(255,255,255,0.58)'],
+             [0.29, 'rgba(236,232,224,0.2)'], [0.43, 'rgba(150,140,126,0.3)'],
+             [0.51, 'rgba(246,242,233,0.1)'], [0.65, 'rgba(196,212,242,0.36)'],
+             [0.76, 'rgba(255,252,247,0.46)'], [1, 'rgba(120,112,98,0.26)']],
+        ],
+        grain: {
+            angle: 90, step: 3,
+            light: 'rgba(255,255,255,0.1)',
+            dark: 'rgba(126,112,92,0.04)',
+        },
+        bevel: [
+            [0, 'rgba(52,46,36,0.46)'], [0.25, 'rgba(82,72,56,0.24)'],
+            [0.6, 'rgba(100,88,70,0.06)'], [1, 'rgba(100,88,70,0)'],
+        ],
+        rimTop: 'rgba(255,255,255,0.95)',
+        rimBottom: 'rgba(70,62,48,0.42)',
+    };
+
+    var SLATE_METAL = {
+        angle: 68,
+        base: [
+            [0, '#56646f'], [0.38, '#38454f'], [0.68, '#232e37'],
+            [1, '#151d24'],
+        ],
+        layers: [
+            [[0, 'rgba(255,255,255,0.14)'], [0.16, 'rgba(255,255,255,0.02)'],
+             [0.38, 'rgba(0,0,0,0.12)'], [0.54, 'rgba(160,195,220,0.12)'],
+             [0.78, 'rgba(0,0,0,0.22)'], [1, 'rgba(0,0,0,0.3)']],
+            [[0, 'rgba(178,208,232,0.22)'], [0.4, 'rgba(178,208,232,0)']],
+        ],
+        strata: 68,
+        bevel: [
+            [0, 'rgba(0,0,0,0.5)'], [0.3, 'rgba(0,0,0,0.22)'],
+            [1, 'rgba(0,0,0,0)'],
+        ],
+        rimTop: 'rgba(200,225,240,0.5)',
+        rimBottom: 'rgba(0,0,0,0.48)',
+    };
+
+    function paintGranite(ctx, width, height) {
+        ctx.fillStyle = metalLinear(ctx, width, height, 75, [
+            [0, '#ddd9d2'], [0.4, '#cbc7c0'], [0.72, '#b8b4ad'],
+            [1, '#d1cdc6'],
+        ]);
+        ctx.fillRect(0, 0, width, height);
+        var sheen = ctx.createRadialGradient(
+            width * 0.84, 0, 0, width * 0.84, 0, width * 0.6);
+        sheen.addColorStop(0, 'rgba(255,255,255,0.42)');
+        sheen.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(0, 0, width, height);
+        var pass = ctx.createLinearGradient(0, 0, width, height);
+        pass.addColorStop(0, 'rgba(255,255,255,0.26)');
+        pass.addColorStop(0.3, 'rgba(255,255,255,0.02)');
+        pass.addColorStop(0.5, 'rgba(70,62,52,0.1)');
+        pass.addColorStop(0.62, 'rgba(255,255,255,0.2)');
+        pass.addColorStop(1, 'rgba(56,50,42,0.2)');
+        ctx.fillStyle = pass;
+        ctx.fillRect(0, 0, width, height);
+        // deterministic speck field, like the granite-specks tile.
+        var seed = 17;
+        for (var i = 0; i < 420; i += 1) {
+            seed = (seed * 9301 + 49297) % 233280;
+            var sx = (seed / 233280) * width;
+            seed = (seed * 9301 + 49297) % 233280;
+            var sy = (seed / 233280) * height;
+            var light = i % 3 === 0;
+            ctx.fillStyle = light
+                ? 'rgba(255,255,255,0.5)' : 'rgba(52,48,42,0.35)';
+            ctx.beginPath();
+            ctx.arc(sx, sy, light ? 1.4 : 1.9, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        var bevel = ctx.createLinearGradient(0, height, 0, height * 0.84);
+        bevel.addColorStop(0, 'rgba(70,60,50,0.28)');
+        bevel.addColorStop(0.35, 'rgba(80,70,60,0.12)');
+        bevel.addColorStop(1, 'rgba(80,70,60,0)');
+        ctx.fillStyle = bevel;
+        ctx.fillRect(0, height * 0.84, width, height * 0.16);
+        paintPlateRim(ctx, width, height,
+            'rgba(255,255,255,0.92)', 'rgba(70,60,50,0.3)');
+    }
+
+    function paintDiamond(ctx, width, height, hues) {
+        var h1 = hues[0], h2 = hues[1], h3 = hues[2], h4 = hues[3], h5 = hues[4];
+        ctx.fillStyle = metalLinear(ctx, width, height, 30, [
+            [0, 'hsl(' + h4 + ',100%,91%)'],
+            [0.24, 'hsl(' + h1 + ',100%,78%)'],
+            [0.5, 'hsl(' + h5 + ',100%,81%)'],
+            [0.74, 'hsl(' + h2 + ',100%,83%)'],
+            [1, 'hsl(' + h3 + ',100%,79%)'],
+        ]);
+        ctx.fillRect(0, 0, width, height);
+        var blue = ctx.createRadialGradient(
+            width * 0.12, 0, 0, width * 0.12, 0, width * 0.7);
+        blue.addColorStop(0, 'hsla(' + h1 + ',100%,68%,0.8)');
+        blue.addColorStop(1, 'hsla(' + h1 + ',100%,68%,0)');
+        ctx.fillStyle = blue;
+        ctx.fillRect(0, 0, width, height);
+        var pink = ctx.createRadialGradient(
+            width * 0.9, height * 0.1, 0,
+            width * 0.9, height * 0.1, width * 0.65);
+        pink.addColorStop(0, 'hsla(' + h2 + ',100%,74%,0.7)');
+        pink.addColorStop(1, 'hsla(' + h2 + ',100%,74%,0)');
+        ctx.fillStyle = pink;
+        ctx.fillRect(0, 0, width, height);
+        // facet fan from the top right, hard edges like the conic layer.
+        ctx.save();
+        ctx.translate(width * 0.68, height * 0.18);
+        var radius = width * 0.8;
+        for (var i = 0; i < 10; i += 1) {
+            var a0 = (214 + i * 26) * Math.PI / 180;
+            var a1 = (214 + i * 26 + 13) * Math.PI / 180;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.arc(0, 0, radius, a0, a1);
+            ctx.closePath();
+            ctx.fillStyle = i % 3 === 0
+                ? 'rgba(255,255,255,0.26)'
+                : (i % 3 === 1
+                    ? 'rgba(120,225,255,0.14)'
+                    : 'rgba(255,160,235,0.1)');
+            ctx.fill();
+        }
+        ctx.restore();
+        // two hard cut-edge flashes
+        var flash = metalLinear(ctx, width, height, 26, [
+            [0.31, 'rgba(255,255,255,0)'],
+            [0.38, 'rgba(255,255,255,0.5)'],
+            [0.44, 'rgba(255,255,255,0)'],
+            [0.53, 'rgba(255,255,255,0.2)'],
+            [0.59, 'rgba(255,255,255,0)'],
+        ]);
+        ctx.fillStyle = flash;
+        ctx.fillRect(0, 0, width, height);
+        // glitter
+        var seed = 29;
+        for (var g = 0; g < 90; g += 1) {
+            seed = (seed * 9301 + 49297) % 233280;
+            var gx = (seed / 233280) * width;
+            seed = (seed * 9301 + 49297) % 233280;
+            var gy = (seed / 233280) * height;
+            ctx.fillStyle = 'rgba(255,255,255,0.8)';
+            ctx.beginPath();
+            ctx.arc(gx, gy, 1.2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        var bevel = ctx.createLinearGradient(0, height, 0, height * 0.82);
+        bevel.addColorStop(0, 'rgba(24,84,104,0.36)');
+        bevel.addColorStop(0.35, 'rgba(24,84,104,0.14)');
+        bevel.addColorStop(1, 'rgba(24,84,104,0)');
+        ctx.fillStyle = bevel;
+        ctx.fillRect(0, height * 0.82, width, height * 0.18);
+        paintPlateRim(ctx, width, height,
+            'rgba(255,255,255,0.98)', 'rgba(24,84,104,0.36)');
+    }
+
     function renderCard(cardEl) {
         var card = cardEl;
         var width = 1080;
@@ -651,6 +1008,18 @@
             .replace(/\s*card$/i, '')
             .toUpperCase();
         var tierColor = cardVar('--tier-color', accent);
+        function isLightInk(value) {
+            var match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(value || '').trim());
+            if (!match) return false;
+            var hex = match[1];
+            if (hex.length === 3) {
+                hex = hex.split('').map(function (ch) { return ch + ch; }).join('');
+            }
+            var n = parseInt(hex, 16);
+            var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+            return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62;
+        }
+        var lightInk = isLightInk(text);
         var shineEl = card.querySelector('.profile-card-shine');
         var tierShine = shineEl
             ? (parseFloat(window.getComputedStyle(shineEl).opacity) || 0)
@@ -662,25 +1031,39 @@
         var mono = window.getComputedStyle(
             card.querySelector('.profile-card-brand')).fontFamily;
 
-        // Ground: silver paints its own plate, so the saved image carries
-        // the same rolled, brushed metal as the page card. Every other
-        // tier keeps the theme surface, accent wash and dot field.
-        if (card.dataset.cardTier === 'silver') {
+        // Ground: every tier paints its own material, so a downloaded
+        // card carries the same depth as the page card. Unknown tiers keep
+        // the old theme surface and dot field as a fallback.
+        var cardTier = (card.dataset.cardTier || '').trim();
+        var hue = function (name, fallback) {
+            return parseFloat(cardVar(name, '') || fallback);
+        };
+        if (cardTier === 'silver') {
             paintSilverMetal(ctx, width, height);
+        } else if (cardTier === 'chalk') {
+            paintChalk(ctx, width, height);
+        } else if (cardTier === 'bronze') {
+            paintMetalPlate(ctx, width, height, BRONZE_METAL);
+        } else if (cardTier === 'gold') {
+            paintMetalPlate(ctx, width, height, GOLD_METAL);
+        } else if (cardTier === 'platinum') {
+            paintMetalPlate(ctx, width, height, PLATINUM_METAL);
+        } else if (cardTier === 'slate') {
+            paintMetalPlate(ctx, width, height, SLATE_METAL);
+        } else if (cardTier === 'granite') {
+            paintGranite(ctx, width, height);
+        } else if (cardTier === 'diamond') {
+            paintDiamond(ctx, width, height, [
+                hue('--prism-h1', 187), hue('--prism-h2', 310),
+                hue('--prism-h3', 163), hue('--prism-h4', 196),
+                hue('--prism-h5', 258),
+            ]);
         } else {
             var ground = ctx.createLinearGradient(0, 0, width, height);
             ground.addColorStop(0, surface);
             ground.addColorStop(1, surface2);
             ctx.fillStyle = ground;
             ctx.fillRect(0, 0, width, height);
-
-            var glow = ctx.createRadialGradient(940, -40, 0, 940, -40, 520);
-            glow.addColorStop(0, accent);
-            glow.addColorStop(1, 'transparent');
-            ctx.globalAlpha = 0.18;
-            ctx.fillStyle = glow;
-            ctx.fillRect(0, 0, width, height);
-            ctx.globalAlpha = 1;
 
             ctx.fillStyle = text;
             ctx.globalAlpha = 0.06;
@@ -693,30 +1076,12 @@
             }
             ctx.globalAlpha = 1;
 
-            // Tier foil: the higher the card, the more it catches the light.
             var tierGlow = ctx.createRadialGradient(950, 30, 0, 950, 30, 460);
             tierGlow.addColorStop(0, tierColor);
             tierGlow.addColorStop(1, 'transparent');
             ctx.globalAlpha = Math.min(0.16, tierShine * 0.2);
             ctx.fillStyle = tierGlow;
             ctx.fillRect(0, 0, width, height);
-            ctx.globalAlpha = 1;
-
-            var foil = ctx.createLinearGradient(0, height, width, 0);
-            foil.addColorStop(0.3, 'transparent');
-            foil.addColorStop(0.46, tierColor);
-            foil.addColorStop(0.54, 'transparent');
-            ctx.globalAlpha = Math.min(0.11, tierShine * 0.16);
-            ctx.fillStyle = foil;
-            ctx.fillRect(0, 0, width, height);
-            ctx.globalAlpha = 1;
-
-            ctx.strokeStyle = tierColor;
-            ctx.globalAlpha = 0.20;
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(1010, 20, 150, 0, Math.PI * 2);
-            ctx.stroke();
             ctx.globalAlpha = 1;
         }
 
@@ -725,11 +1090,17 @@
         // Brand and card tag.
         ctx.textBaseline = 'alphabetic';
         ctx.font = '800 30px ' + mono;
+        if (lightInk) {
+            ctx.shadowColor = 'rgba(30,14,4,0.55)';
+            ctx.shadowBlur = 7;
+        }
         ctx.fillStyle = text;
         ctx.fillText('summit', pad, 78);
         var summitWidth = ctx.measureText('summit').width;
         ctx.fillStyle = tierColor;
         ctx.fillText('_map', pad + summitWidth, 78);
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
 
         // Avatar.
         var avatar = card.querySelector('.profile-card-avatar-media img');
@@ -777,7 +1148,13 @@
             ctx.font = '800 ' + nameSize + 'px ' + display;
         }
         ctx.fillStyle = text;
+        if (lightInk) {
+            ctx.shadowColor = 'rgba(30,14,4,0.5)';
+            ctx.shadowBlur = 8;
+        }
         ctx.fillText(ellipsize(ctx, name, identityMax), identityX, 252);
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
 
         var since = bodyText(card.querySelector('.profile-card-identity p'), '');
         since = since.split('·')[0].trim();
